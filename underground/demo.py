@@ -6,8 +6,8 @@
 
 Every record is marked DEMO (node IDs DEMO-…, masters named "Demo …", users demo.…@example.com)
 so delete() removes exactly what create() made. The sites move through the real gates in order,
-so a demo that loads cleanly also shows the process rules hold. No site is given its Area
-Manager: the system picks one from the site location and the demo areas (boundary or centre)."""
+so a demo that loads cleanly also shows the process rules hold. Sites are given no area: the system
+finds it from the site location and the demo areas (boundary or centre)."""
 
 import io
 import zipfile
@@ -64,10 +64,10 @@ def create():
 	frappe.db.commit()
 	for name in (site_a, site_b, site_c, site_d):
 		site = frappe.db.get_value(
-			"UG Site", name, ["node_id", "current_stage", "site_ageing", "zone", "area_manager"], as_dict=True
+			"UG Site", name, ["node_id", "current_stage", "site_ageing", "zone", "supervisor"], as_dict=True
 		)
 		print(f"{name}  {site.node_id:<10}  {site.current_stage:<28}  day {site.site_ageing:<4}"
-		      f"  {site.zone} / {site.area_manager}")
+		      f"  {site.zone} / {site.supervisor}")
 	print(f"\nTest logins (password {DEMO_PASSWORD}):")
 	for email, name, role, _employee in DEMO_USERS:
 		print(f"  {email:<34} {role}")
@@ -75,11 +75,9 @@ def create():
 
 # ---------------------------------------------------------------- users
 DEMO_USERS = [
-	# email, name, role, UG Employee / UG Splicer / UG Vendor it belongs to
+	# email, name, role, UG Employee / UG Vendor it belongs to
 	("demo.pm@example.com", "Demo PM", "UG Project Manager", "Demo Project Manager"),
-	("demo.am.pune@example.com", "Demo AM Pune", "UG Area Manager", "Demo AM Pune A"),
-	("demo.am.raigad@example.com", "Demo AM Raigad", "UG Area Manager", "Demo AM Raigad"),
-	("demo.splicer@example.com", "Demo Splicer", "UG Splicer", "Demo Splicer"),
+	("demo.supervisor@example.com", "Demo Supervisor", "UG Supervisor", "Demo Supervisor"),
 	("demo.backoffice@example.com", "Demo Back Office", "UG Back Office", None),
 	("demo.vendor@example.com", "Demo Vendor", "UG Vendor", "Demo Civil Works"),
 ]
@@ -112,11 +110,11 @@ def create_users():
 	bench --site ug.local execute underground.demo.create_users"""
 	users()
 	for email, _name, _role, linked in DEMO_USERS:
-		for doctype in ("UG Employee", "UG Splicer", "UG Vendor"):
+		for doctype in ("UG Employee", "UG Vendor"):
 			if linked and frappe.db.exists(doctype, linked):
 				frappe.db.set_value(doctype, linked, "user", email)
 	frappe.db.commit()
-	# Sites fetch the users from their PM / Area Manager / Splicer: re-save to pick them up.
+	# Sites fetch the users from their PM / Supervisor / Vendor: re-save to pick them up.
 	for name in frappe.get_all("UG Site", filters={"node_id": ("in", NODES)}, pluck="name"):
 		try:
 			frappe.get_doc("UG Site", name).save(ignore_permissions=True)
@@ -149,22 +147,10 @@ def masters():
 	add("UG Employee", "Demo Project Manager", employee_name="Demo Project Manager",
 	    designation="Project Manager", zone="Demo Pune", mobile_no="9000000002",
 	    user=demo_user("Demo Project Manager"))
-	# Two Area Managers in Pune: the system gives each new site to the one with fewer sites.
-	for name, zone, mobile in (
-		("Demo AM Pune A", "Demo Pune", "9000000003"),
-		("Demo AM Pune B", "Demo Pune", "9000000006"),
-		("Demo AM Raigad", "Demo Raigad", "9000000007"),
-		("Demo AM Ahmednagar", "Demo Ahmednagar", "9000000008"),
-	):
-		add("UG Employee", name, employee_name=name, designation="Area Manager", zone=zone, mobile_no=mobile,
-		    user=demo_user(name))
+	add("UG Employee", "Demo Supervisor", employee_name="Demo Supervisor", designation="Supervisor",
+	    zone="Demo Pune", mobile_no="9000000003", user=demo_user("Demo Supervisor"))
 	add("UG Vendor", "Demo Civil Works", vendor_name="Demo Civil Works", vendor_type="All Work",
 	    contact_person="Demo Contact", contact_no="9000000004", user=demo_user("Demo Civil Works"))
-	# The vendor assigns one of its splicers to each site.
-	add("UG Splicer", "Demo Splicer", splicer_name="Demo Splicer", vendor="Demo Civil Works",
-	    mobile_no="9000000005", has_splicing_machine=1, has_otdr=1, user=demo_user("Demo Splicer"))
-	add("UG Splicer", "Demo Splicer Two", splicer_name="Demo Splicer Two", vendor="Demo Civil Works",
-	    mobile_no="9000000009", has_splicing_machine=1)
 	add("ROW Authority", "Demo Gram Panchayat", authority_name="Demo Gram Panchayat", authority_type="GP",
 	    district="Demo Pune District")
 	add("ROW Authority", "Demo PWD Division", authority_name="Demo PWD Division", authority_type="PWD",
@@ -248,6 +234,7 @@ def common_site(node_id, node_name, receipt_offset, work_type, zone, district, r
 		"kmz_longitude": longitude,
 		"kmz_tapping_point": "Airtel chamber",
 		"project_manager": "Demo Project Manager",
+		"supervisor": "Demo Supervisor",
 		"team_vendor": "Demo Civil Works",
 		"survey_planned_date": day(receipt_offset + 8),
 		"survey_actual_date": day(receipt_offset + 11),
@@ -464,7 +451,7 @@ def site_ready_for_billing(evidence):
 	       execution_start_date=day(-100))
 	progress(site.name, -95, 0.25, 0, chainage="0.000-0.250")
 	progress(site.name, -90, 0.23, 0.48, chainage="0.250-0.480")
-	update(site.name, splicing_status="Completed", splicer="Demo Splicer", fdms_status="Completed",
+	update(site.name, splicing_status="Completed", fdms_status="Completed",
 	       otdr_status="Passed", final_photos_status="Received", execution_documents_status="Complete")
 	update(site.name, ff1_submission_status="Submitted", ff1_submission_date=day(-25),
 	       airtel_compliance_status="PP Raised")
@@ -513,7 +500,7 @@ def site_ready_for_billing(evidence):
 # ---------------------------------------------------------------- site D: new LM, KMZ just received
 def site_new_with_kmz():
 	"""Day ~3: PO in, KMZ attached. The system reads the KMZ (location, tapping point, route length,
-	map), finds the area from the location and assigns its Area Manager. The KMZ route (407 m) is
+	map) and finds the area from the location. The KMZ route (407 m) is
 	longer than the PO (350 m), so a length extension is flagged."""
 	kmz = demo_file("DEMO-LM02_MH.kmz", site_kmz("DEMO-LM02"))
 	return frappe.get_doc(
@@ -532,6 +519,7 @@ def site_new_with_kmz():
 			"node_name": "Demo Parner Tower",
 			"kmz_file": kmz,
 			"project_manager": "Demo Project Manager",
+			"supervisor": "Demo Supervisor",
 		}
 	).insert(ignore_permissions=True).name
 
@@ -556,7 +544,6 @@ def delete():
 		("UG Route", "route_name"),
 		("UG District", "district_name"),
 		("UG Warehouse", "warehouse_name"),
-		("UG Splicer", "splicer_name"),
 		("UG Vendor", "vendor_name"),
 		("UG Employee", "employee_name"),
 		("Airtel SPOC", "spoc_name"),

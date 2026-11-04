@@ -2,8 +2,8 @@
  "actions": [],
  "allow_rename": 1,
  "autoname": "field:employee_name",
- "creation": "2026-10-30 00:00:00.000000",
- "description": "Project Managers, Area Managers and SPOCs.",
+ "creation": "2026-11-04 00:00:00.000000",
+ "description": "Project Managers, Supervisors and SPOCs.",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -29,7 +29,7 @@
    "fieldname": "designation",
    "fieldtype": "Select",
    "label": "Designation",
-   "options": "Project Manager\nArea Manager\nExecution SPOC\nSurvey\nBack Office\nROW\nATC Manager\nOther",
+   "options": "Project Manager\nSupervisor\nExecution SPOC\nSurvey\nBack Office\nROW\nATC Manager\nOther",
    "in_list_view": 1,
    "in_standard_filter": 1
   },
@@ -50,7 +50,7 @@
    "fieldtype": "Link",
    "label": "ERP User",
    "options": "User",
-   "description": "Login of this person. Project Managers and Area Managers see only the sites assigned to them."
+   "description": "Login of this person. Project Managers and Supervisors see only the sites assigned to them."
   },
   {
    "fieldname": "mobile_no",
@@ -75,7 +75,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-10-30 00:00:00.000000",
+ "modified": "2026-11-04 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Employee",
@@ -127,7 +127,7 @@
    "share": 1
   },
   {
-   "role": "UG Area Manager",
+   "role": "UG Supervisor",
    "read": 1,
    "report": 1,
    "export": 1,
@@ -173,15 +173,6 @@
   },
   {
    "role": "UG Execution Team",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "UG Splicer",
    "read": 1,
    "report": 1,
    "export": 1,

@@ -2,7 +2,7 @@
  "actions": [],
  "allow_rename": 0,
  "autoname": "naming_series:",
- "creation": "2026-10-30 00:00:00.000000",
+ "creation": "2026-11-04 00:00:00.000000",
  "description": "One record per authority on a site's route; together they make the ROW Tracker.",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -12,7 +12,8 @@
   "node_id",
   "node_name",
   "pm_user",
-  "am_user",
+  "supervisor_user",
+  "vendor_user",
   "cb_link1",
   "route",
   "district",
@@ -147,11 +148,20 @@
    "hidden": 1
   },
   {
-   "fieldname": "am_user",
+   "fieldname": "supervisor_user",
    "fieldtype": "Link",
-   "label": "Area Manager User",
+   "label": "Supervisor User",
    "options": "User",
-   "fetch_from": "ug_site.am_user",
+   "fetch_from": "ug_site.supervisor_user",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "vendor_user",
+   "fieldtype": "Link",
+   "label": "Vendor User",
+   "options": "User",
+   "fetch_from": "ug_site.vendor_user",
    "read_only": 1,
    "hidden": 1
   },
@@ -679,7 +689,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-10-30 00:00:00.000000",
+ "modified": "2026-11-04 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "ROW Application",
@@ -731,7 +741,7 @@
    "share": 1
   },
   {
-   "role": "UG Area Manager",
+   "role": "UG Supervisor",
    "read": 1,
    "report": 1,
    "export": 1,
@@ -779,15 +789,6 @@
   },
   {
    "role": "UG Execution Team",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "UG Splicer",
    "read": 1,
    "report": 1,
    "export": 1,

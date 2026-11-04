@@ -36,12 +36,12 @@ class UGDashboard {
 		[
 			["zone", __("Area"), "UG Zone"],
 			["work_type", __("Work Type"), "UG Work Type"],
-			["project_manager", __("Project Manager"), "UG Employee"],
-			["area_manager", __("Area Manager"), "UG Employee"],
-		].forEach(([fieldname, label, options]) => {
+			["project_manager", __("Project Manager"), "UG Employee", "Project Manager"],
+			["supervisor", __("Supervisor"), "UG Employee", "Supervisor"],
+		].forEach(([fieldname, label, options, designation]) => {
 			this.page.add_field({
 				fieldname, label, fieldtype: "Link", options,
-				get_query: fieldname === "area_manager" ? () => ({ filters: { designation: "Area Manager" } }) : null,
+				get_query: designation ? () => ({ filters: { designation } }) : null,
 				change: (e) => {
 					const value = this.page.fields_dict[fieldname].get_value();
 					if ((this.filters[fieldname] || "") === (value || "")) return;

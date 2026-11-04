@@ -2,7 +2,7 @@
  "actions": [],
  "allow_rename": 1,
  "autoname": "field:payment_mode",
- "creation": "2026-10-30 00:00:00.000000",
+ "creation": "2026-11-04 00:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -20,7 +20,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-10-30 00:00:00.000000",
+ "modified": "2026-11-04 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Payment Mode",
@@ -72,7 +72,7 @@
    "share": 1
   },
   {
-   "role": "UG Area Manager",
+   "role": "UG Supervisor",
    "read": 1,
    "report": 1,
    "export": 1,
@@ -118,15 +118,6 @@
   },
   {
    "role": "UG Execution Team",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "UG Splicer",
    "read": 1,
    "report": 1,
    "export": 1,

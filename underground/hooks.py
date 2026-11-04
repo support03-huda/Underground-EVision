@@ -17,7 +17,6 @@ permission_query_conditions = {
 	"UG Daily Progress": "underground.permission.daily_progress_conditions",
 	"UG Punch Point": "underground.permission.punch_point_conditions",
 	"UG Material Request": "underground.permission.material_request_conditions",
-	"UG Splicer": "underground.permission.splicer_conditions",
 }
 has_permission = {
 	"UG Site": "underground.permission.has_site_permission",
@@ -25,7 +24,6 @@ has_permission = {
 	"UG Daily Progress": "underground.permission.has_site_permission",
 	"UG Punch Point": "underground.permission.has_site_permission",
 	"UG Material Request": "underground.permission.has_site_permission",
-	"UG Splicer": "underground.permission.has_splicer_permission",
 }
 
 scheduler_events = {

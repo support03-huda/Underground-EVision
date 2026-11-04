@@ -1,7 +1,7 @@
 // Copyright (c) 2026, huda and contributors
 // Loaded on every desk page (hooks.app_include_js).
 
-// Approve / Reject (with reason) / Close an Area Manager or Splicer assignment. Used by the UG Site
+// Approve / Reject (with reason) / Close a Project Manager, Supervisor or Vendor assignment. Used by the UG Site
 // form and by the Assignments board on the Underground workspace.
 window.ug_assignment_action = function (site, kind, action, done) {
 	const METHOD = "underground.underground.doctype.ug_site.ug_site";
@@ -17,33 +17,14 @@ window.ug_assignment_action = function (site, kind, action, done) {
 	if (action === "approve") {
 		frappe.confirm(__("Approve site {0} as {1}? It moves to In Progress.", [site, __(kind)]), () =>
 			call("respond_assignment", { approve: 1 }).then(() => {
-				// After approving, the Area Manager asks for the site's material.
-				if (kind === "Area Manager") {
+				// After approving, the Project Manager asks for the site's material.
+				if (kind === "Project Manager") {
 					frappe.confirm(__("Request material for site {0} now?", [site]), () =>
 						frappe.new_doc("UG Material Request", { ug_site: site }));
 				}
 			}));
 	} else if (action === "request_material") {
 		frappe.new_doc("UG Material Request", { ug_site: site });
-	} else if (action === "assign") {
-		// The splicing vendor picks one of its own splicers.
-		frappe.db.get_value("UG Site", site, "splicing_vendor").then(({ message }) => {
-			const vendor = message && message.splicing_vendor;
-			frappe.prompt(
-				{
-					fieldname: "splicer", fieldtype: "Link", options: "UG Splicer", label: __("Splicer"), reqd: 1,
-					get_query: () => ({ filters: { vendor, is_active: 1 } }),
-					description: __("Splicers of {0}. Add a new one in UG Splicer.", [vendor]),
-				},
-				({ splicer }) => frappe.call({ method: `${METHOD}.assign_splicer`, args: { site, splicer }, freeze: true })
-					.then(() => {
-						frappe.show_alert({ message: __("{0} assigned to {1}; approval request sent.", [splicer, site]), indicator: "green" });
-						done && done("Pending");
-					}),
-				__("Assign Splicer to {0}", [site]),
-				__("Assign")
-			);
-		});
 	} else if (action === "reject") {
 		frappe.prompt(
 			{ fieldname: "remarks", fieldtype: "Small Text", label: __("Reason for rejecting"), reqd: 1 },

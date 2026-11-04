@@ -5,7 +5,7 @@ const MR_METHOD = "underground.underground.doctype.ug_material_request.ug_materi
 frappe.ui.form.on("UG Material Request", {
 	setup(frm) {
 		frm.set_query("ug_site", () => ({
-			filters: { is_mobilization: 0, final_ug_status: "Active", am_approval_status: ["in", ["In Progress", "Closed"]] },
+			filters: { is_mobilization: 0, final_ug_status: "Active", pm_approval_status: ["in", ["In Progress", "Closed"]] },
 		}));
 	},
 

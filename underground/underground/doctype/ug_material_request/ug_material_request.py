@@ -1,5 +1,5 @@
 # Copyright (c) 2026, huda and contributors
-"""UG Material Request — material a site needs, asked for by its Area Manager once they have
+"""UG Material Request — material a site needs, asked for by its Project Manager once they have
 approved the site. Draft → Requested (Material Team told) → Ordered (a Material Order carries it)
 → Dispatched (material dispatched to the site); the Material Team can reject it with a reason."""
 
@@ -17,14 +17,14 @@ EDITABLE = ("Draft", "Rejected")
 class UGMaterialRequest(Document):
 	def validate(self):
 		site = frappe.db.get_value(
-			"UG Site", self.ug_site, ["area_manager", "am_approval_status", "is_mobilization"], as_dict=True
+			"UG Site", self.ug_site, ["project_manager", "pm_approval_status", "is_mobilization"], as_dict=True
 		)
 		if site.is_mobilization:
 			frappe.throw(_("{0} is a Mobilization (MO) site; it has no material.").format(self.ug_site))
-		if site.area_manager and site.am_approval_status not in ("In Progress", "Closed"):
+		if site.project_manager and site.pm_approval_status not in ("In Progress", "Closed"):
 			frappe.throw(
-				_("Area Manager {0} has not approved site {1} yet; material is requested after the approval.").format(
-					site.area_manager, self.ug_site),
+				_("Project Manager {0} has not approved site {1} yet; material is requested after the approval.").format(
+					site.project_manager, self.ug_site),
 				title=_("Site Not Approved"),
 			)
 		if self.is_new():
@@ -74,7 +74,7 @@ def reject_request(name, reason):
 		frappe.throw(_("Only a Requested material request can be rejected."))
 	doc.db_set({"status": "Rejected", "rejection_reason": reason})
 	label = doc.node_id or doc.ug_site
-	notify(doc, [doc.requested_by, doc.am_user], _("Material request for site {0} rejected").format(label),
+	notify(doc, [doc.requested_by, doc.pm_user], _("Material request for site {0} rejected").format(label),
 	       _("Reason: {0}").format(frappe.utils.escape_html(reason)))
 	return doc.status
 

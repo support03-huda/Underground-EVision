@@ -36,7 +36,6 @@ SOURCES = [
 	("Punch Points", "UG Punch Point", None),
 	("Employees", "UG Employee", None),
 	("Vendors", "UG Vendor", None),
-	("Splicers", "UG Splicer", None),
 	("Zones / Areas", "UG Zone", None),
 ]
 REPORT_PREFIX = "report:"

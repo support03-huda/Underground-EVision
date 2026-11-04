@@ -1,12 +1,11 @@
 # Copyright (c) 2026, huda and contributors
-"""Record-level access: a Project Manager, Area Manager, Splicer or Vendor sees only the sites
-assigned to them (and those sites' ROW Applications, Daily Progress, Punch Points and Material
-Requests, where the record carries their user field). Every other UG role sees all sites.
-A vendor also sees only its own splicers."""
+"""Record-level access: a Project Manager, Supervisor or Vendor sees only the sites assigned to
+them (and those sites' ROW Applications, Daily Progress, Punch Points and Material Requests, where
+the record carries their user field). Every other UG role sees all sites."""
 
 import frappe
 
-from underground.utils import SITE_USER_FIELDS, get_user_vendor, sees_all_sites
+from underground.utils import SITE_USER_FIELDS, sees_all_sites
 
 
 def user_fields(doctype, user):
@@ -59,22 +58,3 @@ def punch_point_conditions(user=None, doctype=None):
 def material_request_conditions(user=None, doctype=None):
 	return get_conditions("UG Material Request", user)
 
-
-def vendor_only(user):
-	"""The vendor of a user who logs in as a UG Vendor and sees no more than its own sites."""
-	user = user or frappe.session.user
-	if sees_all_sites(user) or "UG Vendor" not in frappe.get_roles(user):
-		return None
-	return get_user_vendor(user) or ""
-
-
-def splicer_conditions(user=None, doctype=None):
-	vendor = vendor_only(user)
-	if vendor is None:
-		return ""
-	return f"`tabUG Splicer`.`vendor` = {frappe.db.escape(vendor)}"
-
-
-def has_splicer_permission(doc, ptype=None, user=None, debug=False):
-	vendor = vendor_only(user)
-	return vendor is None or doc.is_new() or doc.vendor == vendor

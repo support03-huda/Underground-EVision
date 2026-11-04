@@ -10,13 +10,12 @@ ROLES = [
 	"UG Admin",
 	"UG Back Office",
 	"UG Project Manager",
-	"UG Area Manager",
+	"UG Supervisor",
 	"UG Survey Team",
 	"UG ROW Team",
 	"UG Material Team",
 	"UG Warehouse",
 	"UG Execution Team",
-	"UG Splicer",
 	"UG Vendor",
 	"UG ATC Manager",
 	"UG Billing",
@@ -165,16 +164,7 @@ def setup_defaults():
 	for item, group, uom in MATERIAL_ITEMS:
 		insert_if_missing("UG Material Item", item, {"item_name": item, "item_group": group, "uom": uom})
 	setup_app_icon()
-	rename_approved_assignments()
 	frappe.db.commit()
-
-
-def rename_approved_assignments():
-	"""Assignments approved before the Assignments board (status "Approved") are now "In Progress"."""
-	site = frappe.qb.DocType("UG Site")
-	for field in ("am_approval_status", "splicer_approval_status"):
-		if frappe.db.has_column("UG Site", field):
-			frappe.qb.update(site).set(site[field], "In Progress").where(site[field] == "Approved").run()
 
 
 def setup_app_icon():

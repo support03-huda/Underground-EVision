@@ -4,19 +4,11 @@ frappe.ui.form.on("UG Site", {
 	setup(frm) {
 		frm.set_query("district", () => ({ filters: frm.doc.zone ? { zone: frm.doc.zone } : {} }));
 		frm.set_query("route", () => ({ filters: frm.doc.district ? { district: frm.doc.district } : {} }));
-		frm.set_query("project_manager", () => ({ filters: { is_active: 1 } }));
-		// Only the Area Managers of the site's area.
-		frm.set_query("area_manager", () => ({
-			filters: Object.assign({ is_active: 1, designation: "Area Manager" }, frm.doc.zone ? { zone: frm.doc.zone } : {}),
-		}));
+		frm.set_query("project_manager", () => ({ filters: { is_active: 1, designation: "Project Manager" } }));
+		frm.set_query("supervisor", () => ({ filters: { is_active: 1, designation: "Supervisor" } }));
 		frm.set_query("execution_spoc", () => ({ filters: { is_active: 1 } }));
 		frm.set_query("team_vendor", () => ({ filters: { is_active: 1 } }));
 		frm.set_query("execution_vendor", () => ({ filters: { is_active: 1 } }));
-		frm.set_query("splicing_vendor", () => ({ filters: { is_active: 1 } }));
-		// Only the splicers of the site's splicing vendor (or freelance ones when there is no vendor).
-		frm.set_query("splicer", () => ({
-			filters: Object.assign({ is_active: 1 }, frm.doc.splicing_vendor ? { vendor: frm.doc.splicing_vendor } : {}),
-		}));
 		frm.set_query("item", "cable_logs", () => ({ filters: { item_group: "Cable" } }));
 	},
 
@@ -46,7 +38,7 @@ frappe.ui.form.on("UG Site", {
 				frappe.new_doc("UG Daily Progress", { ug_site: frm.doc.name });
 			}, __("Create"));
 		}
-		if (["In Progress", "Closed"].includes(frm.doc.am_approval_status)) {
+		if (["In Progress", "Closed"].includes(frm.doc.pm_approval_status)) {
 			frm.add_custom_button(__("Material Request"), () =>
 				frappe.new_doc("UG Material Request", { ug_site: frm.doc.name }), __("Create"));
 		}
@@ -62,10 +54,6 @@ frappe.ui.form.on("UG Site", {
 			}, __("Create"));
 		}
 		frm.add_custom_button(__("Punch Points from List"), () => add_punch_points(frm), __("Create"));
-	},
-
-	splicing_vendor(frm) {
-		if (frm.doc.splicer) frm.set_value("splicer", null);
 	},
 
 	work_type(frm) {
@@ -105,8 +93,7 @@ frappe.ui.form.on("UG Site", {
 	},
 
 	zone(frm) {
-		// A new area needs its own Area Manager: the system picks one on save, or pick by hand.
-		frm.set_value({ district: null, area_manager: null });
+		frm.set_value("district", null);
 	},
 
 	survey_length(frm) {
@@ -250,19 +237,13 @@ function fill_from_kmz(frm) {
 
 // Same as ASSIGNMENTS in ug_site.py.
 const APPROVALS = [
-	{ kind: "Area Manager", prefix: "am", user_field: "am_user" },
-	{ kind: "Splicer", prefix: "splicer", user_field: "splicer_user" },
+	{ kind: "Project Manager", prefix: "pm", user_field: "pm_user" },
+	{ kind: "Supervisor", prefix: "sup", user_field: "supervisor_user" },
+	{ kind: "Vendor", prefix: "vendor", user_field: "vendor_user" },
 ];
 
 function add_approval_buttons(frm) {
 	if (frm.is_new()) return;
-	// The splicing vendor assigns the splicer (again after a rejection).
-	const vendor = frm.doc.vendor_user === frappe.session.user;
-	if (frm.doc.splicing_vendor && (vendor || frm.perm[0]?.write)
-		&& (!frm.doc.splicer || frm.doc.splicer_approval_status === "Rejected")) {
-		frm.add_custom_button(__("Assign Splicer"), () =>
-			window.ug_assignment_action(frm.doc.name, "Splicer", "assign", () => frm.reload_doc()), __("Splicer"));
-	}
 	APPROVALS.forEach(({ kind, prefix, user_field }) => {
 		const status = frm.doc[`${prefix}_approval_status`];
 		const group = __(kind);

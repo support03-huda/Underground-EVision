@@ -17,8 +17,8 @@ SETTINGS_DEFAULTS = {
 	"send_emails": 1,
 }
 
-# Roles that see every site. Anyone else (UG Project Manager, UG Area Manager, UG Splicer,
-# UG Vendor) sees only the sites assigned to them: see SITE_USER_FIELDS.
+# Roles that see every site. Anyone else (UG Project Manager, UG Supervisor, UG Vendor) sees
+# only the sites assigned to them: see SITE_USER_FIELDS.
 ALL_SITE_ROLES = {
 	"System Manager",
 	"UG Admin",
@@ -36,8 +36,7 @@ ALL_SITE_ROLES = {
 # Role -> the user field on a site (and its linked records) that assigns the site to that user.
 SITE_USER_FIELDS = {
 	"UG Project Manager": "pm_user",
-	"UG Area Manager": "am_user",
-	"UG Splicer": "splicer_user",
+	"UG Supervisor": "supervisor_user",
 	"UG Vendor": "vendor_user",
 }
 
@@ -97,11 +96,6 @@ def filtered_sites(filters):
 	if not conditions:
 		return None
 	return frappe.get_list("UG Site", filters=conditions, pluck="name")
-
-
-def get_user_vendor(user=None):
-	"""The UG Vendor whose login is `user`, if any."""
-	return frappe.db.get_value("UG Vendor", {"user": user or frappe.session.user}, "name")
 
 
 def sees_all_sites(user=None):

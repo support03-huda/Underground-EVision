@@ -2,7 +2,7 @@
  "actions": [],
  "allow_rename": 0,
  "autoname": "naming_series:",
- "creation": "2026-10-30 00:00:00.000000",
+ "creation": "2026-11-04 00:00:00.000000",
  "description": "One Airtel underground fiber site (node), from PO receipt to handover.",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -19,8 +19,7 @@
   "stage_overdue",
   "is_mobilization",
   "pm_user",
-  "am_user",
-  "splicer_user",
+  "supervisor_user",
   "vendor_user",
   "original_po_number",
   "alert_150_sent",
@@ -80,18 +79,23 @@
   "kmz_ageing",
   "kmz_overdue",
   "sec_team",
-  "area_manager",
-  "area_manager_by_system",
   "project_manager",
+  "supervisor",
   "cb_team1",
   "execution_spoc",
   "team_vendor",
-  "cb_team2",
-  "am_approval_status",
-  "am_request_date",
-  "am_approved_on",
-  "am_closed_on",
-  "am_approval_remarks",
+  "sec_assignments",
+  "pm_approval_status",
+  "pm_request_date",
+  "pm_approved_on",
+  "pm_closed_on",
+  "pm_approval_remarks",
+  "cb_assign1",
+  "sup_approval_status",
+  "sup_request_date",
+  "sup_approved_on",
+  "sup_closed_on",
+  "sup_approval_remarks",
   "sec_survey",
   "survey_planned_date",
   "survey_actual_date",
@@ -183,6 +187,11 @@
   "sec_release",
   "execution_vendor",
   "execution_vendor_contact",
+  "vendor_approval_status",
+  "vendor_request_date",
+  "vendor_approved_on",
+  "vendor_closed_on",
+  "vendor_approval_remarks",
   "cb_rel1",
   "execution_release_date",
   "execution_start_date",
@@ -201,14 +210,6 @@
   "sec_depth",
   "depth_deviations",
   "sec_testing",
-  "splicing_vendor",
-  "splicer",
-  "splicer_contact",
-  "splicer_approval_status",
-  "splicer_request_date",
-  "splicer_approved_on",
-  "splicer_closed_on",
-  "splicer_approval_remarks",
   "splicing_status",
   "cb_test1",
   "otdr_status",
@@ -380,29 +381,20 @@
    "hidden": 1
   },
   {
-   "fieldname": "am_user",
+   "fieldname": "supervisor_user",
    "fieldtype": "Link",
-   "label": "Area Manager User",
+   "label": "Supervisor User",
    "options": "User",
-   "fetch_from": "area_manager.user",
-   "read_only": 1,
-   "hidden": 1
-  },
-  {
-   "fieldname": "splicer_user",
-   "fieldtype": "Link",
-   "label": "Splicer User",
-   "options": "User",
-   "fetch_from": "splicer.user",
+   "fetch_from": "supervisor.user",
    "read_only": 1,
    "hidden": 1
   },
   {
    "fieldname": "vendor_user",
    "fieldtype": "Link",
-   "label": "Splicing Vendor User",
+   "label": "Vendor User",
    "options": "User",
-   "fetch_from": "splicing_vendor.user",
+   "fetch_from": "execution_vendor.user",
    "read_only": 1,
    "hidden": 1
   },
@@ -798,26 +790,21 @@
    "label": "Team"
   },
   {
-   "fieldname": "area_manager",
-   "fieldtype": "Link",
-   "label": "Area Manager",
-   "options": "UG Employee",
-   "description": "Set by the system from the site location (survey, else KMZ) and the area boundaries. You can change it; only Area Managers of the site's area are offered.",
-   "permlevel": 1
-  },
-  {
-   "fieldname": "area_manager_by_system",
-   "fieldtype": "Check",
-   "label": "Area Manager Set by System",
-   "read_only": 1,
-   "no_copy": 1
-  },
-  {
    "fieldname": "project_manager",
    "fieldtype": "Link",
    "label": "Project Manager / RKBG SPOC",
    "options": "UG Employee",
    "in_standard_filter": 1,
+   "description": "Gets the site to approve or reject (Assignments board).",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "supervisor",
+   "fieldtype": "Link",
+   "label": "Supervisor",
+   "options": "UG Employee",
+   "in_standard_filter": 1,
+   "description": "Gets the site to approve or reject (Assignments board).",
    "permlevel": 1
   },
   {
@@ -839,44 +826,88 @@
    "permlevel": 2
   },
   {
-   "fieldname": "cb_team2",
-   "fieldtype": "Column Break"
+   "fieldname": "sec_assignments",
+   "fieldtype": "Section Break",
+   "label": "Assignments",
+   "collapsible": 1
   },
   {
-   "fieldname": "am_approval_status",
+   "fieldname": "pm_approval_status",
    "fieldtype": "Select",
-   "label": "Area Manager Assignment",
+   "label": "Project Manager Assignment",
    "read_only": 1,
    "no_copy": 1,
    "options": "\nPending\nIn Progress\nRejected\nClosed",
    "in_standard_filter": 1,
-   "description": "Pending until the Area Manager approves (In Progress) or rejects; they close it when done. Managed from the Assignments board on the Underground workspace."
+   "description": "Pending until the Project Manager approves (In Progress) or rejects; they close it when done. Managed from the Assignments board on the Underground workspace."
   },
   {
-   "fieldname": "am_request_date",
+   "fieldname": "pm_request_date",
    "fieldtype": "Date",
-   "label": "Assigned On",
+   "label": "Project Manager Assigned On",
    "read_only": 1,
    "no_copy": 1
   },
   {
-   "fieldname": "am_approved_on",
+   "fieldname": "pm_approved_on",
    "fieldtype": "Date",
-   "label": "Approved / Rejected On",
+   "label": "Project Manager Approved / Rejected On",
    "read_only": 1,
    "no_copy": 1
   },
   {
-   "fieldname": "am_closed_on",
+   "fieldname": "pm_closed_on",
    "fieldtype": "Date",
-   "label": "Closed On",
+   "label": "Project Manager Closed On",
    "read_only": 1,
    "no_copy": 1
   },
   {
-   "fieldname": "am_approval_remarks",
+   "fieldname": "pm_approval_remarks",
    "fieldtype": "Small Text",
-   "label": "Area Manager Remarks",
+   "label": "Project Manager Remarks",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_assign1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sup_approval_status",
+   "fieldtype": "Select",
+   "label": "Supervisor Assignment",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "\nPending\nIn Progress\nRejected\nClosed",
+   "in_standard_filter": 1,
+   "description": "Pending until the Supervisor approves (In Progress) or rejects; they close it when done. Managed from the Assignments board on the Underground workspace."
+  },
+  {
+   "fieldname": "sup_request_date",
+   "fieldtype": "Date",
+   "label": "Supervisor Assigned On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sup_approved_on",
+   "fieldtype": "Date",
+   "label": "Supervisor Approved / Rejected On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sup_closed_on",
+   "fieldtype": "Date",
+   "label": "Supervisor Closed On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sup_approval_remarks",
+   "fieldtype": "Small Text",
+   "label": "Supervisor Remarks",
    "read_only": 1,
    "no_copy": 1
   },
@@ -1446,6 +1477,7 @@
    "fieldtype": "Link",
    "label": "Execution Vendor / Team",
    "options": "UG Vendor",
+   "description": "Gets the site to approve or reject (Assignments board).",
    "permlevel": 2
   },
   {
@@ -1454,6 +1486,43 @@
    "label": "Vendor Contact No",
    "fetch_from": "execution_vendor.contact_no",
    "read_only": 1
+  },
+  {
+   "fieldname": "vendor_approval_status",
+   "fieldtype": "Select",
+   "label": "Vendor Assignment",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "\nPending\nIn Progress\nRejected\nClosed",
+   "description": "Pending until the Vendor approves (In Progress) or rejects; they close it when done. Managed from the Assignments board on the Underground workspace."
+  },
+  {
+   "fieldname": "vendor_request_date",
+   "fieldtype": "Date",
+   "label": "Vendor Assigned On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "vendor_approved_on",
+   "fieldtype": "Date",
+   "label": "Vendor Approved / Rejected On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "vendor_closed_on",
+   "fieldtype": "Date",
+   "label": "Vendor Closed On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "vendor_approval_remarks",
+   "fieldtype": "Small Text",
+   "label": "Vendor Remarks",
+   "read_only": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "cb_rel1",
@@ -1568,66 +1637,6 @@
    "fieldname": "sec_testing",
    "fieldtype": "Section Break",
    "label": "Splicing and Testing"
-  },
-  {
-   "fieldname": "splicing_vendor",
-   "fieldtype": "Link",
-   "label": "Splicing Vendor",
-   "options": "UG Vendor",
-   "description": "The vendor responsible for splicing; their login assigns one of their splicers. Defaults to the Execution Vendor.",
-   "permlevel": 2
-  },
-  {
-   "fieldname": "splicer",
-   "fieldtype": "Link",
-   "label": "Splicer",
-   "options": "UG Splicer",
-   "description": "Assigned by the splicing vendor (button Splicer → Assign Splicer). The splicer's login then sees this site and can update splicing and OTDR.",
-   "permlevel": 2
-  },
-  {
-   "fieldname": "splicer_contact",
-   "fieldtype": "Data",
-   "label": "Splicer Mobile No",
-   "fetch_from": "splicer.mobile_no",
-   "read_only": 1
-  },
-  {
-   "fieldname": "splicer_approval_status",
-   "fieldtype": "Select",
-   "label": "Splicer Assignment",
-   "read_only": 1,
-   "no_copy": 1,
-   "options": "\nPending\nIn Progress\nRejected\nClosed",
-   "description": "Pending until the splicer approves (In Progress) or rejects; they close it once splicing is completed."
-  },
-  {
-   "fieldname": "splicer_request_date",
-   "fieldtype": "Date",
-   "label": "Splicer Assigned On",
-   "read_only": 1,
-   "no_copy": 1
-  },
-  {
-   "fieldname": "splicer_approved_on",
-   "fieldtype": "Date",
-   "label": "Splicer Approved / Rejected On",
-   "read_only": 1,
-   "no_copy": 1
-  },
-  {
-   "fieldname": "splicer_closed_on",
-   "fieldtype": "Date",
-   "label": "Splicer Closed On",
-   "read_only": 1,
-   "no_copy": 1
-  },
-  {
-   "fieldname": "splicer_approval_remarks",
-   "fieldtype": "Small Text",
-   "label": "Splicer Remarks",
-   "read_only": 1,
-   "no_copy": 1
   },
   {
    "fieldname": "splicing_status",
@@ -2132,7 +2141,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-10-30 00:00:00.000000",
+ "modified": "2026-11-04 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",
@@ -2390,7 +2399,7 @@
    "permlevel": 9
   },
   {
-   "role": "UG Area Manager",
+   "role": "UG Supervisor",
    "read": 1,
    "report": 1,
    "export": 1,
@@ -2400,51 +2409,50 @@
    "write": 1
   },
   {
-   "role": "UG Area Manager",
+   "role": "UG Supervisor",
    "read": 1,
    "permlevel": 1
   },
   {
-   "role": "UG Area Manager",
+   "role": "UG Supervisor",
    "read": 1,
-   "write": 1,
    "permlevel": 2
   },
   {
-   "role": "UG Area Manager",
+   "role": "UG Supervisor",
    "read": 1,
    "write": 1,
    "permlevel": 3
   },
   {
-   "role": "UG Area Manager",
+   "role": "UG Supervisor",
    "read": 1,
    "permlevel": 4
   },
   {
-   "role": "UG Area Manager",
+   "role": "UG Supervisor",
    "read": 1,
    "write": 1,
    "permlevel": 5
   },
   {
-   "role": "UG Area Manager",
+   "role": "UG Supervisor",
    "read": 1,
    "permlevel": 6
   },
   {
-   "role": "UG Area Manager",
+   "role": "UG Supervisor",
    "read": 1,
    "permlevel": 7
   },
   {
-   "role": "UG Area Manager",
+   "role": "UG Supervisor",
    "read": 1,
    "write": 1,
    "permlevel": 8
   },
   {
-   "role": "UG Area Manager",
+   "role": "UG Supervisor",
    "read": 1,
    "write": 1,
    "permlevel": 9
@@ -2727,7 +2735,7 @@
    "permlevel": 9
   },
   {
-   "role": "UG Splicer",
+   "role": "UG Vendor",
    "read": 1,
    "report": 1,
    "export": 1,
@@ -2737,84 +2745,29 @@
    "write": 1
   },
   {
-   "role": "UG Splicer",
+   "role": "UG Vendor",
    "read": 1,
    "permlevel": 1
   },
   {
-   "role": "UG Splicer",
+   "role": "UG Vendor",
    "read": 1,
    "permlevel": 2
   },
   {
-   "role": "UG Splicer",
+   "role": "UG Vendor",
    "read": 1,
    "permlevel": 3
   },
   {
-   "role": "UG Splicer",
+   "role": "UG Vendor",
    "read": 1,
    "permlevel": 4
   },
   {
-   "role": "UG Splicer",
-   "read": 1,
-   "permlevel": 5
-  },
-  {
-   "role": "UG Splicer",
-   "read": 1,
-   "permlevel": 6
-  },
-  {
-   "role": "UG Splicer",
-   "read": 1,
-   "permlevel": 7
-  },
-  {
-   "role": "UG Splicer",
-   "read": 1,
-   "permlevel": 8
-  },
-  {
-   "role": "UG Splicer",
+   "role": "UG Vendor",
    "read": 1,
    "write": 1,
-   "permlevel": 9
-  },
-  {
-   "role": "UG Vendor",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "write": 1
-  },
-  {
-   "role": "UG Vendor",
-   "read": 1,
-   "permlevel": 1
-  },
-  {
-   "role": "UG Vendor",
-   "read": 1,
-   "permlevel": 2
-  },
-  {
-   "role": "UG Vendor",
-   "read": 1,
-   "permlevel": 3
-  },
-  {
-   "role": "UG Vendor",
-   "read": 1,
-   "permlevel": 4
-  },
-  {
-   "role": "UG Vendor",
-   "read": 1,
    "permlevel": 5
   },
   {

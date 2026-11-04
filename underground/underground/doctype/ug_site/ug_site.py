@@ -11,7 +11,7 @@ import re
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.query_builder.functions import Count, Sum
+from frappe.query_builder.functions import Sum
 from frappe.utils import cint, date_diff, flt, today
 
 from underground.po_reader import guess_work_type
@@ -31,24 +31,24 @@ STAGES = [
 ROW_SUBMITTED = ("Submitted", "Acknowledged")
 PO_LINE_FIELDS = ("line_item", "description", "qty", "uom", "civil_length", "optical_length", "rate", "amount")
 # Fields the site-linked records fetch and keep in step with the site.
-PROPAGATED_FIELDS = ("pm_user", "am_user", "node_id", "node_name")
+PROPAGATED_FIELDS = ("pm_user", "supervisor_user", "vendor_user", "node_id", "node_name")
 LINKED_DOCTYPES = ("ROW Application", "UG Daily Progress", "UG Punch Point", "UG Material Request")
 # People assigned to a site who must approve it: site field, approval field prefix, their master
 # record, and the site field holding their login.
 ASSIGNMENTS = {
-	"Area Manager": {"field": "area_manager", "prefix": "am", "doctype": "UG Employee",
-	                 "name_field": "employee_name", "user_field": "am_user"},
-	"Splicer": {"field": "splicer", "prefix": "splicer", "doctype": "UG Splicer",
-	            "name_field": "splicer_name", "user_field": "splicer_user"},
+	"Project Manager": {"field": "project_manager", "prefix": "pm", "doctype": "UG Employee",
+	                    "name_field": "employee_name", "user_field": "pm_user"},
+	"Supervisor": {"field": "supervisor", "prefix": "sup", "doctype": "UG Employee",
+	               "name_field": "employee_name", "user_field": "supervisor_user"},
+	"Vendor": {"field": "execution_vendor", "prefix": "vendor", "doctype": "UG Vendor",
+	           "name_field": "vendor_name", "user_field": "vendor_user"},
 }
 
 
 class UGSite(Document):
 	def validate(self):
 		self.fill_from_kmz()
-		self.assign_area_manager()
-		self.validate_area_manager()
-		self.set_splicing_vendor()
+		self.assign_zone()
 		self.request_approvals()
 		self.check_cable_ids()
 		self.node_id = (self.node_id or "").strip() or None
@@ -62,8 +62,6 @@ class UGSite(Document):
 		self.register_airtel_po()
 		for kind in self.flags.approval_requests or []:
 			send_assignment_request(self, kind)
-		if self.flags.notify_vendor:
-			notify_splicing_vendor(self)
 		changed = {f: self.get(f) for f in PROPAGATED_FIELDS if self.has_value_changed(f)}
 		if changed and not self.flags.in_insert:
 			for doctype in LINKED_DOCTYPES:
@@ -108,85 +106,34 @@ class UGSite(Document):
 			alert=True,
 		)
 
-	def assign_area_manager(self):
-		"""Give the site its area and Area Manager from its location (survey, else KMZ).
-		A manager picked by a person is kept; one picked by the system follows the location."""
+	def assign_zone(self):
+		"""Give the site its area from its location (survey, else KMZ) when it has none yet."""
 		from underground.underground.doctype.ug_zone.ug_zone import find_zone
 
-		if self.has_value_changed("area_manager"):
-			self.area_manager_by_system = 0
 		lat = flt(self.survey_latitude) or flt(self.kmz_latitude)
 		lon = flt(self.survey_longitude) or flt(self.kmz_longitude)
 		moved = any(
 			self.has_value_changed(f)
 			for f in ("survey_latitude", "survey_longitude", "kmz_latitude", "kmz_longitude")
 		)
-		if self.area_manager and not (self.area_manager_by_system and moved):
+		if not (lat and lon) or (self.zone and not moved):
 			return
-
-		if lat and lon:
-			zone, how = find_zone(lat, lon)
-			if zone and not self.zone:
-				self.zone = zone
-			elif zone and zone != self.zone:
-				frappe.msgprint(
-					_("The site location is in area {0} ({1}), but the site's area is {2}. The Area Manager is taken from {2}.").format(
-						zone, how, self.zone),
-					indicator="orange",
-					alert=True,
-				)
-		if not self.zone:
-			if not (lat and lon):
-				return
+		zone, how = find_zone(lat, lon)
+		if zone and not self.zone:
+			self.zone = zone
+			frappe.msgprint(_("Area {0} set from the site location.").format(zone), indicator="green", alert=True)
+		elif zone and zone != self.zone:
+			frappe.msgprint(
+				_("The site location is in area {0} ({1}), but the site's area is {2}.").format(zone, how, self.zone),
+				indicator="orange",
+				alert=True,
+			)
+		elif not zone and not self.zone:
 			frappe.msgprint(
 				_("No area found for this location. Add the area boundary or centre in UG Zone, or pick the area by hand."),
 				indicator="orange",
 				alert=True,
 			)
-			return
-		manager = pick_area_manager(self.zone)
-		if not manager:
-			frappe.msgprint(
-				_("No active Area Manager for area {0}. Add one in UG Employee (Designation: Area Manager, Zone / Area: {0}).").format(
-					self.zone),
-				indicator="orange",
-				alert=True,
-			)
-		elif manager != self.area_manager:
-			self.area_manager = manager
-			self.area_manager_by_system = 1
-			frappe.msgprint(
-				_("Area {0} and Area Manager {1} set from the site location.").format(self.zone, manager),
-				indicator="green",
-				alert=True,
-			)
-
-	def validate_area_manager(self):
-		if not (self.area_manager and self.zone):
-			return
-		manager_zone = frappe.db.get_value("UG Employee", self.area_manager, "zone")
-		if manager_zone and manager_zone != self.zone:
-			frappe.throw(
-				_("Area Manager {0} looks after area {1}, but this site is in area {2}. Pick an Area Manager of {2}.").format(
-					self.area_manager, manager_zone, self.zone),
-				title=_("Wrong Area Manager"),
-			)
-
-	def set_splicing_vendor(self):
-		"""The splicing vendor (by default the execution vendor) assigns the splicer, from its own splicers."""
-		if not self.splicing_vendor and self.execution_vendor:
-			self.splicing_vendor = self.execution_vendor
-		if self.splicing_vendor and self.splicer:
-			splicer_vendor = frappe.db.get_value("UG Splicer", self.splicer, "vendor")
-			if splicer_vendor and splicer_vendor != self.splicing_vendor:
-				frappe.throw(
-					_("Splicer {0} works for {1}, but the splicing vendor of this site is {2}.").format(
-						self.splicer, splicer_vendor, self.splicing_vendor),
-					title=_("Wrong Splicer"),
-				)
-		self.flags.notify_vendor = bool(
-			self.splicing_vendor and not self.splicer and self.has_value_changed("splicing_vendor")
-		)
 
 	def check_cable_ids(self):
 		"""Warn about a cable ID laid on the site that was never dispatched to it."""
@@ -211,7 +158,7 @@ class UGSite(Document):
 			)
 
 	def request_approvals(self):
-		"""A newly assigned Area Manager or Splicer, or a new KMZ on a site they hold, needs their
+		"""A newly assigned Project Manager, Supervisor or Vendor, or a new KMZ on a site they hold, needs their
 		approval: mark it pending and send the request (with the KMZ) after saving."""
 		self.flags.approval_requests = []
 		for kind, a in ASSIGNMENTS.items():
@@ -665,36 +612,32 @@ def read_po_copy(file_url, site=None):
 
 
 def send_assignment_request(site, kind):
-	"""Email (with the KMZ attached) and in-app notification asking the assigned Area Manager or
-	Splicer to approve the site."""
+	"""Email (with the KMZ attached) and in-app notification asking the assigned Project Manager,
+	Supervisor or Vendor to approve the site."""
 	from frappe.utils import get_url_to_form
 
 	a = ASSIGNMENTS[kind]
-	person = frappe.db.get_value(a["doctype"], site.get(a["field"]), [a["name_field"], "user"], as_dict=True)
+	person = frappe.db.get_value(a["doctype"], site.get(a["field"]), [a["name_field"], "user", "email"], as_dict=True)
 	if not person:
 		return
 	name = person.get(a["name_field"])
-	email = person.user and frappe.db.get_value("User", person.user, "email")
-	if kind == "Area Manager":
-		email = frappe.db.get_value("UG Employee", site.area_manager, "email") or email
+	email = person.email or (person.user and frappe.db.get_value("User", person.user, "email"))
 	label = " ".join(filter(None, [site.node_id, site.node_name])) or site.name
 	url = get_url_to_form("UG Site", site.name)
 	lat = flt(site.survey_latitude) or flt(site.kmz_latitude)
 	lon = flt(site.survey_longitude) or flt(site.kmz_longitude)
-	by_system = kind == "Area Manager" and site.area_manager_by_system
 	rows = [
 		(_("Site"), f'<a href="{url}">{site.name}</a> ({label})'),
 		(_("PO"), site.po_number),
 		(_("Work Type"), site.work_type),
 		(_("Area"), site.zone),
-		(_("Area Manager"), site.area_manager if kind == "Splicer" else None),
+		(_("Project Manager"), site.project_manager if kind != "Project Manager" else None),
 		(_("Location"), f'<a href="https://www.google.com/maps?q={lat},{lon}">{lat:.6f}, {lon:.6f}</a>' if lat and lon else None),
 		(_("Tapping Point"), site.kmz_tapping_point),
 		(_("KMZ Proposed Route"), f"{flt(site.kmz_route_length):.0f} m" if site.kmz_route_length else None),
 		(_("Survey Length"), f"{flt(site.survey_length):.0f} m" if site.survey_length else None),
 		(_("PO Civil Length"), f"{flt(site.po_civil_length):.0f} m" if site.po_civil_length else None),
-		(_("Assigned"), _("by the system, from the site location") if by_system
-		 else _("by {0}").format(frappe.utils.get_fullname(frappe.session.user))),
+		(_("Assigned"), _("by {0}").format(frappe.utils.get_fullname(frappe.session.user))),
 	]
 	table = "".join(
 		f'<tr><td style="padding:4px 12px 4px 0;color:#666">{k}</td><td style="padding:4px 0"><b>{v}</b></td></tr>'
@@ -746,7 +689,7 @@ def send_assignment_request(site, kind):
 
 @frappe.whitelist()
 def respond_assignment(site, kind, approve, remarks=None):
-	"""The site's Area Manager or Splicer approves (it moves to In Progress) or rejects it with a
+	"""The site's Project Manager, Supervisor or Vendor approves (it moves to In Progress) or rejects it with a
 	reason. Admin, Back Office and the PM are told either way; on a rejection they assign someone else."""
 	doc, a = get_assignment(site, kind)
 	p = a["prefix"]
@@ -773,13 +716,11 @@ def respond_assignment(site, kind, approve, remarks=None):
 
 @frappe.whitelist()
 def close_assignment(site, kind, remarks=None):
-	"""The Area Manager or Splicer closes their in-progress assignment once their work is done."""
+	"""The Project Manager, Supervisor or Vendor closes their in-progress assignment once their work is done."""
 	doc, a = get_assignment(site, kind)
 	p = a["prefix"]
 	if doc.get(f"{p}_approval_status") != "In Progress":
 		frappe.throw(_("Only an In Progress assignment can be closed."))
-	if kind == "Splicer" and doc.splicing_status != "Completed":
-		frappe.throw(_("Set Splicing Status to Completed on the site before closing."))
 	remarks = (remarks or "").strip()
 	doc.db_set({
 		f"{p}_approval_status": "Closed",
@@ -806,7 +747,7 @@ def get_assignment(site, kind):
 
 
 def notify_assignment_change(doc, kind, subject, note, action=None):
-	"""Tell the Admins, the Back Office and the PM (and, for a splicer, the Area Manager)."""
+	"""Tell the Admins, the Back Office and the site's Project Manager."""
 	from frappe.utils import get_url_to_form
 
 	from underground.utils import get_role_users
@@ -814,8 +755,6 @@ def notify_assignment_change(doc, kind, subject, note, action=None):
 	message = f'<p>{note}</p><p><a href="{get_url_to_form("UG Site", doc.name)}">{_("Open the site")}</a>'
 	message += f" {_('and')} {action}.</p>" if action else "</p>"
 	recipients = {"Administrator", *get_role_users("UG Admin", "UG Back Office"), doc.pm_user}
-	if kind == "Splicer":
-		recipients |= {doc.am_user, doc.vendor_user}
 	recipients.discard(frappe.session.user)
 	send_emails = cint(get_setting("send_emails"))
 	for user in filter(None, recipients):
@@ -838,8 +777,8 @@ def notify_assignment_change(doc, kind, subject, note, action=None):
 
 @frappe.whitelist()
 def get_assignments():
-	"""Rows for the Assignments board: one per Area Manager / Splicer assignment. Area Managers
-	and Splicers get all of their own (pending ones to approve or reject). Everyone who sees all
+	"""Rows for the Assignments board: one per Project Manager / Supervisor / Vendor assignment.
+	The assigned people get all of their own (pending ones to approve or reject). Everyone who sees all
 	sites (Admin, Back Office, Management...) follows the others' work only once it is approved:
 	In Progress and Closed. Only the assigned person acts on an assignment."""
 	from underground.utils import sees_all_sites
@@ -848,8 +787,7 @@ def get_assignments():
 	if not frappe.has_permission("UG Site", "read"):
 		return {"rows": [], "see_all": False, "has_own": False}
 	see_all = sees_all_sites(user)
-	fields = ["name", "node_id", "node_name", "zone", "work_type", "current_stage", "splicing_status",
-	          "splicing_vendor", "vendor_user"]
+	fields = ["name", "node_id", "node_name", "zone", "work_type", "current_stage"]
 	for a in ASSIGNMENTS.values():
 		p = a["prefix"]
 		fields += [a["field"], a["user_field"], f"{p}_approval_status", f"{p}_request_date", f"{p}_approved_on",
@@ -857,24 +795,13 @@ def get_assignments():
 	sites = frappe.get_list("UG Site", fields=fields, limit_page_length=0, order_by="modified desc")
 	rows = []
 	for site in sites:
-		vendor = site.vendor_user == user
-		if vendor and not site.splicer:
-			# The vendor still has to pick a splicer for this site.
-			rows.append({
-				"site": site.name, "node_id": site.node_id, "node_name": site.node_name, "zone": site.zone,
-				"work_type": site.work_type, "stage": site.current_stage, "kind": "Splicer", "person": None,
-				"status": "To Assign", "assigned_on": None, "approved_on": None, "closed_on": None, "remarks": None,
-				"splicing_status": site.splicing_status, "mine": False, "vendor": True,
-			})
 		for kind, a in ASSIGNMENTS.items():
 			p = a["prefix"]
 			status = site.get(f"{p}_approval_status")
 			if not (site.get(a["field"]) and status):
 				continue
 			mine = site.get(a["user_field"]) == user
-			# The vendor follows its splicers' assignments and re-assigns a rejected one.
-			by_vendor = vendor and kind == "Splicer"
-			if not (mine or by_vendor or (see_all and status in ("In Progress", "Closed"))):
+			if not (mine or (see_all and status in ("In Progress", "Closed"))):
 				continue
 			rows.append({
 				"site": site.name,
@@ -890,14 +817,12 @@ def get_assignments():
 				"approved_on": site.get(f"{p}_approved_on"),
 				"closed_on": site.get(f"{p}_closed_on"),
 				"remarks": site.get(f"{p}_approval_remarks"),
-				"splicing_status": site.splicing_status if kind == "Splicer" else None,
 				"mine": mine,
-				"vendor": by_vendor,
 			})
-	# Pending / Rejected tabs: for whoever has own assignments, or is only an Area Manager / Splicer
-	# (an Administrator holds every role but only follows approved work).
-	has_own = any(row["mine"] or row["vendor"] for row in rows) or (
-		not see_all and bool({"UG Area Manager", "UG Splicer", "UG Vendor"} & set(frappe.get_roles()))
+	# Pending / Rejected tabs: for whoever has own assignments, or is only a Project Manager / Supervisor /
+	# Vendor (an Administrator holds every role but only follows approved work).
+	has_own = any(row["mine"] for row in rows) or (
+		not see_all and bool({"UG Project Manager", "UG Supervisor", "UG Vendor"} & set(frappe.get_roles()))
 	)
 	return {"rows": rows, "see_all": see_all, "has_own": has_own}
 
@@ -912,83 +837,6 @@ def resend_assignment_request(site, kind):
 	if doc.get(f"{ASSIGNMENTS[kind]['prefix']}_approval_status") != "Pending":
 		frappe.throw(_("There is no pending {0} approval on this site.").format(_(kind)))
 	send_assignment_request(doc, kind)
-
-
-@frappe.whitelist()
-def assign_splicer(site, splicer):
-	"""The site's splicing vendor (or anyone who may edit the site's team) assigns one of the
-	vendor's splicers; the splicer then gets the approval request."""
-	doc = frappe.get_doc("UG Site", site)
-	if not doc.splicing_vendor:
-		frappe.throw(_("Set the Splicing Vendor of the site first."))
-	if frappe.session.user != doc.vendor_user and not doc.has_permlevel_access_to("splicer", permission_type="write"):
-		frappe.throw(_("Only the splicing vendor {0} can assign the splicer.").format(doc.splicing_vendor),
-		             frappe.PermissionError)
-	vendor, active = frappe.db.get_value("UG Splicer", splicer, ["vendor", "is_active"]) or (None, 0)
-	if vendor != doc.splicing_vendor or not active:
-		frappe.throw(_("{0} is not an active splicer of {1}.").format(splicer, doc.splicing_vendor))
-	doc.splicer = splicer
-	doc.save(ignore_permissions=True)
-	doc.add_comment("Comment", _("Splicer {0} assigned by {1}.").format(splicer, frappe.utils.get_fullname()))
-	return doc.splicer_approval_status
-
-
-def notify_splicing_vendor(site):
-	"""Ask the splicing vendor to assign one of its splicers to the site."""
-	from frappe.utils import get_url_to_form
-
-	vendor = frappe.db.get_value("UG Vendor", site.splicing_vendor, ["vendor_name", "user", "email"], as_dict=True)
-	if not vendor or not (vendor.user or vendor.email):
-		frappe.msgprint(
-			_("Splicing vendor {0} has no ERP user or email: tell them to assign a splicer.").format(site.splicing_vendor),
-			indicator="orange",
-			alert=True,
-		)
-		return
-	label = " ".join(filter(None, [site.node_id, site.node_name])) or site.name
-	url = get_url_to_form("UG Site", site.name)
-	subject = _("Assign a splicer: site {0}").format(label)
-	message = (
-		f"<p>{_('Dear {0},').format(vendor.vendor_name)}</p>"
-		f"<p>{_('Splicing of site {0} (area {1}) is given to you. Please assign one of your splicers.').format(label, site.zone or '-')}</p>"
-		f'<p><a href="{url}">{_("Open the site")}</a> {_("and use Splicer → Assign Splicer, or the Assignments board.")}</p>'
-	)
-	if vendor.user:
-		frappe.get_doc(
-			{
-				"doctype": "Notification Log",
-				"for_user": vendor.user,
-				"type": "Alert",
-				"document_type": "UG Site",
-				"document_name": site.name,
-				"subject": subject[:140],
-				"email_content": message,
-			}
-		).insert(ignore_permissions=True)
-	if vendor.email and cint(get_setting("send_emails")):
-		frappe.sendmail(recipients=[vendor.email], subject=subject[:140], message=message,
-		                reference_doctype="UG Site", reference_name=site.name)
-	frappe.msgprint(_("Splicing vendor {0} asked to assign a splicer.").format(site.splicing_vendor), alert=True)
-
-
-def pick_area_manager(zone):
-	"""The active Area Manager of the area; with several, the one with the fewest active sites."""
-	managers = frappe.get_all(
-		"UG Employee",
-		filters={"designation": "Area Manager", "is_active": 1, "zone": zone},
-		pluck="name",
-	)
-	if len(managers) <= 1:
-		return managers[0] if managers else None
-	site = frappe.qb.DocType("UG Site")
-	load = dict(
-		frappe.qb.from_(site)
-		.select(site.area_manager, Count("*"))
-		.where(site.area_manager.isin(managers) & (site.final_ug_status == "Active"))
-		.groupby(site.area_manager)
-		.run()
-	)
-	return min(managers, key=lambda m: (load.get(m, 0), m))
 
 
 @frappe.whitelist()

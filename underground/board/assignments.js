@@ -1,8 +1,6 @@
 // Assignments board (Custom HTML Block "UG Assignments" on the Underground workspace).
 // Runs inside the block's shadow root: `root_element` is provided by Frappe.
 const TABS = [
-	// Only for a splicing vendor: its sites that still need a splicer.
-	{ status: "To Assign", label: __("Assign Splicer"), date: "assigned_on", date_label: "", alert: true, vendor: true },
 	{ status: "Pending", label: __("Pending Approval"), date: "assigned_on", date_label: __("Assigned On"), alert: true },
 	{ status: "In Progress", label: __("In Progress"), date: "approved_on", date_label: __("Approved On") },
 	{ status: "Closed", label: __("Closed"), date: "closed_on", date_label: __("Closed On") },
@@ -11,10 +9,8 @@ const TABS = [
 // Admin / Back Office follow only approved work; the assigned person also sees Pending and Rejected.
 const OVERSEER_TABS = ["In Progress", "Closed"];
 const state = { tab: "Pending", kind: "", rows: [], see_all: false, has_own: false };
-const tabs = () => TABS.filter((t) =>
-	(state.has_own ? true : OVERSEER_TABS.includes(t.status)) && (!t.vendor || state.rows.some((r) => r.vendor)));
-// The vendor sees which of its splicers holds each site.
-const show_person = () => state.see_all || state.rows.some((r) => r.vendor);
+const tabs = () => TABS.filter((t) => state.has_own || OVERSEER_TABS.includes(t.status));
+const show_person = () => state.see_all;
 const $ = (selector) => root_element.querySelector(selector);
 const esc = (value) => frappe.utils.escape_html(value == null ? "" : String(value));
 const fmt_date = (value) => (value ? frappe.datetime.str_to_user(value) : "");
@@ -66,9 +62,7 @@ function render() {
 function row_html(r, tab, show_remarks) {
 	const site = `<div class="ug-site" data-site="${esc(r.site)}">${esc(r.node_id || r.site)}</div>
 		<div class="ug-muted">${esc([r.site, r.node_name].filter(Boolean).join(" · "))}</div>`;
-	const kind = r.kind === "Splicer" && r.splicing_status
-		? `${esc(__(r.kind))}<div class="ug-muted">${esc(__("Splicing"))}: ${esc(__(r.splicing_status))}</div>`
-		: esc(__(r.kind));
+	const kind = esc(__(r.kind));
 	const cells = [
 		site, esc(r.zone), esc(r.work_type), `<span class="ug-muted">${esc(r.stage)}</span>`, kind,
 		show_person() ? esc(r.person) : null, esc(fmt_date(r[tab.date])),
@@ -81,20 +75,13 @@ function actions_html(r) {
 	const button = (action, label, cls, title) =>
 		`<button class="btn btn-xs ${cls}" data-action="${action}" data-site="${esc(r.site)}" data-kind="${esc(r.kind)}"`
 		+ (title ? ` title="${esc(title)}"` : "") + `>${esc(label)}</button>`;
-	// The splicing vendor assigns a splicer, or another one after a rejection.
-	if (r.vendor && !r.mine && ["To Assign", "Rejected"].includes(r.status)) {
-		const label = r.status === "To Assign" ? __("Assign Splicer") : __("Assign Another");
-		return `<div class="ug-actions">${button("assign", label, "btn-primary")}</div>`;
-	}
 	if (!r.mine) return "";
 	if (r.status === "Pending") {
 		return `<div class="ug-actions">${button("approve", __("Approve"), "btn-primary")}${button("reject", __("Reject"), "btn-default")}</div>`;
 	}
 	if (r.status === "In Progress") {
-		const title = r.kind === "Splicer" && r.splicing_status !== "Completed"
-			? __("Set Splicing Status to Completed on the site first") : "";
-		const material = r.kind === "Area Manager" ? button("request_material", __("Request Material"), "btn-default") : "";
-		return `<div class="ug-actions">${material}${button("close", __("Close"), "btn-default", title)}</div>`;
+		const material = r.kind === "Project Manager" ? button("request_material", __("Request Material"), "btn-default") : "";
+		return `<div class="ug-actions">${material}${button("close", __("Close"), "btn-default")}</div>`;
 	}
 	return "";
 }

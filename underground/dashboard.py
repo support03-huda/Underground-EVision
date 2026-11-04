@@ -1,7 +1,7 @@
 # Copyright (c) 2026, huda and contributors
 """Data for the UG Dashboard page (underground/page/ug_dashboard): KPI cards, money, site map,
 stage and ageing charts, area table, weekly progress and the "needs attention" lists. Everything
-goes through the user's permissions, so a Project Manager or Area Manager sees only their sites."""
+goes through the user's permissions, so a Project Manager or Supervisor sees only their sites."""
 
 import frappe
 from frappe import _
@@ -13,10 +13,10 @@ SITE_FIELDS = [
 	"name", "node_id", "node_name", "zone", "work_type", "current_stage", "final_ug_status", "site_ageing",
 	"stage_overdue", "po_amount", "billing_ready", "billing_status", "invoice_amount", "retention_amount",
 	"retention_recovery_status", "sd_bg_outstanding", "open_pp", "row_overall_status", "kmz_latitude",
-	"kmz_longitude", "survey_latitude", "survey_longitude", "project_manager", "area_manager",
+	"kmz_longitude", "survey_latitude", "survey_longitude", "project_manager", "supervisor",
 	"td_cumulative_km", "td_scope_km", "is_mobilization", "material_dispatched", "execution_release_date",
 ]
-FILTERS = ("zone", "work_type", "project_manager", "area_manager")
+FILTERS = ("zone", "work_type", "project_manager", "supervisor")
 BILLED = ("Submitted", "Approved", "Paid")
 AGEING_BUCKETS = [(0, 30, "0-30"), (31, 90, "31-90"), (91, 120, "91-120"), (121, 150, "121-150"),
                   (151, 180, "151-180"), (181, 100000, "180+")]
@@ -24,8 +24,8 @@ WEEKS = 12
 
 
 @frappe.whitelist()
-def get_data(zone=None, work_type=None, project_manager=None, area_manager=None):
-	values = {"zone": zone, "work_type": work_type, "project_manager": project_manager, "area_manager": area_manager}
+def get_data(zone=None, work_type=None, project_manager=None, supervisor=None):
+	values = {"zone": zone, "work_type": work_type, "project_manager": project_manager, "supervisor": supervisor}
 	filters = {k: v for k, v in values.items() if v}
 	sites = frappe.get_list("UG Site", fields=SITE_FIELDS, filters=filters, limit_page_length=0)
 	names = [s.name for s in sites]
@@ -207,7 +207,7 @@ def attention(active, names, overdue_day):
 	result["my_approvals"] = [
 		{"name": r["site"], "label": r["node_id"] or r["site"], "detail": _(r["kind"]), "status": r["status"]}
 		for r in board["rows"]
-		if (r["mine"] and r["status"] == "Pending") or (r.get("vendor") and r["status"] in ("To Assign", "Rejected"))
+		if r["mine"] and r["status"] == "Pending"
 	][:8]
 
 	if names:

@@ -11,7 +11,7 @@ from underground.underground.doctype.row_application.row_application import refr
 from underground.underground.doctype.ug_site.ug_site import refresh_site
 from underground.utils import get_role_users, get_setting, get_stage_sla
 
-# Days an Area Manager / Splicer approval may stay pending before the daily reminder.
+# Days a Project Manager / Supervisor / Vendor approval may stay pending before the daily reminder.
 APPROVAL_DUE_DAYS = 2
 
 
@@ -97,12 +97,14 @@ def site_alerts(digest):
 			"node_id",
 			"node_name",
 			"pm_user",
-			"am_user",
-			"splicer_user",
-			"am_approval_status",
-			"am_request_date",
-			"splicer_approval_status",
-			"splicer_request_date",
+			"supervisor_user",
+			"vendor_user",
+			"pm_approval_status",
+			"pm_request_date",
+			"sup_approval_status",
+			"sup_request_date",
+			"vendor_approval_status",
+			"vendor_request_date",
 			"airtel_spoc",
 			"site_ageing",
 			"kmz_overdue",
@@ -126,7 +128,11 @@ def site_alerts(digest):
 		link, ageing = site_link(site), cint(site.site_ageing)
 		spoc_email = frappe.db.get_value("Airtel SPOC", site.airtel_spoc, "email") if site.airtel_spoc else None
 
-		for kind, prefix, user in (("Area Manager", "am", site.am_user), ("Splicer", "splicer", site.splicer_user)):
+		for kind, prefix, user in (
+			("Project Manager", "pm", site.pm_user),
+			("Supervisor", "sup", site.supervisor_user),
+			("Vendor", "vendor", site.vendor_user),
+		):
 			requested = site.get(f"{prefix}_request_date")
 			if site.get(f"{prefix}_approval_status") == "Pending" and requested and date_diff(today(), requested) >= APPROVAL_DUE_DAYS:
 				digest.add(
@@ -154,13 +160,13 @@ def site_alerts(digest):
 			_end, owner_role = get_stage_sla(site.current_stage)
 			owners = get_role_users(owner_role) if owner_role else []
 			digest.add(
-				[site.pm_user, site.am_user, *owners],
+				[site.pm_user, site.supervisor_user, *owners],
 				"Stage overdue",
 				f"{link}: {site.current_stage}, day {ageing} (SLA ends day {site.stage_sla_end_day})",
 			)
 		for day, flag in ((overdue_day, "alert_150_sent"), (limit_day, "alert_180_sent")):
 			if ageing >= day and not site.get(flag):
-				digest.add([site.pm_user, site.am_user, *management], f"Site past {day} days", f"{link}: day {ageing}")
+				digest.add([site.pm_user, site.supervisor_user, *management], f"Site past {day} days", f"{link}: day {ageing}")
 				frappe.db.set_value("UG Site", site.name, flag, 1, update_modified=False)
 
 		for label, status, date, last in (
@@ -169,7 +175,7 @@ def site_alerts(digest):
 		):
 			if site.get(status) == "Requested" and reminder_due(site.get(date), site.get(last)):
 				digest.add([spoc_email], f"{label} reply pending", f"{link}: requested on {site.get(date)}")
-				digest.add([site.pm_user, site.am_user, *management], f"{label}: no Airtel reply", f"{link}: requested on {site.get(date)}")
+				digest.add([site.pm_user, site.supervisor_user, *management], f"{label}: no Airtel reply", f"{link}: requested on {site.get(date)}")
 				frappe.db.set_value("UG Site", site.name, last, today(), update_modified=False)
 
 
