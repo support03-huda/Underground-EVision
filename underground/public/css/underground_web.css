@@ -1,0 +1,13 @@
+/* RKBG logo on the login page, bigger than the 32px the login page allows.
+   !important: the login page's own CSS loads after this. The PNG is 1200px wide (redrawn from a vector trace), so it stays sharp. */
+body .page-card-head img.app-logo {
+	max-height: none !important;
+	width: 100% !important;
+	max-width: 300px !important;
+	height: auto !important;
+	display: block;
+	margin: 0 auto 8px;
+}
+body .page-card-head {
+	align-items: stretch !important;
+}

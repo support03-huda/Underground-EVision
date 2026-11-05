@@ -17,10 +17,20 @@ EDITABLE = ("Draft", "Rejected")
 class UGMaterialRequest(Document):
 	def validate(self):
 		site = frappe.db.get_value(
-			"UG Site", self.ug_site, ["project_manager", "pm_approval_status", "is_mobilization"], as_dict=True
+			"UG Site", self.ug_site,
+			["project_manager", "pm_user", "pm_approval_status", "is_mobilization", "site_feasibility", "final_ug_status"],
+			as_dict=True,
 		)
 		if site.is_mobilization:
 			frappe.throw(_("{0} is a Mobilization (MO) site; it has no material.").format(self.ug_site))
+		# Material is for sites going to execution, asked for by the site's own Project Manager.
+		if site.site_feasibility == "Not Feasible" or site.final_ug_status == "Truncated":
+			frappe.throw(_("Site {0} is not going to execution ({1}); it needs no material.").format(
+				self.ug_site, _(site.final_ug_status if site.final_ug_status == "Truncated" else "Not Feasible")))
+		if self.is_new() and site.pm_user and frappe.session.user != site.pm_user \
+				and not {"UG Admin", "System Manager"} & set(frappe.get_roles()):
+			frappe.throw(_("Material for site {0} is requested by its Project Manager {1}.").format(
+				self.ug_site, site.project_manager), frappe.PermissionError)
 		if site.project_manager and site.pm_approval_status not in ("In Progress", "Closed"):
 			frappe.throw(
 				_("Project Manager {0} has not approved site {1} yet; material is requested after the approval.").format(

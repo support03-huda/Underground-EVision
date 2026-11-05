@@ -12,9 +12,9 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.query_builder.functions import Sum
-from frappe.utils import cint, date_diff, flt, today
+from frappe.utils import add_days, cint, date_diff, flt, getdate, today
 
-from underground.po_reader import guess_work_type
+from underground.po_reader import guess_work_type, short_po_no
 from underground.utils import get_setting, get_stage_sla
 
 STAGES = [
@@ -48,18 +48,24 @@ ASSIGNMENTS = {
 class UGSite(Document):
 	def validate(self):
 		self.fill_from_kmz()
+		self.fill_from_post_survey_kmz()
 		self.assign_zone()
 		self.request_approvals()
 		self.check_cable_ids()
 		self.node_id = (self.node_id or "").strip() or None
 		self.validate_node_id()
+		self.po_number = short_po_no(self.po_number)
 		self.track_po_revision()
+		self.fill_from_mo_po()
 		self.standard_trench_depth = flt(get_setting("standard_trench_depth"))
 		self.update_rollups()
 		self.validate_gates()
+		self.check_length_extension()
+		self.sync_row_authorities()
 
 	def on_update(self):
 		self.register_airtel_po()
+		self.push_row_details()
 		for kind in self.flags.approval_requests or []:
 			send_assignment_request(self, kind)
 		changed = {f: self.get(f) for f in PROPAGATED_FIELDS if self.has_value_changed(f)}
@@ -80,6 +86,9 @@ class UGSite(Document):
 			frappe.msgprint(str(e), title=_("KMZ not read"), indicator="orange")
 			return
 		self.update({
+			"kmz_type": data["kmz_type"],
+			"kmz_start_latitude": data["start_latitude"],
+			"kmz_start_longitude": data["start_longitude"],
 			"kmz_latitude": data["latitude"],
 			"kmz_longitude": data["longitude"],
 			"kmz_tapping_point": data["tapping_point"],
@@ -105,6 +114,50 @@ class UGSite(Document):
 			indicator="orange" if notes else "green",
 			alert=True,
 		)
+
+	def fill_from_post_survey_kmz(self):
+		"""The revised KMZ after the survey: START (tapping) and END (tower) points, and the survey
+		length when a route is drawn. The END is the point nearest the tower of the pre-survey KMZ."""
+		if not self.post_survey_kmz or not self.has_value_changed("post_survey_kmz"):
+			return
+		if not self.post_survey_kmz.lower().endswith((".kmz", ".kml")):
+			frappe.throw(_("Post-Survey KMZ: attach the KMZ (or KML) file."))
+		tower = {"lat": flt(self.kmz_latitude), "lon": flt(self.kmz_longitude)} if flt(self.kmz_latitude) else None
+		try:
+			data = parse_kmz_file(self.post_survey_kmz, self.node_id, near=tower)
+		except frappe.ValidationError as e:
+			frappe.msgprint(str(e), title=_("Post-Survey KMZ not read"), indicator="orange")
+			return
+		if not data["start_latitude"]:
+			frappe.msgprint(_("The Post-Survey KMZ has only one point: it needs the Start (tapping) and End (tower)."),
+			                indicator="orange", alert=True)
+		self.update({
+			"survey_start_latitude": data["start_latitude"],
+			"survey_start_longitude": data["start_longitude"],
+			"survey_latitude": data["latitude"],
+			"survey_longitude": data["longitude"],
+			"survey_tapping_point": self.survey_tapping_point or data["tapping_point"],
+			"kmz_post_survey": "Yes",
+			"post_survey_kmz_map": data["map"],
+		})
+		if not flt(self.kmz_start_latitude) and data["start_latitude"]:
+			# A Single Point pre-survey KMZ had no start: the survey found it.
+			self.kmz_start_latitude, self.kmz_start_longitude = data["start_latitude"], data["start_longitude"]
+		notes = []
+		if data["proposed_length"]:
+			self.survey_length = data["proposed_length"]
+			notes.append(_("survey length {0} m").format(data["proposed_length"]))
+		else:
+			notes.append(_("no route line, so enter the Survey Length by hand (Start to End is {0} m in a straight line)").format(
+				data["tapping_distance"] or "?"))
+		if tower and data["latitude"]:
+			from underground.kmz_reader import distance
+
+			moved = distance(tower, {"lat": data["latitude"], "lon": data["longitude"]})
+			if moved > 100:
+				notes.append(_("the End point is {0} m from the tower in the pre-survey KMZ: check it").format(round(moved)))
+		frappe.msgprint(_("Read Post-Survey KMZ: {0}.").format("; ".join(notes)),
+		                indicator="orange" if len(notes) > 1 or not data["proposed_length"] else "green", alert=True)
 
 	def assign_zone(self):
 		"""Give the site its area from its location (survey, else KMZ) when it has none yet."""
@@ -176,37 +229,71 @@ class UGSite(Document):
 
 	# ------------------------------------------------------------ identity and PO
 	def register_airtel_po(self):
-		"""A PO PDF attached here (instead of through Airtel PO) is still filed as an Airtel PO record."""
-		if not (self.po_copy or "").lower().endswith(".pdf") or not self.po_lines:
-			return
-		if not (self.flags.in_insert or self.has_value_changed("po_copy")):
-			return
-		if all(row.airtel_po for row in self.po_lines):
+		"""File the PO PDFs attached here in the PO list (view only there): the first PO when it is
+		attached, a revised PO when Attach Revised PO saves it."""
+		revised = self.flags.revised_po
+		if revised:
+			self.file_po(revised.file_url, revised.po_type, revised.replaces)
+		elif self.po_lines and (self.flags.in_insert or self.has_value_changed("po_copy")):
+			self.file_po(self.po_copy)
+		if self.flags.mo_po_changed:
+			self.file_po(self.mo_po_copy, "Mobilization", link_lines=False)
+
+	def file_po(self, file_url, po_type=None, replaces=None, link_lines=True):
+		"""One PO PDF in the PO list, with this site on its own lines. A PO already filed from another
+		node's site gets this site on this node's lines."""
+		if not (file_url or "").lower().endswith(".pdf"):
 			return
 		from underground.underground.doctype.airtel_po.airtel_po import LINE_FIELDS, parse_file
 
 		try:
-			data = parse_file(self.po_copy)
+			data = parse_file(file_url)
 		except Exception:
 			frappe.clear_last_message()
 			return
-		if self.po_number not in (data.get("po_number"), data["po_no"]):
+		if not po_type and self.po_number not in (data.get("po_number"), data["po_no"]):
 			return
-		if not frappe.db.exists("Airtel PO", data["po_no"]):
+		nodes = {line.get("node_id") for line in data["lines"]}
+		# A single-node PO is all this site's; on a multi-node PO only the lines naming this node are.
+		own = lambda node_id: len(nodes) == 1 or bool(node_id and same_node(node_id, self.node_id or ""))
+		if frappe.db.exists("Airtel PO", data["po_no"]):
+			po = frappe.get_doc("Airtel PO", data["po_no"])
+			if po_type == "Revised PO" and cint(data.get("rev_no")) > cint(po.rev_no):
+				# The new revision takes the PO's place in the list; each site keeps the earlier PDF in
+				# PO History, and the other nodes' lines stay linked to their sites.
+				linked = {line.node_id: line.ug_site for line in po.lines if line.ug_site}
+				po.update({f: data.get(f) for f in ("po_date", "rev_no", "rev_date", "total_value", "payment_terms")})
+				po.update({"po_file": file_url, "po_type": "Revised PO"})
+				po.set("lines", [
+					{**{f: line.get(f) for f in LINE_FIELDS},
+					 "ug_site": self.name if own(line.get("node_id")) else linked.get(line.get("node_id"))}
+					for line in data["lines"]
+				])
+				po.flags.ignore_permissions = True
+				po.save()
+			else:
+				for line in po.lines:
+					if not line.ug_site and own(line.node_id):
+						line.db_set("ug_site", self.name, update_modified=False)
+		else:
 			frappe.get_doc(
 				{
 					"doctype": "Airtel PO",
-					"po_file": self.po_copy,
+					"po_file": file_url,
 					"status": "Applied",
-					"po_receipt_date": self.po_receipt_date,
-					"po_type": data["po_type"],
+					"po_receipt_date": (self.flags.revised_po or {}).get("received_on") or self.po_receipt_date,
+					"po_type": po_type or data["po_type"],
+					"replaces_po": replaces if frappe.db.exists("Airtel PO", replaces or "") else None,
 					**{f: data.get(f) for f in ("po_number", "po_no", "po_date", "rev_no", "rev_date",
 					                           "internal_ref", "buyer_name", "old_po_ref", "total_value", "payment_terms")},
-					"lines": [{**{f: line.get(f) for f in LINE_FIELDS}, "ug_site": self.name} for line in data["lines"]],
+					"lines": [
+						{**{f: line.get(f) for f in LINE_FIELDS}, "ug_site": self.name if own(line.get("node_id")) else None}
+						for line in data["lines"]
+					],
 				}
 			).insert(ignore_permissions=True)
-		for row in self.po_lines:
-			if not row.airtel_po:
+		for row in self.po_lines if link_lines else []:
+			if not row.airtel_po and not row.superseded:
 				row.db_set("airtel_po", data["po_no"], update_modified=False)
 
 	def validate_node_id(self):
@@ -215,30 +302,82 @@ class UGSite(Document):
 			frappe.throw(_("Node ID {0} is already used by site {1}.").format(frappe.bold(self.node_id), other))
 
 	def track_po_revision(self):
-		"""A revised PO overwrites PO Number; the previous PO and its lines move to PO History."""
-		if not self.original_po_number:
-			self.original_po_number = self.po_number
-		previous = self.get_doc_before_save()
-		if not previous or not previous.po_number or previous.po_number == self.po_number:
+		"""PO History logs every PO of the site with its PDF: the first PO from the field above,
+		each revised PO from the Attach Revised PO button (attach_revised_po)."""
+		self.original_po_number = short_po_no(self.original_po_number) or self.po_number
+		if not (self.po_number and self.po_copy):
 			return
+		previous = self.get_doc_before_save()
+		earlier_copy = previous.po_copy if previous else None
+		if cint(self.revised_po_count):
+			if earlier_copy and self.po_copy != earlier_copy:
+				frappe.throw(_("The first PO stays on the site. Attach a revised PO with the Attach Revised PO button."))
+			return
+		# The first row is the one with this PDF. Until a revised PO comes, it follows the PO
+		# attached above, which may be corrected.
+		first = next((row for row in self.po_history if row.po_copy == self.po_copy), None)
+		if first and first.po_number == self.po_number:
+			return
+		replaced = first or next((row for row in self.po_history if earlier_copy and row.po_copy == earlier_copy), None)
+		if replaced:
+			self.remove(replaced)
+		lines = [line for line in self.po_lines if not line.superseded]
+		self.log_po(next((line.po_type for line in lines if line.po_type), "Original"), self.po_number,
+		            self.po_copy, self.po_receipt_date, lines, rev_no=self.po_rev_no, po_date=self.po_start_date)
+
+	def push_row_details(self):
+		"""The ROW table's office, chainage, length and PDFs onto each row's ROW Application."""
+		for row in self.row_authorities:
+			if not row.row_application or not frappe.db.exists("ROW Application", row.row_application):
+				continue
+			values = {f: row.get(f) for f in ROW_SHARED_FIELDS}
+			values["row_length_km"] = flt(row.row_length_m) / 1000
+			current = frappe.db.get_value("ROW Application", row.row_application, list(values), as_dict=True)
+			changed = {f: v for f, v in values.items() if v and v != current.get(f)}
+			if changed:
+				frappe.db.set_value("ROW Application", row.row_application, changed)
+
+	def fill_from_mo_po(self):
+		"""The Mobilization PO attached above: its number, date, qty, rate and amounts, a PO History
+		row (an earlier MO PO gets Replaced On), and on save the PO list."""
+		if not self.mo_po_copy or not self.has_value_changed("mo_po_copy"):
+			return
+		values = mobilization_values(self.mo_po_copy, self.node_id)
+		self.update({field: values[field] for field in MO_FIELDS})
+		for row in self.po_history:
+			if row.po_type == "Mobilization" and not row.replaced_on:
+				row.replaced_on = today()
+		self.log_po("Mobilization", values["mo_po_number"], self.mo_po_copy, values["mo_po_date"] or today(),
+		            values["lines"], po_date=values["mo_po_date"])
+		self.flags.mo_po_changed = True
+
+	def log_po(self, po_type, po_number, po_copy, received_on, lines, rev_no=0, po_date=None):
+		"""One PO History row: the PO, its PDF, and the totals of its own lines."""
+		lines = [frappe._dict(line.as_dict() if hasattr(line, "as_dict") else line) for line in lines]
+		work = [line for line in lines if line.scope != "Mobilization"]
 		self.append(
 			"po_history",
 			{
-				"po_number": previous.po_number,
-				"replaced_on": today(),
-				"po_amount": previous.po_amount,
-				"civil_length": previous.po_civil_length,
-				"optical_length": previous.po_optical_length,
-				"lines": json.dumps([{k: line.get(k) for k in PO_LINE_FIELDS} for line in previous.po_lines]),
+				"po_type": po_type,
+				"po_number": po_number,
+				"rev_no": rev_no,
+				"po_date": po_date,
+				"po_copy": po_copy,
+				"received_on": received_on,
+				"po_amount": sum(flt(line.qty) * flt(line.rate) for line in lines),
+				"civil_length": sum(flt(line.civil_length) for line in work),
+				"optical_length": sum(flt(line.optical_length) for line in work),
+				"attached_by": frappe.session.user,
+				"lines": json.dumps([{k: line.get(k) for k in PO_LINE_FIELDS} for line in lines], default=str),
 			},
 		)
-		self.revised_po_date = self.revised_po_date or today()
 
 	# ------------------------------------------------------------ calculated fields
 	def update_rollups(self):
 		self.set_po_totals()
 		self.set_ageing()
 		self.set_survey_flags()
+		self.set_final_length()
 		self.set_row_rollup()
 		self.set_progress_rollup()
 		self.set_material_rollup()
@@ -256,12 +395,16 @@ class UGSite(Document):
 		self.po_amount = sum(flt(line.amount) for line in work)
 		self.po_civil_length = sum(flt(line.civil_length) for line in work)
 		self.po_optical_length = sum(flt(line.optical_length) for line in work)
-		if mobilization:
+		if mobilization and not self.mo_po_copy:
 			self.mo_po_amount = sum(flt(line.amount) for line in mobilization)
 		if not flt(self.td_scope_km) and self.po_civil_length:
 			self.td_scope_km = self.po_civil_length / 1000
 
 	def set_ageing(self):
+		# FF1 submission is the handover: the site's clock stops there.
+		handed_over = self.ff1_submission_status not in (None, "", "Pending") and self.ff1_submission_date
+		self.handover_status = "Handed Over" if handed_over else "Pending"
+		self.handover_date = self.ff1_submission_date if handed_over else None
 		start = self.po_receipt_date
 		end = self.handover_date if self.handover_status == "Handed Over" and self.handover_date else today()
 		self.site_ageing = date_diff(end, start) if start else 0
@@ -272,6 +415,54 @@ class UGSite(Document):
 		self.kmz_overdue = int(
 			not self.kmz_received and not self.is_mobilization and self.kmz_ageing > cint(get_setting("kmz_due_day"))
 		)
+
+	def sync_row_authorities(self):
+		"""ROW table: a row for each Survey Authority ticked, and the rows' lengths add up to no more
+		than the route length (survey, else KMZ route, else PO civil length)."""
+		if self.row_required != "No":
+			listed = {row.authority_type for row in self.row_authorities}
+			for row in self.survey_authorities:
+				if row.authority_type not in listed:
+					self.append("row_authorities", {"authority_type": row.authority_type})
+					listed.add(row.authority_type)
+		total = sum(flt(row.row_length_m) for row in self.row_authorities)
+		route = flt(self.survey_length) or flt(self.kmz_route_length) or flt(self.po_civil_length)
+		if total and route and total > route + 0.5:
+			frappe.throw(_("The ROW authorities' lengths add up to {0} m, more than the route length {1} m. "
+			               "Split the {1} m between them.").format(round(total, 1), round(route, 1)))
+
+	def check_length_extension(self):
+		"""Survey length over the PO civil length (e.g. 500 m against 478 m): the survey team says
+		whether a length extension is recommended (with the reason) or not required."""
+		if not (flt(self.po_civil_length) and flt(self.survey_length) > flt(self.po_civil_length)):
+			return
+		# Checked when the survey length or the answer changes, so older sites still save from jobs.
+		if not (self.changed("survey_length") or self.has_value_changed("length_extension_recommendation")):
+			return
+		if not self.length_extension_recommendation:
+			frappe.throw(_("Survey length {0} m is more than the PO civil length {1} m: choose Length Extension "
+			               "Recommended (with the reason) or Not Required.").format(
+				flt(self.survey_length), flt(self.po_civil_length)))
+		if self.length_extension_recommendation == "Recommended":
+			if not (self.length_extension_reason or "").strip():
+				frappe.throw(_("Enter the reason a length extension is recommended."))
+			self.recommended_length = self.recommended_length or self.survey_length
+
+	def set_final_length(self):
+		"""Final civil and optical lengths come after FF1; the optical length is checked against
+		the PO civil length (Over PO shows red on the form, Within PO green)."""
+		entered = flt(self.final_civil_length) or flt(self.final_optical_length)
+		if entered and self.ff1_submission_status == "Pending" and (
+				self.changed("final_civil_length") or self.changed("final_optical_length")):
+			frappe.throw(_("Record the final civil and optical lengths after FF1 is submitted."))
+		if entered and not self.final_length_date:
+			self.final_length_date = today()
+		if flt(self.final_optical_length) and flt(self.po_civil_length):
+			self.final_optical_vs_po = flt(self.final_optical_length) - flt(self.po_civil_length)
+			self.final_length_status = "Over PO" if self.final_optical_vs_po > 0 else "Within PO"
+		else:
+			self.final_optical_vs_po = 0
+			self.final_length_status = None
 
 	def set_survey_flags(self):
 		route_length = flt(self.survey_length) or flt(self.kmz_route_length)
@@ -296,6 +487,9 @@ class UGSite(Document):
 				fields=[
 					"name",
 					"row_authority",
+					"authority_type",
+					"chainage",
+					"row_length_km",
 					"application_status",
 					"permission_status",
 					"sd_required",
@@ -319,12 +513,25 @@ class UGSite(Document):
 		else:
 			status = "Pending"
 		self.row_overall_status = status
+		# Each ROW table row shows its application; a row without one takes an application of its
+		# type that no row has yet (made before the table, or straight in ROW Application).
+		by_name = {a.name: a for a in apps}
+		linked = {row.row_application for row in self.row_authorities if row.row_application in by_name}
+		for row in self.row_authorities:
+			if row.row_application not in by_name:
+				app = next((a for a in apps if a.name not in linked and a.authority_type == row.authority_type
+				            and (not row.row_authority or a.row_authority == row.row_authority)), None)
+				row.row_application = app and app.name
+				if app:
+					linked.add(app.name)
+					row.row_authority = row.row_authority or app.row_authority
+					row.chainage = row.chainage or app.chainage
+					row.row_length_m = flt(row.row_length_m) or flt(app.row_length_km) * 1000
+			app = by_name.get(row.row_application)
+			row.permission_status = app.permission_status if app else None
 		self.sd_bg_outstanding = sum(
 			flt(a.sd_amount) for a in apps if a.sd_required and not a.sd_refund_received_date
 		) + sum(flt(a.bg_amount) for a in apps if a.bg_required and not a.bg_released_date)
-		by_authority = {a.row_authority: a.name for a in apps}
-		for row in self.row_authorities:
-			row.row_application = by_authority.get(row.row_authority)
 
 	def set_progress_rollup(self):
 		td = blowing = ibd = 0
@@ -392,7 +599,8 @@ class UGSite(Document):
 		pps = []
 		if not self.is_new():
 			pps = frappe.get_all(
-				"UG Punch Point", filters={"ug_site": self.name}, fields=["status", "pp_group", "nc_resolved_date"]
+				"UG Punch Point", filters={"ug_site": self.name},
+				fields=["status", "pp_group", "nc_resolved_date", "pp_round", "date_assigned"],
 			)
 		self.total_pp = len(pps)
 		self.open_pp = sum(1 for pp in pps if pp.status != "Closed")
@@ -408,6 +616,22 @@ class UGSite(Document):
 			self.pp_closure_status = "All Closed"
 		resolved = [pp.nc_resolved_date for pp in pps if pp.nc_resolved_date]
 		self.pp_closure_date = max(resolved) if self.pp_closure_status == "All Closed" and resolved else None
+		rounds = {}
+		for pp in pps:
+			rounds.setdefault(cint(pp.pp_round) or 1, []).append(pp)
+		self.pp_round = max(rounds) if rounds else 0
+		self.set("pp_rounds", [])
+		for no, items in sorted(rounds.items()):
+			open_pp = sum(1 for pp in items if pp.status != "Closed")
+			closed = [pp.nc_resolved_date for pp in items if pp.nc_resolved_date]
+			self.append("pp_rounds", {
+				"round_no": no,
+				"raised_on": min((pp.date_assigned for pp in items if pp.date_assigned), default=None),
+				"total_pp": len(items),
+				"open_pp": open_pp,
+				"closed_on": max(closed) if not open_pp and closed else None,
+				"status": "All Closed" if not open_pp else "Open" if open_pp == len(items) else "Partially Closed",
+			})
 
 	def set_billing(self):
 		self.billing_ready = int(
@@ -417,7 +641,9 @@ class UGSite(Document):
 			and self.reconciliation_status == "Approved"
 			and self.zonal_approval_status == "Approved"
 			and self.central_approval_status == "Approved"
+			and self.state_approval_status == "Approved"
 		)
+		self.set_billing_40()
 		if flt(self.invoice_amount) and not flt(self.retention_amount):
 			self.retention_amount = flt(self.invoice_amount) * flt(get_setting("retention_percent")) / 100
 
@@ -429,6 +655,23 @@ class UGSite(Document):
 			self.final_ug_status = "Completed"
 		else:
 			self.final_ug_status = "Active"
+
+	def set_billing_40(self):
+		"""40% billing: 180 days after clock-off (the ATC), once trenching is done, retention and
+		SD / BG are cleared and FTV is done. FTTB sites get their own rules later."""
+		self.clock_off_date = self.clock_off_date or self.atc_date
+		self.billing_40_due_date = add_days(self.clock_off_date, 180) if self.clock_off_date else None
+		self.b40_trenching = int(flt(self.td_scope_km) > 0 and flt(self.td_balance_km) <= 0)
+		self.b40_retention = int(self.retention_recovery_status == "Recovered")
+		self.b40_sd_bg = int(self.sd_bg_recovery_status in ("Recovered", "NA") or not flt(self.sd_bg_outstanding))
+		self.b40_ftv = int(self.ftv_status == "Done")
+		self.billing_40_ready = int(
+			not self.is_mobilization
+			and bool(self.billing_40_due_date) and getdate(self.billing_40_due_date) <= getdate(today())
+			and all((self.b40_trenching, self.b40_retention, self.b40_sd_bg, self.b40_ftv))
+		)
+		if self.billing_40_ready and not flt(self.billing_40_amount):
+			self.billing_40_amount = flt(self.po_amount) * 0.4
 
 	def set_stage(self):
 		self.current_stage = self.get_stage()
@@ -493,6 +736,8 @@ class UGSite(Document):
 		if self.is_mobilization:
 			return
 
+		if self.sld_prepared and self.changed("sld_prepared") and self.kmz_type == "Single Point" and not self.post_survey_kmz:
+			frappe.throw(_("This site's KMZ is Single Point: attach the Post Survey KMZ before the SLD."))
 		if self.job_id and self.changed("job_id") and self.row_required != "No" and not self.flags.row_submitted:
 			frappe.throw(
 				_("Job ID can be entered only after at least one ROW Application is submitted, or ROW is marked not required.")
@@ -507,15 +752,18 @@ class UGSite(Document):
 		if self.central_approval_status == "Approved" and self.changed("central_approval_status"):
 			if self.zonal_approval_status != "Approved":
 				frappe.throw(_("Central Approval follows Zonal Approval: get the zonal approval first."))
+		if self.state_approval_status == "Approved" and self.changed("state_approval_status"):
+			if self.central_approval_status != "Approved":
+				frappe.throw(_("State Approval follows Central Approval: get the central approval first."))
+		b40_fields = ("billing_40_status", "billing_40_invoice_no", "billing_40_amount")
+		if not self.billing_40_ready and self.billing_40_status != "Pending" and any(self.changed(f) for f in b40_fields):
+			frappe.throw(_("40% billing opens 180 days after clock-off, once trenching, retention, SD / BG and FTV are clear."))
 		invoice_fields = ("billing_status", "invoice_number", "invoice_date", "invoice_amount")
 		if not self.billing_ready and any(self.changed(f) for f in invoice_fields):
 			if self.billing_status != "Pending" or self.invoice_number or self.invoice_date or flt(self.invoice_amount):
 				frappe.throw(
-					_("Invoice details can be entered only when the site is Billing Ready: all punch points closed, ATC ready, reconciliation approved, and zonal and central approvals received.")
+					_("Invoice details can be entered only when the site is Billing Ready: all punch points closed, ATC ready, reconciliation approved, and zonal, central and state approvals received.")
 				)
-		if self.handover_status == "Handed Over" and self.changed("handover_status"):
-			if self.pp_closure_status not in ("No PP", "All Closed"):
-				frappe.throw(_("The site can be handed over only after all punch points are closed."))
 
 	def validate_release(self):
 		missing = []
@@ -572,6 +820,10 @@ def refresh_site(site):
 	doc = frappe.get_doc("UG Site", site)
 	doc.update_rollups()
 	doc.db_update()
+	# The round tracker is rebuilt on every refresh.
+	frappe.db.delete("UG PP Round", {"parent": doc.name, "parenttype": "UG Site"})
+	for row in doc.pp_rounds:
+		row.db_insert()
 	for table in ("row_authorities", "site_materials"):
 		for row in doc.get(table):
 			if row.get("__islocal") or not row.name:
@@ -582,33 +834,294 @@ def refresh_site(site):
 
 
 @frappe.whitelist()
-def read_po_copy(file_url, site=None):
-	"""Values for the UG Site form from an attached Airtel PO PDF."""
+def get_stage_slas():
+	"""The stage SLA days and owners, for the Stage Journey on the site form and list."""
+	return frappe.get_all("UG Stage SLA", fields=["name", "start_day", "end_day", "owner_role"], order_by="name asc",
+	                      ignore_permissions=True)
+
+
+@frappe.whitelist()
+def read_po_copy(file_url, site=None, node_id=None):
+	"""Values for the UG Site form from an attached Airtel PO PDF. On a PO for several nodes the site
+	takes one node's lines: the Node ID already on the form, else the first node with no site yet."""
 	from underground.underground.doctype.airtel_po.airtel_po import file_name, find_site, parse_file, site_line
 
 	frappe.has_permission("UG Site", "create" if not site else "write", throw=True)
 	data = parse_file(file_url)
-	lines = data["lines"]
-	node_id = next((line["node_id"] for line in lines if line.get("node_id")), None)
+	nodes = list(dict.fromkeys(line["node_id"] for line in data["lines"] if line.get("node_id")))
+	if node_id not in nodes:
+		node_id = next((n for n in nodes if find_site(n) in (None, site)), nodes[0] if nodes else None)
+	lines = [line for line in data["lines"] if line.get("node_id") == node_id] or data["lines"]
 	po_exists = frappe.db.exists("Airtel PO", data["po_no"])
-	work_type = guess_work_type(
-		[line for line in lines if line.get("node_id") == node_id] or lines, file_name(file_url)
-	)
+	work_type = guess_work_type(lines, file_name(file_url))
 	need_by = [line["need_by"] for line in lines if line.get("need_by")]
 	existing_site = find_site(node_id)
 	return {
-		"po_number": data.get("po_number") or data["po_no"],
+		"po_number": data["po_no"],
+		"nodes": nodes,
 		"po_start_date": data.get("po_date"),
 		"po_end_date": max(need_by) if need_by else None,
 		"po_type": data["po_type"],
+		"rev_no": data.get("rev_no"),
+		"rev_date": data.get("rev_date"),
 		"node_id": node_id,
 		"cwip_id": next((line["cwip_id"] for line in lines if line.get("cwip_id")), None),
+		"nfa_no": data.get("internal_ref"),
 		"work_type": work_type if work_type and frappe.db.exists("UG Work Type", work_type) else None,
 		"ibd_included": int(work_type == "LM" and any(line.get("scope") == "IBD" for line in lines)),
 		"po_lines": [site_line(data["po_no"] if po_exists else None, data["po_type"], line) for line in lines],
 		"total_value": data.get("total_value"),
 		"existing_site": existing_site if existing_site != site else None,
+		"free_nodes": [node for node in nodes if not find_site(node)],
 	}
+
+
+REVISED_PO_TYPES = ("Revised PO", "Length Amendment", "Rate Revision", "Other")
+
+
+@frappe.whitelist()
+def attach_revised_po(site, file_url, received_on=None, po_type=None):
+	"""A later PO on a running site, which is its main PO from now on:
+	- Revised PO: the same PO number with a higher Rev No (Airtel revised the PO itself);
+	- Rate Revision: a new PO number with the revised rate, after the survey;
+	- Length Amendment: a new PO number with the revised quantity and dates.
+	The first PO and its PDF stay. The new PO's lines are added and the earlier ones ticked
+	Superseded; its number, Rev No, dates and totals become the site's. Every PO is logged in
+	PO History and filed in the PO list."""
+	doc = frappe.get_doc("UG Site", site)
+	doc.check_permission("write")
+	if not doc.has_permlevel_access_to("po_copy", permission_type="write"):
+		frappe.throw(_("Only Back Office can attach a PO."), frappe.PermissionError)
+	data = read_po_copy(file_url, site=doc.name, node_id=doc.node_id)
+	if doc.node_id and data["node_id"] and not same_node(data["node_id"], doc.node_id):
+		frappe.throw(_("This PO is for node {0}, but this site is node {1}.").format(data["node_id"], doc.node_id))
+	if po_type not in REVISED_PO_TYPES and data["po_type"] == "Mobilization":
+		frappe.throw(_("This is a Mobilization PO: attach it in Attach Mobilization PO (PO tab)."))
+	number, rev_no = data["po_number"], cint(data["rev_no"])
+	if number == doc.po_number:
+		if rev_no <= cint(doc.po_rev_no):
+			frappe.throw(_("PO {0} Rev {1} is already on this site. A revised PO with the same number has a higher Rev No.").format(
+				number, rev_no))
+		po_type = "Revised PO"
+	elif any(row.po_number == number for row in doc.po_history):
+		frappe.throw(_("PO {0} is already on this site (see PO History).").format(number))
+	elif po_type not in REVISED_PO_TYPES or po_type == "Revised PO":
+		po_type = data["po_type"] if data["po_type"] in REVISED_PO_TYPES else revision_kind(doc, data["po_lines"])
+	if po_type == "Rate Revision" and doc.survey_status != "Done":
+		frappe.msgprint(_("A rate revision normally comes after the survey; this site's survey is {0}.").format(
+			_(doc.survey_status or "Pending")), indicator="orange", alert=True)
+	received_on = received_on or today()
+	replaces = None if po_type == "Revised PO" else doc.po_number
+
+	if not doc.po_history:
+		doc.track_po_revision()
+	new_mo = any(is_mobilization_line(line) for line in data["po_lines"])
+	for line in doc.po_lines:
+		if new_mo or not is_mobilization_line(line):
+			line.superseded = 1
+	for row in doc.po_history:
+		if not row.replaced_on and row.po_type != "Mobilization":
+			row.replaced_on = received_on
+	doc.update({
+		"po_number": number,
+		"po_rev_no": rev_no,
+		"po_rev_date": data["rev_date"],
+		"po_start_date": data["po_start_date"] or doc.po_start_date,
+		"po_end_date": data["po_end_date"] or doc.po_end_date,
+		"cwip_id": doc.cwip_id or data["cwip_id"],
+		"revised_po_date": received_on,
+	})
+	lines = [{**line, "po_type": po_type} for line in data["po_lines"]]
+	for line in lines:
+		doc.append("po_lines", line)
+	doc.log_po(po_type, number, file_url, received_on, lines, rev_no=rev_no, po_date=data["po_start_date"])
+	doc.revised_po_received = 1
+	doc.revised_po_copy = file_url
+	doc.revised_po_count = cint(doc.revised_po_count) + 1
+	if po_type == "Length Amendment":
+		doc.length_extension_status = "Approved"
+		doc.length_extension_revised_po = number
+	elif po_type == "Rate Revision":
+		doc.rate_revision_status = "Approved"
+	doc.flags.revised_po = frappe._dict(file_url=file_url, po_type=po_type, received_on=received_on, replaces=replaces)
+	doc.save()
+	return {"po_number": number, "rev_no": rev_no, "po_type": po_type, "lines": len(lines), "replaces": replaces,
+	        **other_nodes(data["nodes"], doc, number, rev_no)}
+
+
+def is_mobilization_line(line):
+	return (line.get("scope") or "") == "Mobilization" or (line.get("po_type") or "") == "Mobilization"
+
+
+def revision_kind(doc, lines):
+	"""A new PO number whose text does not say why: more (or less) quantity than the lines it
+	replaces is a Length Amendment, the same quantity at other rates a Rate Revision."""
+	old = [line for line in doc.po_lines if not line.superseded and line.scope != "Mobilization"]
+	new = [line for line in lines if line.get("scope") != "Mobilization"]
+	if round(sum(flt(line.get("qty")) for line in new), 2) != round(sum(flt(line.qty) for line in old), 2):
+		return "Length Amendment"
+	if {flt(line.get("rate")) for line in new} != {flt(line.rate) for line in old}:
+		return "Rate Revision"
+	return "Other"
+
+
+def other_nodes(nodes, doc, po_number, rev_no=0):
+	"""The other nodes of a bulk PO: their sites still without this PO (or on an earlier Rev of
+	it), and nodes with no site."""
+	from underground.underground.doctype.airtel_po.airtel_po import find_site
+
+	sites, no_site = [], []
+	for node in nodes:
+		if same_node(node, doc.node_id or ""):
+			continue
+		other = find_site(node)
+		if not other:
+			no_site.append(node)
+			continue
+		number, rev = frappe.db.get_value("UG Site", other, ["po_number", "po_rev_no"])
+		if number == po_number:
+			if cint(rev) < cint(rev_no):
+				sites.append({"name": other, "node_id": node})
+		elif not frappe.db.exists("UG PO History", {"parenttype": "UG Site", "parent": other, "po_number": po_number}):
+			sites.append({"name": other, "node_id": node})
+	# A new Rev that leaves a node out (e.g. 10005567 Rev 1 drops MND4074): that site keeps the
+	# earlier Rev, and the team checks whether the node was dropped or truncated.
+	dropped = [
+		{"name": s.name, "node_id": s.node_id}
+		for s in frappe.get_all("UG Site", filters={"po_number": po_number, "name": ("!=", doc.name)},
+		                        fields=["name", "node_id"])
+		if rev_no and nodes and not any(same_node(node, s.node_id or "") for node in nodes)
+	]
+	return {"other_sites": sites, "no_site": no_site, "dropped": dropped}
+
+
+@frappe.whitelist()
+def apply_revised_po(file_url, sites, received_on=None, po_type=None):
+	"""One bulk revised PO on the other nodes' sites: each takes its own node's lines. All or none."""
+	names = frappe.parse_json(sites)
+	for name in names:
+		attach_revised_po(name, file_url, received_on, po_type)
+	return names
+
+
+ROW_SHARED_FIELDS = ("row_authority", "chainage", "application_pdf", "demand_note_pdf", "sd_bg_pdf")
+
+MO_FIELDS = ("mo_po_number", "mo_po_date", "mo_qty", "mo_uom", "mo_rate", "mo_po_amount", "mo_gst", "mo_amount_with_gst")
+
+
+def same_node(node_id, site_node_id):
+	"""A PO line's node against a site's Node ID, which may list several ('LOK2455/ROM912')."""
+	return node_id == site_node_id or node_id in re.split(r"[/,\s]+", site_node_id or "")
+
+
+def mobilization_values(file_url, node_id=None):
+	"""One node's share of a Mobilization PO: number, date, qty, rate and amount without and with GST."""
+	from underground.underground.doctype.airtel_po.airtel_po import parse_file, tax
+
+	data = parse_file(file_url)
+	nodes = list(dict.fromkeys(line["node_id"] for line in data["lines"] if line.get("node_id")))
+	if len(nodes) > 1:
+		lines = [line for line in data["lines"] if line.get("node_id") and same_node(line["node_id"], node_id)]
+		if not lines:
+			frappe.throw(_("This Mobilization PO covers nodes {0}, not this site's node {1}.").format(
+				", ".join(nodes), node_id or "?"))
+	else:
+		if node_id and nodes and not same_node(nodes[0], node_id):
+			frappe.throw(_("This Mobilization PO is for node {0}, but this site is node {1}.").format(nodes[0], node_id))
+		lines = data["lines"]
+	if data["po_type"] != "Mobilization" and not any(line.get("scope") == "Mobilization" for line in lines):
+		frappe.msgprint(_("This PDF does not look like a Mobilization PO. Check the values."),
+		                indicator="orange", alert=True)
+	qty = sum(flt(line.get("qty")) for line in lines)
+	basic = sum(flt(line.get("amount")) or flt(line.get("qty")) * flt(line.get("rate")) for line in lines)
+	gst = sum(tax(frappe._dict(line)) for line in lines)
+	rates = {flt(line.get("rate")) for line in lines}
+	return {
+		"mo_po_number": data["po_no"],
+		"mo_po_date": data.get("po_date"),
+		"mo_qty": qty,
+		"mo_uom": lines[0].get("uom"),
+		"mo_rate": rates.pop() if len(rates) == 1 else (basic / qty if qty else 0),
+		"mo_po_amount": basic,
+		"mo_gst": gst,
+		"mo_amount_with_gst": sum(flt(line.get("line_total")) for line in lines) or basic + gst,
+		"nodes": nodes,
+		"lines": lines,
+	}
+
+
+@frappe.whitelist()
+def read_mobilization_po(file_url, site=None, node_id=None):
+	"""Values for the form from a Mobilization PO PDF, and the other nodes' sites it covers."""
+	from underground.underground.doctype.airtel_po.airtel_po import find_site
+
+	frappe.has_permission("UG Site", "create" if not site else "write", throw=True)
+	values = mobilization_values(file_url, node_id)
+	others = []
+	for node in values.pop("nodes"):
+		other = find_site(node)
+		if other and other != site and not same_node(node, node_id or "") and \
+				frappe.db.get_value("UG Site", other, "mo_po_number") != values["mo_po_number"]:
+			others.append({"name": other, "node_id": node})
+	values.pop("lines")
+	return {**values, "other_sites": others}
+
+
+@frappe.whitelist()
+def apply_mobilization_po(file_url, sites):
+	"""Attach one bulk Mobilization PO to the other nodes' sites: each takes its own node's lines."""
+	done = []
+	for name in frappe.parse_json(sites):
+		doc = frappe.get_doc("UG Site", name)
+		doc.check_permission("write")
+		if not doc.has_permlevel_access_to("mo_po_copy", permission_type="write"):
+			frappe.throw(_("Only Back Office can attach a PO."), frappe.PermissionError)
+		doc.mo_po_copy = file_url
+		doc.save()
+		done.append(name)
+	return done
+
+
+@frappe.whitelist()
+def create_sites_from_po(file_url, po_receipt_date=None, work_type=None):
+	"""A UG Site for each node of a bulk PO that has none yet, each with its own PO lines. The
+	sites are made together: if one cannot be made, none is."""
+	from underground.underground.doctype.airtel_po.airtel_po import file_name, find_site, parse_file, site_line
+
+	frappe.has_permission("UG Site", "create", throw=True)
+	data = parse_file(file_url)
+	nodes = list(dict.fromkeys(line["node_id"] for line in data["lines"] if line.get("node_id")))
+	created, existing = [], []
+	for node_id in nodes:
+		if find_site(node_id):
+			existing.append(node_id)
+			continue
+		lines = [line for line in data["lines"] if line.get("node_id") == node_id]
+		guessed = guess_work_type(lines, file_name(file_url))
+		node_work_type = guessed if guessed and frappe.db.exists("UG Work Type", guessed) else work_type
+		if not node_work_type:
+			frappe.throw(_("The Work Type of node {0} could not be read from the PO. Set the Work Type on the form first.").format(node_id))
+		need_by = [line["need_by"] for line in lines if line.get("need_by")]
+		site = frappe.get_doc(
+			{
+				"doctype": "UG Site",
+				"po_copy": file_url,
+				"po_number": data["po_no"],
+				"po_rev_no": data.get("rev_no"),
+				"po_rev_date": data.get("rev_date"),
+				"po_receipt_date": po_receipt_date or today(),
+				"po_start_date": data.get("po_date"),
+				"po_end_date": max(need_by) if need_by else None,
+				"nfa_no": data.get("internal_ref"),
+				"node_id": node_id,
+				"cwip_id": next((line["cwip_id"] for line in lines if line.get("cwip_id")), None),
+				"work_type": node_work_type,
+				"ibd_included": int(node_work_type == "LM" and any(line.get("scope") == "IBD" for line in lines)),
+				"po_lines": [site_line(None, data["po_type"], line) for line in lines],
+			}
+		).insert()
+		created.append({"name": site.name, "node_id": node_id})
+	return {"po_number": data["po_no"], "created": created, "existing": existing}
 
 
 def send_assignment_request(site, kind):
@@ -846,7 +1359,7 @@ def read_kmz(file_url, site=None, node_id=None):
 	return parse_kmz_file(file_url, node_id)
 
 
-def parse_kmz_file(file_url, node_id=None):
+def parse_kmz_file(file_url, node_id=None, near=None):
 	from underground.kmz_reader import parse_kmz
 
 	file_doc = frappe.get_doc("File", {"file_url": file_url})
@@ -854,7 +1367,7 @@ def parse_kmz_file(file_url, node_id=None):
 	if not file_name.lower().endswith((".kmz", ".kml")):
 		frappe.throw(_("Attach the KMZ (or KML) file."))
 	try:
-		data = parse_kmz(file_doc.get_content(), file_name, node_id)
+		data = parse_kmz(file_doc.get_content(), file_name, node_id, near)
 	except Exception:
 		frappe.log_error(title="UG Site: could not read KMZ")
 		frappe.throw(_("Could not read this KMZ. Is it the KMZ from Airtel, opened fine in Google Earth?"))
@@ -876,42 +1389,46 @@ def kmz_warnings(data):
 	if data["route_count"] > 1:
 		warnings.append(_("{0} routes were added together ({1} m). Check they are not alternatives.").format(
 			data["route_count"], data["proposed_length"]))
-	if not data["proposed_length"]:
+	if data["kmz_type"] == "Single Point":
+		warnings.append(_("Single Point KMZ (only the site): attach the Post Survey KMZ after the survey."))
+	elif not data["proposed_length"]:
 		warnings.append(_("No route is drawn in this KMZ: enter the route length by hand."))
-	if not data["tapping_point"]:
+	elif not data["tapping_point"]:
 		warnings.append(_("No tapping point was found in this KMZ."))
 	return warnings
 
 
 @frappe.whitelist()
 def create_row_applications(site):
-	"""Create a draft ROW Application for every authority on the site that has none yet."""
+	"""A draft ROW Application for every row of the site's ROW table that has none yet, with the
+	row's office, chainage, length and PDFs."""
 	frappe.has_permission("ROW Application", "create", throw=True)
 	doc = frappe.get_doc("UG Site", site)
 	doc.check_permission("read")
+	doc.set_row_rollup()  # rows take an application of their type made earlier, so none is made twice
 	created = []
 	for row in doc.row_authorities:
-		if frappe.db.exists("ROW Application", {"ug_site": site, "row_authority": row.row_authority}):
+		if row.row_application and frappe.db.exists("ROW Application", row.row_application):
 			continue
 		application = frappe.get_doc(
 			{
 				"doctype": "ROW Application",
 				"ug_site": site,
-				"row_authority": row.row_authority,
-				"authority_type": row.authority_type
-				or frappe.db.get_value("ROW Authority", row.row_authority, "authority_type"),
-				"chainage": row.chainage,
-				"row_length_km": row.row_length_km,
+				"authority_type": row.authority_type,
+				**{f: row.get(f) for f in ROW_SHARED_FIELDS},
+				"row_length_km": flt(row.row_length_m) / 1000,
 			}
 		).insert()
+		frappe.db.set_value("UG Site ROW Authority", row.name, "row_application", application.name)
 		created.append(application.name)
 	refresh_site(site)
 	return created
 
 
 @frappe.whitelist()
-def add_punch_points(site, lines, pp_category, responsible_party=None, ff1_status=None, pe_name=None):
-	"""Turn Airtel's notepad list into Punch Point records, one per non-empty line."""
+def add_punch_points(site, lines, pp_category, responsible_party=None, ff1_status=None, pe_name=None, pp_round=None):
+	"""Turn Airtel's notepad list into Punch Point records, one per non-empty line, all in one round
+	(Airtel raises punch points in rounds after FF1)."""
 	frappe.has_permission("UG Punch Point", "create", throw=True)
 	frappe.get_doc("UG Site", site).check_permission("read")
 	responsible_party = responsible_party or frappe.db.get_value(
@@ -931,6 +1448,7 @@ def add_punch_points(site, lines, pp_category, responsible_party=None, ff1_statu
 				"responsible_party": responsible_party or "RKBG",
 				"ff1_status": ff1_status,
 				"pe_name": pe_name,
+				"pp_round": cint(pp_round) or None,
 			}
 		).insert()
 		created.append(pp.name)

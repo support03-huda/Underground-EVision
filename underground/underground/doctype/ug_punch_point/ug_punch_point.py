@@ -17,6 +17,12 @@ OTHER_CLOSERS = {"UG ATC Manager", "UG Admin", "System Manager"}
 
 class UGPunchPoint(Document):
 	def validate(self):
+		if not self.pp_round:
+			latest = frappe.db.sql(
+				"select max(pp_round) from `tabUG Punch Point` where ug_site = %s and name != %s",
+				(self.ug_site, self.name or ""),
+			)
+			self.pp_round = (latest and latest[0][0]) or 1
 		if self.status == "Closed":
 			self.validate_closure()
 		else:

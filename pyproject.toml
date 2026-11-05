@@ -9,6 +9,9 @@ readme = "README.md"
 dynamic = ["version"]
 dependencies = [
     # "frappe~=16.0.0" # Installed and managed by bench.
+    # Reads the location a geo-tag camera app prints on survey photos (offline OCR).
+    "rapidocr~=3.10",
+    "onnxruntime>=1.20",
 ]
 
 # Frappe versions this app works with (read by bench and Frappe Cloud)

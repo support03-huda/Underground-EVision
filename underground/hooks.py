@@ -60,7 +60,8 @@ add_to_apps_screen = [
 app_include_js = "/assets/underground/js/underground.js"
 
 # include js, css files in header of web template
-# web_include_css = "/assets/underground/css/underground.css"
+# RKBG logo on the login page (the logo itself: patches/set_login_logo.py)
+web_include_css = "/assets/underground/css/underground_web.css"
 # web_include_js = "/assets/underground/js/underground.js"
 
 # include custom scss in every website theme (without file extension ".scss")
@@ -174,6 +175,12 @@ app_include_js = "/assets/underground/js/underground.js"
 # Document Events
 # ---------------
 # Hook on document methods and events
+
+# Photo latitude / longitude from the geo-tagged photo itself.
+doc_events = {
+	doctype: {"validate": "underground.utils.fill_photo_locations"}
+	for doctype in ("UG Site", "UG Daily Progress", "UG Punch Point")
+}
 
 # doc_events = {
 # 	"*": {

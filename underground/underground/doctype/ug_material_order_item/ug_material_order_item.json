@@ -1,7 +1,7 @@
 {
  "actions": [],
  "allow_rename": 0,
- "creation": "2026-11-04 00:00:00.000000",
+ "creation": "2026-11-05 13:00:00.000000",
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
@@ -9,14 +9,19 @@
   "ug_site",
   "node_id",
   "item",
+  "material_code",
+  "warehouse",
   "cable_type",
   "duct_colour",
   "ordered_qty",
   "received_qty",
   "uom",
+  "delivery_date",
+  "delivery_status",
   "cb1",
   "material_request",
-  "cable_id"
+  "cable_id",
+  "drum_count"
  ],
  "fields": [
   {
@@ -33,9 +38,7 @@
    "fieldtype": "Data",
    "label": "Node ID",
    "fetch_from": "ug_site.node_id",
-   "read_only": 1,
-   "in_list_view": 1,
-   "columns": 1
+   "read_only": 1
   },
   {
    "fieldname": "item",
@@ -45,6 +48,23 @@
    "reqd": 1,
    "in_list_view": 1,
    "columns": 2
+  },
+  {
+   "fieldname": "material_code",
+   "fieldtype": "Data",
+   "label": "Item No",
+   "fetch_from": "item.material_code",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1,
+   "description": "Airtel material code of the item."
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "label": "Warehouse",
+   "options": "UG Warehouse",
+   "description": "Blank: the order's warehouse."
   },
   {
    "fieldname": "cable_type",
@@ -57,7 +77,7 @@
   {
    "fieldname": "duct_colour",
    "fieldtype": "Link",
-   "label": "Duct Colour",
+   "label": "Colour",
    "options": "UG Duct Colour",
    "in_list_view": 1,
    "columns": 1
@@ -82,7 +102,22 @@
    "fieldtype": "Data",
    "label": "Unit",
    "fetch_from": "item.uom",
+   "read_only": 1
+  },
+  {
+   "fieldname": "delivery_date",
+   "fieldtype": "Date",
+   "label": "Delivered On",
+   "description": "Set when the quantity is received."
+  },
+  {
+   "fieldname": "delivery_status",
+   "fieldtype": "Select",
+   "label": "Delivery",
    "read_only": 1,
+   "no_copy": 1,
+   "options": "Pending\nPartly Delivered\nDelivered",
+   "default": "Pending",
    "in_list_view": 1,
    "columns": 1
   },
@@ -98,15 +133,22 @@
   },
   {
    "fieldname": "cable_id",
-   "fieldtype": "Data",
-   "label": "Cable ID / Drum No",
-   "description": "For fibre cable received: the ID printed on the drum."
+   "fieldtype": "Small Text",
+   "label": "Drum Numbers",
+   "description": "One drum number per line (the ID printed on each drum); a line can have several drums."
+  },
+  {
+   "fieldname": "drum_count",
+   "fieldtype": "Int",
+   "label": "Drums",
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-11-04 00:00:00.000000",
+ "modified": "2026-11-05 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Material Order Item",

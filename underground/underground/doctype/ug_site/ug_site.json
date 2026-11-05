@@ -2,7 +2,7 @@
  "actions": [],
  "allow_rename": 0,
  "autoname": "naming_series:",
- "creation": "2026-11-04 00:00:00.000000",
+ "creation": "2026-11-05 13:00:00.000000",
  "description": "One Airtel underground fiber site (node), from PO receipt to handover.",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -28,10 +28,11 @@
   "rr_last_reminder",
   "sec_po",
   "po_number",
+  "po_rev_no",
+  "po_rev_date",
   "po_receipt_date",
   "po_start_date",
   "po_end_date",
-  "revised_po_date",
   "cb_po1",
   "work_type",
   "ibd_included",
@@ -40,10 +41,27 @@
   "nfa_no",
   "responsibility",
   "cb_po2",
-  "zone",
-  "district",
   "airtel_spoc",
+  "sec_mo_po",
+  "mo_po_copy",
+  "mo_po_number",
+  "mo_po_date",
+  "cb_mo1",
+  "mo_qty",
+  "mo_uom",
+  "mo_rate",
+  "cb_mo2",
   "mo_po_amount",
+  "mo_gst",
+  "mo_amount_with_gst",
+  "sec_revised_po",
+  "attach_revised_po",
+  "cb_rev1",
+  "revised_po_received",
+  "revised_po_count",
+  "cb_rev2",
+  "revised_po_date",
+  "revised_po_copy",
   "sec_po_lines",
   "po_lines",
   "sec_po_totals",
@@ -60,11 +78,16 @@
   "kmz_received_date",
   "kmz_received_from",
   "kmz_file",
+  "kmz_type",
   "cb_kmz1",
   "node_id",
   "node_name",
   "route",
+  "zone",
+  "district",
   "cb_kmz2",
+  "kmz_start_latitude",
+  "kmz_start_longitude",
   "kmz_latitude",
   "kmz_longitude",
   "kmz_tapping_point",
@@ -76,6 +99,7 @@
   "sec_kmz_map",
   "kmz_map_html",
   "kmz_map",
+  "post_survey_kmz_map",
   "kmz_ageing",
   "kmz_overdue",
   "sec_team",
@@ -96,28 +120,52 @@
   "sup_approved_on",
   "sup_closed_on",
   "sup_approval_remarks",
+  "tab_cwip",
+  "sec_cwip",
+  "cwip_id",
+  "cwip_route_id",
+  "cwif_uid",
+  "cb_cwip1",
+  "cwip_mapping_status",
+  "cb_cwip2",
+  "vlc_request_date",
+  "vlc_code",
+  "vlc_status",
+  "tab_survey",
   "sec_survey",
   "survey_planned_date",
-  "survey_actual_date",
-  "survey_status",
   "survey_spoc",
-  "cb_survey1",
+  "cb_survey0",
+  "survey_status",
+  "survey_actual_date",
+  "sec_survey_details",
   "survey_length",
   "survey_tapping_point",
+  "cb_survey1",
+  "survey_start_latitude",
+  "survey_start_longitude",
   "cb_survey2",
   "survey_latitude",
   "survey_longitude",
+  "sec_survey_more",
+  "survey_authorities",
+  "survey_remarks",
+  "cb_survey3",
+  "length_extension_recommendation",
+  "length_extension_reason",
+  "recommended_length",
+  "sec_post_survey_kmz",
+  "post_survey_kmz",
+  "sec_survey_photos",
+  "survey_photos_received",
+  "survey_photos",
   "sec_row_auth",
   "row_required",
-  "length_extension_recommended",
-  "recommended_length",
-  "row_authorities",
   "sec_feasibility",
   "site_feasibility",
   "cb_feas1",
   "non_feasibility_reason",
   "non_feasibility_image",
-  "tab_sld",
   "sec_sld",
   "sld_prepared",
   "sld_file",
@@ -125,9 +173,6 @@
   "airtel_sld_signature",
   "rkbg_sld_signature",
   "kmz_post_survey",
-  "sec_survey_photos",
-  "survey_photos_received",
-  "survey_photos",
   "sec_upload",
   "sld_upload_date",
   "cb_upl1",
@@ -147,29 +192,20 @@
   "sec_followup",
   "followups",
   "tab_row",
-  "sec_cwip",
-  "cwip_id",
-  "cwip_route_id",
-  "cwif_uid",
-  "cb_cwip1",
-  "cwip_mapping_status",
   "sec_row",
   "row_not_required_reason",
   "cb_row1",
   "row_count",
   "row_overall_status",
+  "sec_row_authorities",
+  "row_authorities",
+  "tab_job",
   "sec_job",
   "job_id",
   "cb_job1",
   "job_id_mapping_status",
   "cb_job2",
   "job_id_approval_status",
-  "sec_vlc",
-  "vlc_request_date",
-  "cb_vlc1",
-  "vlc_code",
-  "cb_vlc2",
-  "vlc_status",
   "tab_material",
   "sec_material_summary",
   "material_received_qty",
@@ -231,6 +267,14 @@
   "ff1_submission_date",
   "cb_ff1",
   "airtel_compliance_status",
+  "sec_final_length",
+  "final_civil_length",
+  "cb_final1",
+  "final_optical_length",
+  "cb_final2",
+  "final_length_date",
+  "final_length_status",
+  "final_optical_vs_po",
   "sec_pp",
   "total_pp",
   "open_pp",
@@ -240,10 +284,17 @@
   "cb_pp2",
   "pp_closure_status",
   "pp_closure_date",
+  "pp_round",
+  "sec_pp_rounds",
+  "pp_rounds",
   "sec_atc",
   "atc_status",
   "cb_atc1",
   "atc_date",
+  "clock_off_date",
+  "cb_atc2",
+  "ftv_status",
+  "ftv_date",
   "tab_closure",
   "sec_recon",
   "reconciliation_status",
@@ -254,6 +305,8 @@
   "zonal_approval_status",
   "cb_appr1",
   "central_approval_status",
+  "cb_appr2",
+  "state_approval_status",
   "sec_billing",
   "billing_ready",
   "billing_status",
@@ -261,10 +314,20 @@
   "invoice_number",
   "invoice_date",
   "invoice_amount",
-  "sec_handover",
   "handover_status",
-  "cb_ho1",
   "handover_date",
+  "sec_billing_40",
+  "billing_40_due_date",
+  "billing_40_ready",
+  "cb_b40a",
+  "b40_trenching",
+  "b40_retention",
+  "b40_sd_bg",
+  "b40_ftv",
+  "cb_b40b",
+  "billing_40_status",
+  "billing_40_invoice_no",
+  "billing_40_amount",
   "sec_recovery",
   "retention_amount",
   "retention_due_date",
@@ -299,7 +362,8 @@
    "fieldtype": "Attach",
    "label": "Attach PO (PDF)",
    "bold": 1,
-   "description": "Attach Airtel's PO PDF first: PO number, dates, node ID and PO lines fill in from it.",
+   "read_only_depends_on": "eval:cint(doc.revised_po_count) > 0",
+   "description": "Attach Airtel's first PO PDF: PO number, dates, node ID and PO lines fill in from it. A revised PO goes in with the Attach Revised PO button below; this one stays.",
    "permlevel": 1
   },
   {
@@ -450,7 +514,20 @@
    "reqd": 1,
    "in_standard_filter": 1,
    "in_global_search": 1,
-   "description": "Full Airtel PO number, e.g. TNL-FF-Maharashtra/PUR/10012674. A revised PO overwrites it; the old one moves to PO History.",
+   "description": "Number part only, e.g. 10012674 (from TNL-FF-Maharashtra/PUR/10012674). The current PO: a revised PO changes it, and every PO stays in PO History.",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "po_rev_no",
+   "fieldtype": "Int",
+   "label": "Rev No",
+   "description": "From the PO. A revised PO with the same number has a higher Rev No.",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "po_rev_date",
+   "fieldtype": "Date",
+   "label": "Rev Date",
    "permlevel": 1
   },
   {
@@ -470,13 +547,6 @@
    "fieldname": "po_end_date",
    "fieldtype": "Date",
    "label": "PO End Date",
-   "permlevel": 1
-  },
-  {
-   "fieldname": "revised_po_date",
-   "fieldtype": "Date",
-   "label": "Revised PO Date",
-   "depends_on": "eval:doc.original_po_number && doc.po_number!=doc.original_po_number",
    "permlevel": 1
   },
   {
@@ -537,22 +607,6 @@
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "zone",
-   "fieldtype": "Link",
-   "label": "Zone / Area",
-   "options": "UG Zone",
-   "in_standard_filter": 1,
-   "permlevel": 1
-  },
-  {
-   "fieldname": "district",
-   "fieldtype": "Link",
-   "label": "District",
-   "options": "UG District",
-   "in_standard_filter": 1,
-   "permlevel": 1
-  },
-  {
    "fieldname": "airtel_spoc",
    "fieldtype": "Link",
    "label": "Airtel SPOC",
@@ -560,12 +614,125 @@
    "permlevel": 1
   },
   {
+   "fieldname": "sec_mo_po",
+   "fieldtype": "Section Break",
+   "label": "Mobilization PO",
+   "description": "Airtel's Mobilization PO for this node (optional). Attach the PDF: PO number, date, qty, rate and amount with and without GST fill themselves."
+  },
+  {
+   "fieldname": "mo_po_copy",
+   "fieldtype": "Attach",
+   "label": "Attach Mobilization PO (PDF)",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "mo_po_number",
+   "fieldtype": "Data",
+   "label": "MO PO Number",
+   "in_global_search": 1,
+   "no_copy": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "mo_po_date",
+   "fieldtype": "Date",
+   "label": "MO PO Date",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "cb_mo1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "mo_qty",
+   "fieldtype": "Float",
+   "label": "MO Qty",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "mo_uom",
+   "fieldtype": "Data",
+   "label": "MO Unit",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "mo_rate",
+   "fieldtype": "Currency",
+   "label": "MO Rate",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "cb_mo2",
+   "fieldtype": "Column Break"
+  },
+  {
    "fieldname": "mo_po_amount",
    "fieldtype": "Currency",
-   "label": "MO PO Amount",
-   "depends_on": "eval:doc.is_mobilization || doc.mo_po_amount",
-   "description": "Filled from Mobilization PO lines when there are any.",
+   "label": "MO Amount (without GST)",
    "permlevel": 1
+  },
+  {
+   "fieldname": "mo_gst",
+   "fieldtype": "Currency",
+   "label": "MO GST",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "mo_amount_with_gst",
+   "fieldtype": "Currency",
+   "label": "MO Amount (with GST)",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "sec_revised_po",
+   "fieldtype": "Section Break",
+   "label": "Revised PO",
+   "depends_on": "eval:!doc.__islocal && doc.po_number"
+  },
+  {
+   "fieldname": "attach_revised_po",
+   "fieldtype": "Button",
+   "label": "Attach Revised PO",
+   "description": "A Revised PO (same PO number, higher Rev No), Rate Revision or Length Extension PO from Airtel. It becomes the main PO; the first PO and its PDF stay, and every PO is logged in PO History.",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "cb_rev1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "revised_po_received",
+   "fieldtype": "Check",
+   "label": "Revised PO Received",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "revised_po_count",
+   "fieldtype": "Int",
+   "label": "Revised POs",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_rev2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "revised_po_date",
+   "fieldtype": "Date",
+   "label": "Revised PO Date",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "revised_po_copy",
+   "fieldtype": "Attach",
+   "label": "Latest Revised PO",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "revised_po_copy"
   },
   {
    "fieldname": "sec_po_lines",
@@ -577,6 +744,7 @@
    "fieldtype": "Table",
    "label": "PO Lines",
    "options": "UG PO Line",
+   "description": "Lines of every PO. Lines a revised PO replaced are ticked Superseded and left out of the totals.",
    "permlevel": 1
   },
   {
@@ -616,8 +784,7 @@
   {
    "fieldname": "sec_po_history",
    "fieldtype": "Section Break",
-   "label": "PO History",
-   "collapsible": 1
+   "label": "PO History (every PO with its PDF)"
   },
   {
    "fieldname": "po_history",
@@ -626,12 +793,13 @@
    "options": "UG PO History",
    "read_only": 1,
    "no_copy": 1,
+   "description": "The first PO and each revised PO, with PDF, date, amount, lengths and who attached it.",
    "permlevel": 0
   },
   {
    "fieldname": "tab_kmz",
    "fieldtype": "Tab Break",
-   "label": "KMZ & Survey",
+   "label": "KMZ",
    "depends_on": "eval:!doc.is_mobilization"
   },
   {
@@ -663,8 +831,18 @@
   {
    "fieldname": "kmz_file",
    "fieldtype": "Attach",
-   "label": "KMZ File",
-   "description": "Attach the KMZ from Airtel: location, tapping point and route length fill themselves.",
+   "label": "Pre-Survey KMZ (from Airtel)",
+   "description": "Attach the KMZ from Airtel: tower location, tapping point and route length fill themselves.",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "kmz_type",
+   "fieldtype": "Select",
+   "label": "KMZ Type",
+   "options": "\nSingle Point\nBoth Points",
+   "in_standard_filter": 1,
+   "mandatory_depends_on": "kmz_file",
+   "description": "Set from the KMZ. Single Point: only the tower (the End point). Both Points: the tapping point (Start) and the tower (End). A Single Point KMZ needs the Post-Survey KMZ before the SLD.",
    "permlevel": 1
   },
   {
@@ -697,20 +875,51 @@
    "permlevel": 1
   },
   {
+   "fieldname": "zone",
+   "fieldtype": "Link",
+   "label": "Zone / Area",
+   "options": "UG Zone",
+   "in_standard_filter": 1,
+   "description": "Set from the site location when empty.",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "district",
+   "fieldtype": "Link",
+   "label": "District",
+   "options": "UG District",
+   "in_standard_filter": 1,
+   "permlevel": 1
+  },
+  {
    "fieldname": "cb_kmz2",
    "fieldtype": "Column Break"
   },
   {
+   "fieldname": "kmz_start_latitude",
+   "fieldtype": "Float",
+   "label": "Start Point (Tapping) Latitude",
+   "precision": "6",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "kmz_start_longitude",
+   "fieldtype": "Float",
+   "label": "Start Point (Tapping) Longitude",
+   "precision": "6",
+   "permlevel": 1
+  },
+  {
    "fieldname": "kmz_latitude",
    "fieldtype": "Float",
-   "label": "KMZ Latitude",
+   "label": "End Point (Tower) Latitude",
    "precision": "6",
    "permlevel": 1
   },
   {
    "fieldname": "kmz_longitude",
    "fieldtype": "Float",
-   "label": "KMZ Longitude",
+   "label": "End Point (Tower) Longitude",
    "precision": "6",
    "permlevel": 1
   },
@@ -754,7 +963,8 @@
   {
    "fieldname": "sec_kmz_map",
    "fieldtype": "Section Break",
-   "label": "Route Map"
+   "label": "Route Map",
+   "description": "Pre-Survey KMZ (red route) and Post-Survey KMZ (purple route) together; switch either off at the top right of the map."
   },
   {
    "fieldname": "kmz_map_html",
@@ -766,6 +976,14 @@
    "fieldname": "kmz_map",
    "fieldtype": "Long Text",
    "label": "KMZ Route (GeoJSON)",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "post_survey_kmz_map",
+   "fieldtype": "Long Text",
+   "label": "Post-Survey KMZ Route (GeoJSON)",
    "read_only": 1,
    "hidden": 1,
    "no_copy": 1
@@ -912,6 +1130,83 @@
    "no_copy": 1
   },
   {
+   "fieldname": "tab_cwip",
+   "fieldtype": "Tab Break",
+   "label": "CWIP / VLC",
+   "depends_on": "eval:!doc.is_mobilization"
+  },
+  {
+   "fieldname": "sec_cwip",
+   "fieldtype": "Section Break",
+   "label": "CWIP / VLC"
+  },
+  {
+   "fieldname": "cwip_id",
+   "fieldtype": "Data",
+   "label": "CWIP ID",
+   "in_global_search": 1,
+   "no_copy": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "cwip_route_id",
+   "fieldtype": "Data",
+   "label": "CWIP Route UID",
+   "no_copy": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "cwif_uid",
+   "fieldtype": "Data",
+   "label": "CWIF UID Code",
+   "no_copy": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "cb_cwip1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cwip_mapping_status",
+   "fieldtype": "Select",
+   "label": "CWIP Mapping Status",
+   "options": "Pending\nCorrect\nIncorrect\nFollow-up",
+   "default": "Pending",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "cb_cwip2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "vlc_request_date",
+   "fieldtype": "Date",
+   "label": "VLC Request Date",
+   "permlevel": 4
+  },
+  {
+   "fieldname": "vlc_code",
+   "fieldtype": "Data",
+   "label": "VLC Code",
+   "no_copy": 1,
+   "in_global_search": 1,
+   "permlevel": 4
+  },
+  {
+   "fieldname": "vlc_status",
+   "fieldtype": "Select",
+   "label": "VLC Status",
+   "options": "Pending\nReceived\nRework",
+   "default": "Pending",
+   "permlevel": 4
+  },
+  {
+   "fieldname": "tab_survey",
+   "fieldtype": "Tab Break",
+   "label": "Survey & SLD",
+   "depends_on": "eval:!doc.is_mobilization"
+  },
+  {
    "fieldname": "sec_survey",
    "fieldtype": "Section Break",
    "label": "Survey (with SLD, one visit)"
@@ -924,28 +1219,38 @@
    "permlevel": 2
   },
   {
-   "fieldname": "survey_actual_date",
-   "fieldtype": "Date",
-   "label": "Survey Actual Date",
-   "permlevel": 3
-  },
-  {
-   "fieldname": "survey_status",
-   "fieldtype": "Select",
-   "label": "Survey Status",
-   "options": "Pending\nPlanned\nIn Progress\nCompleted\nHold",
-   "default": "Pending",
-   "permlevel": 3
-  },
-  {
    "fieldname": "survey_spoc",
    "fieldtype": "Data",
    "label": "Survey SPOC",
    "permlevel": 3
   },
   {
-   "fieldname": "cb_survey1",
+   "fieldname": "cb_survey0",
    "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "survey_status",
+   "fieldtype": "Select",
+   "label": "Survey Status",
+   "options": "Pending\nDone",
+   "in_standard_filter": 1,
+   "default": "Pending",
+   "permlevel": 3
+  },
+  {
+   "fieldname": "survey_actual_date",
+   "fieldtype": "Date",
+   "label": "Survey Actual Date",
+   "depends_on": "eval:doc.survey_status=='Done'",
+   "mandatory_depends_on": "eval:doc.survey_status=='Done'",
+   "permlevel": 3
+  },
+  {
+   "fieldname": "sec_survey_details",
+   "fieldtype": "Section Break",
+   "label": "Survey Details",
+   "depends_on": "eval:doc.survey_status=='Done'",
+   "description": "Filled after the survey. A Post-Survey KMZ fills the Start, End and length itself."
   },
   {
    "fieldname": "survey_length",
@@ -961,55 +1266,135 @@
    "permlevel": 3
   },
   {
+   "fieldname": "cb_survey1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "survey_start_latitude",
+   "fieldtype": "Float",
+   "label": "Survey Start (Tapping) Latitude",
+   "precision": "6",
+   "permlevel": 3
+  },
+  {
+   "fieldname": "survey_start_longitude",
+   "fieldtype": "Float",
+   "label": "Survey Start (Tapping) Longitude",
+   "precision": "6",
+   "permlevel": 3
+  },
+  {
    "fieldname": "cb_survey2",
    "fieldtype": "Column Break"
   },
   {
    "fieldname": "survey_latitude",
    "fieldtype": "Float",
-   "label": "Survey Latitude",
+   "label": "Survey End (Tower) Latitude",
    "precision": "6",
    "permlevel": 3
   },
   {
    "fieldname": "survey_longitude",
    "fieldtype": "Float",
-   "label": "Survey Longitude",
+   "label": "Survey End (Tower) Longitude",
    "precision": "6",
    "permlevel": 3
   },
   {
-   "fieldname": "sec_row_auth",
+   "fieldname": "sec_survey_more",
    "fieldtype": "Section Break",
-   "label": "ROW Authorities on the Route"
+   "label": "",
+   "depends_on": "eval:doc.survey_status=='Done'"
   },
   {
-   "fieldname": "row_required",
-   "fieldtype": "Select",
-   "label": "ROW Required",
-   "options": "\nYes\nNo",
+   "fieldname": "survey_authorities",
+   "fieldtype": "Table MultiSelect",
+   "label": "Survey Authorities",
+   "options": "UG Survey Authority",
+   "description": "Authorities the route passes through (NH, GP, PWD ...). Each one gets a row in the ROW tab, where its office, chainage, length and PDFs go.",
    "permlevel": 3
   },
   {
-   "fieldname": "length_extension_recommended",
-   "fieldtype": "Check",
-   "label": "Length Extension Recommended",
+   "fieldname": "survey_remarks",
+   "fieldtype": "Small Text",
+   "label": "Survey Remark",
+   "permlevel": 3
+  },
+  {
+   "fieldname": "cb_survey3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "length_extension_recommendation",
+   "fieldtype": "Select",
+   "label": "Length Extension",
+   "options": "\nRecommended\nNot Required",
+   "depends_on": "eval:doc.po_civil_length && doc.survey_length > doc.po_civil_length",
+   "mandatory_depends_on": "eval:doc.po_civil_length && doc.survey_length > doc.po_civil_length",
+   "description": "Shown when the survey length is more than the PO civil length.",
+   "permlevel": 3
+  },
+  {
+   "fieldname": "length_extension_reason",
+   "fieldtype": "Small Text",
+   "label": "Length Extension Reason",
+   "depends_on": "eval:doc.length_extension_recommendation=='Recommended'",
+   "mandatory_depends_on": "eval:doc.length_extension_recommendation=='Recommended'",
    "permlevel": 3
   },
   {
    "fieldname": "recommended_length",
    "fieldtype": "Float",
    "label": "Recommended Length (m)",
-   "depends_on": "length_extension_recommended",
+   "depends_on": "eval:doc.length_extension_recommendation=='Recommended'",
    "permlevel": 3
   },
   {
-   "fieldname": "row_authorities",
+   "fieldname": "sec_post_survey_kmz",
+   "fieldtype": "Section Break",
+   "label": "Post-Survey KMZ",
+   "depends_on": "eval:doc.kmz_file || doc.post_survey_kmz"
+  },
+  {
+   "fieldname": "post_survey_kmz",
+   "fieldtype": "Attach",
+   "label": "Post-Survey KMZ (revised, Start and End)",
+   "mandatory_depends_on": "eval:doc.sld_prepared && doc.kmz_type=='Single Point'",
+   "description": "The KMZ revised after the survey, with the Start (tapping) and End (tower) points. Their Lat / Long, and the survey length when a route is drawn, fill themselves. Needed before the SLD when the Pre-Survey KMZ is Single Point.",
+   "permlevel": 3
+  },
+  {
+   "fieldname": "sec_survey_photos",
+   "fieldtype": "Section Break",
+   "label": "Geo-tagged Survey Photos",
+   "collapsible": 1,
+   "description": "Latitude and longitude fill themselves from a geo-tagged photo."
+  },
+  {
+   "fieldname": "survey_photos_received",
+   "fieldtype": "Select",
+   "label": "Survey Photos Received",
+   "options": "\nYes\nNo",
+   "permlevel": 3
+  },
+  {
+   "fieldname": "survey_photos",
    "fieldtype": "Table",
-   "label": "ROW Authorities Identified",
-   "options": "UG Site ROW Authority",
-   "depends_on": "eval:doc.row_required=='Yes'",
-   "description": "Each authority becomes its own ROW Application (button: Create ROW Applications).",
+   "label": "Survey Photos",
+   "options": "UG Photo",
+   "permlevel": 3
+  },
+  {
+   "fieldname": "sec_row_auth",
+   "fieldtype": "Section Break",
+   "label": "ROW"
+  },
+  {
+   "fieldname": "row_required",
+   "fieldtype": "Select",
+   "label": "ROW Required",
+   "options": "\nYes\nNo",
    "permlevel": 3
   },
   {
@@ -1045,12 +1430,6 @@
    "permlevel": 1
   },
   {
-   "fieldname": "tab_sld",
-   "fieldtype": "Tab Break",
-   "label": "SLD & Exceptions",
-   "depends_on": "eval:!doc.is_mobilization"
-  },
-  {
    "fieldname": "sec_sld",
    "fieldtype": "Section Break",
    "label": "SLD"
@@ -1059,6 +1438,8 @@
    "fieldname": "sld_prepared",
    "fieldtype": "Check",
    "label": "SLD Prepared",
+   "read_only_depends_on": "eval:doc.kmz_type=='Single Point' && !doc.post_survey_kmz && !doc.sld_prepared",
+   "description": "With a Single Point KMZ, attach the Post-Survey KMZ (Survey & SLD tab) first.",
    "permlevel": 3
   },
   {
@@ -1093,26 +1474,7 @@
    "fieldtype": "Select",
    "label": "KMZ Updated After Survey",
    "options": "\nYes\nNo\nNot Applicable",
-   "permlevel": 3
-  },
-  {
-   "fieldname": "sec_survey_photos",
-   "fieldtype": "Section Break",
-   "label": "Geo-tagged Survey Photos",
-   "collapsible": 1
-  },
-  {
-   "fieldname": "survey_photos_received",
-   "fieldtype": "Select",
-   "label": "Survey Photos Received",
-   "options": "\nYes\nNo",
-   "permlevel": 3
-  },
-  {
-   "fieldname": "survey_photos",
-   "fieldtype": "Table",
-   "label": "Survey Photos",
-   "options": "UG Photo",
+   "depends_on": "eval:doc.kmz_type=='Single Point'",
    "permlevel": 3
   },
   {
@@ -1134,7 +1496,7 @@
    "fieldname": "airtel_works_upload_status",
    "fieldtype": "Select",
    "label": "Airtel Works Upload Status",
-   "options": "Pending\nUploaded\nRework\nAccepted",
+   "options": "Pending\nUploaded\nRework\nAccepted\nLength Amendment\nTruncation Request",
    "default": "Pending",
    "permlevel": 1
   },
@@ -1234,47 +1596,8 @@
   {
    "fieldname": "tab_row",
    "fieldtype": "Tab Break",
-   "label": "CWIP / ROW / Job ID / VLC",
+   "label": "ROW",
    "depends_on": "eval:!doc.is_mobilization"
-  },
-  {
-   "fieldname": "sec_cwip",
-   "fieldtype": "Section Break",
-   "label": "CWIP"
-  },
-  {
-   "fieldname": "cwip_id",
-   "fieldtype": "Data",
-   "label": "CWIP ID",
-   "in_global_search": 1,
-   "no_copy": 1,
-   "permlevel": 1
-  },
-  {
-   "fieldname": "cwip_route_id",
-   "fieldtype": "Data",
-   "label": "CWIP Route UID",
-   "no_copy": 1,
-   "permlevel": 1
-  },
-  {
-   "fieldname": "cwif_uid",
-   "fieldtype": "Data",
-   "label": "CWIF UID Code",
-   "no_copy": 1,
-   "permlevel": 1
-  },
-  {
-   "fieldname": "cb_cwip1",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "cwip_mapping_status",
-   "fieldtype": "Select",
-   "label": "CWIP Mapping Status",
-   "options": "Pending\nCorrect\nIncorrect\nFollow-up",
-   "default": "Pending",
-   "permlevel": 1
   },
   {
    "fieldname": "sec_row",
@@ -1308,6 +1631,26 @@
    "no_copy": 1,
    "options": "\nNot Required\nPending\nAll Received\nRejected",
    "in_standard_filter": 1
+  },
+  {
+   "fieldname": "sec_row_authorities",
+   "fieldtype": "Section Break",
+   "label": "ROW Authorities",
+   "depends_on": "eval:doc.row_required!='No'",
+   "description": "A row per authority (the Survey Authorities ticked on the survey come in by themselves). Create ROW Applications makes one application per row."
+  },
+  {
+   "fieldname": "row_authorities",
+   "fieldtype": "Table",
+   "label": "ROW Authorities",
+   "options": "UG Site ROW Authority",
+   "permlevel": 4
+  },
+  {
+   "fieldname": "tab_job",
+   "fieldtype": "Tab Break",
+   "label": "Job ID",
+   "depends_on": "eval:!doc.is_mobilization"
   },
   {
    "fieldname": "sec_job",
@@ -1345,41 +1688,6 @@
    "options": "Pending\nApproved",
    "default": "Pending",
    "permlevel": 1
-  },
-  {
-   "fieldname": "sec_vlc",
-   "fieldtype": "Section Break",
-   "label": "VLC"
-  },
-  {
-   "fieldname": "vlc_request_date",
-   "fieldtype": "Date",
-   "label": "VLC Request Date",
-   "permlevel": 4
-  },
-  {
-   "fieldname": "cb_vlc1",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "vlc_code",
-   "fieldtype": "Data",
-   "label": "VLC Code",
-   "no_copy": 1,
-   "in_global_search": 1,
-   "permlevel": 4
-  },
-  {
-   "fieldname": "cb_vlc2",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "vlc_status",
-   "fieldtype": "Select",
-   "label": "VLC Status",
-   "options": "Pending\nReceived\nRework",
-   "default": "Pending",
-   "permlevel": 4
   },
   {
    "fieldname": "tab_material",
@@ -1747,13 +2055,15 @@
    "fieldtype": "Select",
    "label": "FF1 Submission Status",
    "options": "Pending\nSubmitted\nRework\nAccepted",
+   "description": "FF1 submission is the handover of the site: the 180 days stop here.",
    "default": "Pending",
    "permlevel": 1
   },
   {
    "fieldname": "ff1_submission_date",
    "fieldtype": "Date",
-   "label": "FF1 Submission Date",
+   "label": "FF1 Submission Date (Handover)",
+   "mandatory_depends_on": "eval:doc.ff1_submission_status!='Pending'",
    "permlevel": 1
   },
   {
@@ -1767,6 +2077,62 @@
    "options": "Pending\nCompliant\nPP Raised",
    "default": "Pending",
    "permlevel": 1
+  },
+  {
+   "fieldname": "sec_final_length",
+   "fieldtype": "Section Break",
+   "label": "Final Length (after FF1)",
+   "depends_on": "eval:doc.ff1_submission_status!='Pending'",
+   "description": "The final lengths, recorded once after FF1."
+  },
+  {
+   "fieldname": "final_civil_length",
+   "fieldtype": "Float",
+   "label": "Final Civil Length (m)",
+   "precision": "1",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "cb_final1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "final_optical_length",
+   "fieldtype": "Float",
+   "label": "Final Optical Length (m)",
+   "precision": "1",
+   "bold": 1,
+   "description": "Red when more than the PO civil length, green when not.",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "cb_final2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "final_length_date",
+   "fieldtype": "Date",
+   "label": "Final Length Recorded On",
+   "description": "Set when the final lengths are entered.",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "final_length_status",
+   "fieldtype": "Select",
+   "label": "Optical vs PO Civil Length",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "\nWithin PO\nOver PO",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "final_optical_vs_po",
+   "fieldtype": "Float",
+   "label": "Optical minus PO Civil (m)",
+   "read_only": 1,
+   "no_copy": 1,
+   "precision": "1",
+   "description": "More than 0: the optical length is over the PO civil length."
   },
   {
    "fieldname": "sec_pp",
@@ -1826,6 +2192,29 @@
    "no_copy": 1
   },
   {
+   "fieldname": "pp_round",
+   "fieldtype": "Int",
+   "label": "Current PP Round",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sec_pp_rounds",
+   "fieldtype": "Section Break",
+   "label": "Punch Point Rounds",
+   "depends_on": "pp_round",
+   "description": "Airtel raises punch points in rounds after FF1; each round is tracked here."
+  },
+  {
+   "fieldname": "pp_rounds",
+   "fieldtype": "Table",
+   "label": "PP Rounds",
+   "options": "UG PP Round",
+   "read_only": 1,
+   "no_copy": 1,
+   "permlevel": 0
+  },
+  {
    "fieldname": "sec_atc",
    "fieldtype": "Section Break",
    "label": "ATC"
@@ -1846,6 +2235,32 @@
    "fieldname": "atc_date",
    "fieldtype": "Date",
    "label": "ATC Date",
+   "permlevel": 6
+  },
+  {
+   "fieldname": "clock_off_date",
+   "fieldtype": "Date",
+   "label": "Clock-off Date",
+   "description": "Set from the ATC date; 40% billing is due 180 days after it.",
+   "permlevel": 6
+  },
+  {
+   "fieldname": "cb_atc2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "ftv_status",
+   "fieldtype": "Select",
+   "label": "FTV",
+   "options": "Pending\nDone",
+   "default": "Pending",
+   "permlevel": 6
+  },
+  {
+   "fieldname": "ftv_date",
+   "fieldtype": "Date",
+   "label": "FTV Date",
+   "depends_on": "eval:doc.ftv_status=='Done'",
    "permlevel": 6
   },
   {
@@ -1910,6 +2325,19 @@
    "permlevel": 1
   },
   {
+   "fieldname": "cb_appr2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "state_approval_status",
+   "fieldtype": "Select",
+   "label": "State Approval Status",
+   "options": "Pending\nApproved\nRejected",
+   "description": "Order: Zonal, then Central, then State.",
+   "default": "Pending",
+   "permlevel": 1
+  },
+  {
    "fieldname": "sec_billing",
    "fieldtype": "Section Break",
    "label": "Billing"
@@ -1921,7 +2349,7 @@
    "read_only": 1,
    "no_copy": 1,
    "in_standard_filter": 1,
-   "description": "All PP closed + ATC ready + reconciliation approved + zonal and central approved."
+   "description": "All PP closed + ATC ready + reconciliation approved + zonal, central and state approved."
   },
   {
    "fieldname": "billing_status",
@@ -1961,29 +2389,106 @@
    "permlevel": 7
   },
   {
-   "fieldname": "sec_handover",
-   "fieldtype": "Section Break",
-   "label": "Handover",
-   "depends_on": "eval:!doc.is_mobilization"
-  },
-  {
    "fieldname": "handover_status",
    "fieldtype": "Select",
    "label": "Handover Status",
+   "read_only": 1,
+   "no_copy": 1,
    "options": "Pending\nHanded Over",
    "default": "Pending",
-   "permlevel": 1
-  },
-  {
-   "fieldname": "cb_ho1",
-   "fieldtype": "Column Break"
+   "hidden": 1
   },
   {
    "fieldname": "handover_date",
    "fieldtype": "Date",
    "label": "Handover Date",
-   "mandatory_depends_on": "eval:doc.handover_status=='Handed Over'",
-   "permlevel": 1
+   "read_only": 1,
+   "no_copy": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "sec_billing_40",
+   "fieldtype": "Section Break",
+   "label": "40% Billing",
+   "depends_on": "eval:!doc.is_mobilization",
+   "description": "Due 180 days after clock-off, once trenching, retention, SD / BG and FTV are clear."
+  },
+  {
+   "fieldname": "billing_40_due_date",
+   "fieldtype": "Date",
+   "label": "Due From (Clock-off + 180 days)",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "billing_40_ready",
+   "fieldtype": "Check",
+   "label": "40% Billing Ready",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb_b40a",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "b40_trenching",
+   "fieldtype": "Check",
+   "label": "Trenching Done",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "b40_retention",
+   "fieldtype": "Check",
+   "label": "Retention Cleared",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "b40_sd_bg",
+   "fieldtype": "Check",
+   "label": "SD / BG Cleared",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "b40_ftv",
+   "fieldtype": "Check",
+   "label": "FTV Done",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_b40b",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "billing_40_status",
+   "fieldtype": "Select",
+   "label": "40% Billing Status",
+   "options": "Pending\nSubmitted\nApproved\nPaid",
+   "read_only_depends_on": "eval:!doc.billing_40_ready",
+   "default": "Pending",
+   "permlevel": 7
+  },
+  {
+   "fieldname": "billing_40_invoice_no",
+   "fieldtype": "Data",
+   "label": "40% Invoice No",
+   "read_only_depends_on": "eval:!doc.billing_40_ready",
+   "no_copy": 1,
+   "permlevel": 7
+  },
+  {
+   "fieldname": "billing_40_amount",
+   "fieldtype": "Currency",
+   "label": "40% Amount",
+   "read_only_depends_on": "eval:!doc.billing_40_ready",
+   "no_copy": 1,
+   "description": "Defaults to 40% of the PO amount.",
+   "permlevel": 7
   },
   {
    "fieldname": "sec_recovery",
@@ -2141,7 +2646,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-11-04 00:00:00.000000",
+ "modified": "2026-11-05 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

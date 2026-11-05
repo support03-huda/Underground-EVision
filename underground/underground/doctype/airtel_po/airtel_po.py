@@ -3,6 +3,8 @@
 (`read_po_file`); Create / Update Sites pushes the lines onto the UG Sites they name, creating
 sites that do not exist yet (`apply_to_sites`)."""
 
+import re
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -77,9 +79,14 @@ def find_site(node_id):
 	"""The UG Site with this Node ID; failing that, one whose Node ID contains it (e.g. 'LOK2455/ROM912/MA265')."""
 	if not node_id:
 		return None
-	return frappe.db.get_value("UG Site", {"node_id": node_id}) or frappe.db.get_value(
-		"UG Site", {"node_id": ("like", f"%{node_id}%")}
-	)
+	exact = frappe.db.get_value("UG Site", {"node_id": node_id})
+	if exact:
+		return exact
+	# A whole node inside the list, so MND407 does not match MND4074.
+	for site in frappe.get_all("UG Site", filters={"node_id": ("like", f"%{node_id}%")}, fields=["name", "node_id"]):
+		if node_id in re.split(r"[/,\s]+", site.node_id or ""):
+			return site.name
+	return None
 
 
 def previous_service_po(sites, exclude=None):
@@ -116,6 +123,8 @@ def file_name(file_url):
 def parse_file(file_url):
 	"""Parsed contents of an attached PO PDF (see underground.po_reader)."""
 	file_doc = frappe.get_doc("File", {"file_url": file_url})
+	if not frappe.has_permission("File", "read", doc=file_doc):
+		frappe.throw(_("Not permitted to read this file."), frappe.PermissionError)
 	if not (file_doc.file_name or file_url).lower().endswith(".pdf"):
 		frappe.throw(_("Attach the PO as a PDF file."))
 	try:
@@ -125,6 +134,10 @@ def parse_file(file_url):
 		frappe.throw(_("Could not read this PDF. Is it the PO PDF from Airtel's email (not a scan)?"))
 	if not data.get("po_no") or not data.get("lines"):
 		frappe.throw(_("No PO number or PO lines were found in this PDF. Enter the PO by hand."))
+	from underground.po_reader import old_po_hint, po_type_hint
+
+	data["po_type"] = po_type_hint(data["po_type"], file_doc.file_name)
+	data["old_po_ref"] = data.get("old_po_ref") or old_po_hint(file_doc.file_name)
 	return data
 
 
@@ -192,7 +205,7 @@ def apply_to_sites(name):
 		for line in lines:
 			site.append("po_lines", site_line(po.name, po.po_type, line))
 		if po.po_type != "Mobilization" or not site.po_number:
-			site.po_number = po.po_number or po.po_no
+			site.po_number = po.po_no or po.po_number
 		site.po_receipt_date = site.po_receipt_date or po.po_receipt_date
 		site.po_start_date = site.po_start_date or po.po_date
 		need_by = [line.need_by for line in lines if line.need_by]
@@ -248,7 +261,7 @@ def create_site(po, line):
 	site = frappe.get_doc(
 		{
 			"doctype": "UG Site",
-			"po_number": po.po_number or po.po_no,
+			"po_number": po.po_no or po.po_number,
 			"po_receipt_date": po.po_receipt_date,
 			"po_start_date": po.po_date,
 			"nfa_no": po.internal_ref,

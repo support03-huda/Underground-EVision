@@ -2,6 +2,7 @@
 """Shared helpers for the UG Fiber ERP: settings, stage SLA and alert recipients."""
 
 import frappe
+from frappe.utils import flt
 
 SETTINGS_DEFAULTS = {
 	"standard_trench_depth": 1.2,
@@ -39,6 +40,42 @@ SITE_USER_FIELDS = {
 	"UG Supervisor": "supervisor_user",
 	"UG Vendor": "vendor_user",
 }
+
+
+def photo_location(file_url):
+	"""{latitude, longitude, note} of a site photo (see underground.photo_reader), kept a day in
+	the cache so a photo is read once, not on every save."""
+	from underground.photo_reader import read_photo
+
+	key = f"ug_photo_location:{file_url}"
+	found = frappe.cache.get_value(key)
+	if found is None:
+		file_doc = frappe.get_doc("File", {"file_url": file_url})
+		found = read_photo(file_doc.get_content())
+		frappe.cache.set_value(key, found, expires_in_sec=86400)
+	return found
+
+
+def fill_photo_locations(doc, method=None):
+	"""Latitude / longitude of each new photo row (UG Photo tables) from the photo itself: its
+	GPS tags, or the location a geo-tag camera app printed on it (and its note as the caption)."""
+	for df in doc.meta.get_table_fields():
+		if df.options != "UG Photo":
+			continue
+		for row in doc.get(df.fieldname):
+			if not row.photo or (flt(row.latitude) and flt(row.longitude)):
+				continue
+			try:
+				found = photo_location(row.photo)
+			except Exception:
+				frappe.log_error(title="UG Photo: could not read location")
+				continue
+			if found.get("latitude") is not None:
+				row.latitude, row.longitude = found["latitude"], found["longitude"]
+				row.caption = row.caption or found.get("note")
+			elif row.get("__islocal"):
+				frappe.msgprint(frappe._("Row {0} of {1}: no location found on the photo. Enter latitude and longitude by hand.").format(
+					row.idx, frappe._(df.label)), indicator="orange", alert=True)
 
 
 def get_setting(fieldname):

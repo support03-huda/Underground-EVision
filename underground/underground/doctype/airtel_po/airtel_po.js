@@ -9,6 +9,11 @@ frappe.ui.form.on("Airtel PO", {
 	},
 
 	refresh(frm) {
+		// The PO list is view only: POs are filed from the PO uploaded on a UG Site.
+		if (!frm.perm[0] || !frm.perm[0].write) {
+			frm.dashboard.set_headline(__("Filed from the PO uploaded on its UG Site. To add a PO, upload it on the UG Site."));
+			return;
+		}
 		if (frm.doc.po_file) {
 			frm.add_custom_button(__("Read PO File Again"), () => read_po_file(frm));
 		}

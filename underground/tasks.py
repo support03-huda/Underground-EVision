@@ -194,11 +194,11 @@ def row_alerts(digest):
 	apps = frappe.get_all(
 		"ROW Application",
 		filters={"permission_status": ("!=", "Received")},
-		fields=["name", "ug_site", "node_id", "row_authority", "row_ageing", "expected_days", "sla_breached",
+		fields=["name", "ug_site", "node_id", "row_authority", "authority_type", "row_ageing", "expected_days", "sla_breached",
 		        "next_followup_date", "responsible_person", "pm_user"],
 	)
 	for app in apps:
-		link = f'<a href="{get_url_to_form("ROW Application", app.name)}">{app.name}</a> ({app.row_authority}, {app.node_id or app.ug_site})'
+		link = f'<a href="{get_url_to_form("ROW Application", app.name)}">{app.name}</a> ({app.row_authority or app.authority_type}, {app.node_id or app.ug_site})'
 		if app.sla_breached:
 			digest.add([*row_team, app.pm_user], "ROW delayed", f"{link}: {app.row_ageing} days (expected {app.expected_days})")
 		if app.next_followup_date and getdate(app.next_followup_date) <= getdate(today()):

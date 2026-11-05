@@ -238,7 +238,7 @@ def common_site(node_id, node_name, receipt_offset, work_type, zone, district, r
 		"team_vendor": "Demo Civil Works",
 		"survey_planned_date": day(receipt_offset + 8),
 		"survey_actual_date": day(receipt_offset + 11),
-		"survey_status": "Completed",
+		"survey_status": "Done",
 		"survey_tapping_point": "Airtel chamber",
 		"survey_latitude": latitude,
 		"survey_longitude": longitude,
@@ -356,7 +356,7 @@ def site_in_execution():
 			ibd_scope_m=20,
 			survey_length=780,
 			row_required="Yes",
-			row_authorities=[{"row_authority": "Demo Gram Panchayat", "chainage": "0.000-0.780", "row_length_km": 0.78}],
+			survey_authorities=[{"authority_type": "GP"}],
 			cwip_id="CWIP-DEMO-001",
 			cwip_mapping_status="Correct",
 		)
@@ -388,7 +388,8 @@ def site_waiting_on_row():
 			"Demo Mangaon-Mahad",
 			[po_line("ICW000004", "OFC laying, Trenching & Digging work for Inter-city Connectivity DEMO-BB01", 3500, 340)],
 			survey_length=3650,
-			length_extension_recommended=1,
+			length_extension_recommendation="Recommended",
+			length_extension_reason="Route diverted around the market; survey found 150 m more.",
 			recommended_length=3650,
 			length_extension_status="Requested",
 			length_extension_request_date=day(-40),
@@ -399,10 +400,7 @@ def site_waiting_on_row():
 				 "person_contacted": "Demo Airtel SPOC", "outcome": "Under review at circle office"},
 			],
 			row_required="Yes",
-			row_authorities=[
-				{"row_authority": "Demo PWD Division", "chainage": "0.000-2.100", "row_length_km": 2.1},
-				{"row_authority": "Demo NHAI Office", "chainage": "2.100-3.650", "row_length_km": 1.55},
-			],
+			survey_authorities=[{"authority_type": "PWD"}, {"authority_type": "NH"}],
 			cwip_id="CWIP-DEMO-002",
 			cwip_mapping_status="Correct",
 			current_blocker="NHAI permission pending; length extension awaiting Airtel",
@@ -487,8 +485,9 @@ def site_ready_for_billing(evidence):
 			"mrs_approval_date": day(-6),
 			"zonal_approval_status": "Approved",
 			"central_approval_status": "Approved",
+			"state_approval_status": "Approved",
 			"commitment_date": day(10),
-			"short_summary": "Billing submitted; handover after invoice approval",
+			"short_summary": "Handed over at FF1; billing submitted",
 		}
 	)
 	doc.save(ignore_permissions=True)

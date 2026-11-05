@@ -2,7 +2,7 @@
  "actions": [],
  "allow_rename": 0,
  "autoname": "naming_series:",
- "creation": "2026-11-04 00:00:00.000000",
+ "creation": "2026-11-05 13:00:00.000000",
  "description": "Material asked for a site by its Project Manager after approving the site; the Material Team orders it from Airtel (Create → Material Order).",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -203,7 +203,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-04 00:00:00.000000",
+ "modified": "2026-11-05 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Material Request",
@@ -241,9 +241,7 @@
    "export": 1,
    "print": 1,
    "email": 1,
-   "share": 1,
-   "write": 1,
-   "create": 1
+   "share": 1
   },
   {
    "role": "UG Project Manager",

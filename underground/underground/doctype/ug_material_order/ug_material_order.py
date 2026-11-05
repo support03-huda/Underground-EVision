@@ -15,6 +15,17 @@ class UGMaterialOrder(Document):
 	def validate(self):
 		validate_sites_have_vlc(self.items)
 		validate_requests(self.items)
+		for row in self.items:
+			row.warehouse = row.warehouse or self.warehouse
+			drums = [d.strip() for d in (row.cable_id or "").replace(",", "\n").splitlines() if d.strip()]
+			row.cable_id = "\n".join(drums) or None
+			row.drum_count = len(drums)
+			received = flt(row.received_qty)
+			row.delivery_status = (
+				"Pending" if not received else "Delivered" if received >= flt(row.ordered_qty) else "Partly Delivered"
+			)
+			if received and not row.delivery_date:
+				row.delivery_date = self.material_received_date
 		ordered = sum(flt(row.ordered_qty) for row in self.items)
 		received = sum(flt(row.received_qty) for row in self.items)
 		if not received:

@@ -7,7 +7,7 @@ rejected. A rejected application is reapplied on the same record, not closed."""
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_days, cint, date_diff, getdate, today
+from frappe.utils import add_days, cint, date_diff, flt, getdate, today
 
 from underground.underground.doctype.ug_site.ug_site import refresh_site
 from underground.utils import get_setting
@@ -17,10 +17,12 @@ class ROWApplication(Document):
 	def validate(self):
 		self.validate_site()
 		self.validate_duplicate()
+		self.validate_route_length()
 		self.track_attempts()
 		self.set_calculated()
 
 	def on_update(self):
+		self.pull_to_site_row()
 		refresh_site(self.ug_site)
 		previous = self.get_doc_before_save()
 		if previous and previous.ug_site != self.ug_site:
@@ -28,6 +30,27 @@ class ROWApplication(Document):
 
 	def after_delete(self):
 		refresh_site(self.ug_site)
+
+	def pull_to_site_row(self):
+		"""Office, chainage, length and PDFs back onto the site's ROW table row."""
+		row = frappe.db.get_value("UG Site ROW Authority", {"parent": self.ug_site, "row_application": self.name}, "name")
+		if not row:
+			return
+		values = {f: self.get(f) for f in ("row_authority", "chainage", "application_pdf", "demand_note_pdf", "sd_bg_pdf")}
+		values["row_length_m"] = flt(self.row_length_km) * 1000
+		frappe.db.set_value("UG Site ROW Authority", row, {f: v for f, v in values.items() if v})
+
+	def validate_route_length(self):
+		"""All of the site's ROW Applications together cover no more than its route length."""
+		route = frappe.db.get_value("UG Site", self.ug_site, ["survey_length", "kmz_route_length", "po_civil_length"],
+		                            as_dict=True)
+		length = route and (flt(route.survey_length) or flt(route.kmz_route_length) or flt(route.po_civil_length))
+		others = frappe.get_all("ROW Application", filters={"ug_site": self.ug_site, "name": ("!=", self.name)},
+		                        pluck="row_length_km")
+		total = (sum(flt(km) for km in others) + flt(self.row_length_km)) * 1000
+		if length and total > length + 0.5:
+			frappe.throw(_("The ROW Applications of site {0} cover {1} m, more than its route length {2} m.").format(
+				self.ug_site, round(total, 1), round(length, 1)))
 
 	def validate_site(self):
 		site = frappe.db.get_value("UG Site", self.ug_site, ["is_mobilization", "row_required"], as_dict=True)
@@ -37,14 +60,14 @@ class ROWApplication(Document):
 			frappe.throw(_("ROW is marked not required on site {0}.").format(self.ug_site))
 
 	def validate_duplicate(self):
-		other = frappe.db.exists(
-			"ROW Application",
-			{"ug_site": self.ug_site, "row_authority": self.row_authority, "name": ("!=", self.name)},
-		)
+		# One application per authority office; one per type while the office is not chosen yet.
+		key = {"row_authority": self.row_authority} if self.row_authority else {
+			"authority_type": self.authority_type, "row_authority": ("is", "not set")}
+		other = frappe.db.exists("ROW Application", {"ug_site": self.ug_site, **key, "name": ("!=", self.name)})
 		if other:
 			frappe.throw(
 				_("Site {0} already has ROW Application {1} for {2}. Reapply on that record instead.").format(
-					self.ug_site, other, self.row_authority
+					self.ug_site, other, self.row_authority or self.authority_type
 				)
 			)
 

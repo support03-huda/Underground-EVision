@@ -20,14 +20,18 @@ frappe.ui.form.on("UG Material Order", {
 					dispatch.warehouse = frm.doc.warehouse;
 					(frm.doc.items || []).forEach((item) => {
 						if (!item.received_qty) return;
-						const row = frappe.model.add_child(dispatch, "items");
-						Object.assign(row, {
-							ug_site: item.ug_site,
-							node_id: item.node_id,
-							item: item.item,
-							qty: item.received_qty,
-							uom: item.uom,
-							cable_id: item.cable_id,
+						// A line with several drums dispatches a row per drum (its qty split evenly; adjust it).
+						const drums = (item.cable_id || "").split(/[\n,]+/).map((d) => d.trim()).filter(Boolean);
+						(drums.length ? drums : [null]).forEach((drum) => {
+							const row = frappe.model.add_child(dispatch, "items");
+							Object.assign(row, {
+								ug_site: item.ug_site,
+								node_id: item.node_id,
+								item: item.item,
+								qty: flt(item.received_qty / (drums.length || 1), 3),
+								uom: item.uom,
+								cable_id: drum,
+							});
 						});
 					});
 					frappe.set_route("Form", "UG Material Dispatch", dispatch.name);

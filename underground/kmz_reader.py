@@ -20,15 +20,19 @@ NODE_RE = re.compile(r"\b([A-Z]{2,4}\d{3,5})\b")
 # Points on Airtel's side of the route: chambers, handholes, cut points, POPs and network elements
 # such as 'PUN/LGM/901'.
 TAPPING_RE = re.compile(
-	r"joint|chamber|tap|splice|manhole|handhole|closure|cut\s*point|\bpop\b|\brfs\b|peyto|\bjc\b|\btp\b|\bhh\d*\b"
+	r"joint|chamber|tap|splice|manhole|handhole|closure|cut\s*point|\bpop\b|\brfs\b|peyto|\bjc\b|\btp\b|\bhh\d*\b|\bstart\b"
 	r"|\b[a-z]{3}/[a-z]{3}/\d{3}\b",
 	re.I,
 )
+# The tower is always the END point of the route.
+TOWER_RE = re.compile(r"\bend\b|tower|\bbts\b|\bsite\b", re.I)
 
 
-def parse_kmz(content, file_name="", node_id=None):
-	"""Site, tapping point and route of one node. `node_id` (the site's own node, when known) picks
-	that node out of a route KMZ that maps several nodes."""
+def parse_kmz(content, file_name="", node_id=None, near=None):
+	"""Site (the tower: the END point), tapping point (the START) and route of one node. `node_id`
+	(the site's own node, when known) picks that node out of a route KMZ that maps several nodes.
+	`near` ({lat, lon}, the tower from the pre-survey KMZ) makes the point nearest it the END, for a
+	post-survey KMZ that only has a Start and an End point."""
 	kml = read_kml(content, file_name)
 	points, lines = [], []
 	for placemark in ET.fromstring(kml).iter():
@@ -48,7 +52,7 @@ def parse_kmz(content, file_name="", node_id=None):
 	nodes = node_ids(points)
 	node_id = (node_id or "").strip().upper() or guess_node_id(points, file_name)
 	existing = [line for line in lines if re.search(r"exist", line["name"] or "", re.I)]
-	site = pick_site_point(points, node_id)
+	site = min(points, key=lambda p: distance(near, p)) if near and points else pick_site_point(points, node_id)
 	candidates = [line for line in lines if line not in existing]
 	own = [line for line in candidates if node_id and node_id in (line["name"] or "").upper()]
 	if len(nodes) > 1 and not own and site and candidates:
@@ -62,6 +66,9 @@ def parse_kmz(content, file_name="", node_id=None):
 	if not site and proposed:
 		# Only a route drawn: it runs from the tapping point to the site.
 		coords = max(proposed, key=lambda line: line["length"])["coords"]
+		if near and distance(near, {"lon": coords[0][0], "lat": coords[0][1]}) < distance(
+				near, {"lon": coords[-1][0], "lat": coords[-1][1]}):
+			coords = coords[::-1]  # drawn from the tower out: the tower end is the END
 		site = {"name": "Route end", "lon": coords[-1][0], "lat": coords[-1][1]}
 		points.append(site)
 		points.append({"name": "Route start (tapping)", "lon": coords[0][0], "lat": coords[0][1]})
@@ -76,6 +83,9 @@ def parse_kmz(content, file_name="", node_id=None):
 		"longitude": site and round(site["lon"], 6),
 		"tapping_point": tapping and f"{tapping['name']} ({tapping['lat']:.6f}, {tapping['lon']:.6f})",
 		"tapping_distance": tapping and site and round(distance(site, tapping), 1),
+		"kmz_type": "Both Points" if site and tapping else "Single Point" if site else None,
+		"start_latitude": tapping and round(tapping["lat"], 6),
+		"start_longitude": tapping and round(tapping["lon"], 6),
 		"proposed_length": round(sum(line["length"] for line in proposed), 1),
 		"existing_length": round(sum(line["length"] for line in existing), 1),
 		"route_count": len(proposed),
@@ -185,7 +195,9 @@ def node_ids(points):
 def guess_node_id(points, file_name):
 	"""The node the file is named after when it is in the file too, else the first node point."""
 	nodes = node_ids(points)
-	match = NODE_RE.search(re.split(r"[\\/]", file_name)[-1].upper())
+	base = re.split(r"[\\/]", file_name)[-1].upper()
+	# 'RaigadMA4161=...': the node glued to a place name; take the shortest code before the digits.
+	match = NODE_RE.search(base) or re.search(r"([A-Z]{2}\d{3,5})(?!\d)", base)
 	if match and (match.group(1) in nodes or not nodes):
 		return match.group(1)
 	return nodes[0] if nodes else None
@@ -197,6 +209,9 @@ def pick_site_point(points, node_id):
 		site = next((p for p in named if not TAPPING_RE.search(p["name"] or "")), named[0] if named else None)
 		if site:
 			return site
+	towers = [p for p in points if TOWER_RE.search(p["name"] or "") and not TAPPING_RE.search(p["name"] or "")]
+	if towers:
+		return towers[0]
 	return next((p for p in points if not TAPPING_RE.search(p["name"] or "")), points[0] if points else None)
 
 

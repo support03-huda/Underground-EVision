@@ -1,48 +1,99 @@
 {
  "actions": [],
  "allow_rename": 0,
- "creation": "2026-11-04 00:00:00.000000",
+ "creation": "2026-11-05 13:00:00.000000",
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
+  "po_type",
   "po_number",
+  "rev_no",
+  "po_date",
+  "po_copy",
+  "received_on",
   "replaced_on",
   "po_amount",
   "civil_length",
   "optical_length",
+  "attached_by",
   "lines"
  ],
  "fields": [
   {
+   "fieldname": "po_type",
+   "fieldtype": "Data",
+   "label": "PO Type",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
    "fieldname": "po_number",
    "fieldtype": "Data",
    "label": "PO Number",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "rev_no",
+   "fieldtype": "Int",
+   "label": "Rev No",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "po_date",
+   "fieldtype": "Date",
+   "label": "PO Date"
+  },
+  {
+   "fieldname": "po_copy",
+   "fieldtype": "Attach",
+   "label": "PO PDF",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "received_on",
+   "fieldtype": "Date",
+   "label": "Received On",
+   "in_list_view": 1,
+   "columns": 1
   },
   {
    "fieldname": "replaced_on",
    "fieldtype": "Date",
    "label": "Replaced On",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "columns": 1,
+   "description": "Empty while this PO is the site's current one."
   },
   {
    "fieldname": "po_amount",
    "fieldtype": "Currency",
    "label": "PO Amount",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "columns": 1
   },
   {
    "fieldname": "civil_length",
    "fieldtype": "Float",
    "label": "Civil Length (m)",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "columns": 1
   },
   {
    "fieldname": "optical_length",
    "fieldtype": "Float",
-   "label": "Optical Length (m)",
-   "in_list_view": 1
+   "label": "Optical Length (m)"
+  },
+  {
+   "fieldname": "attached_by",
+   "fieldtype": "Link",
+   "label": "Attached By",
+   "options": "User",
+   "in_list_view": 1,
+   "columns": 1
   },
   {
    "fieldname": "lines",
@@ -53,7 +104,7 @@
  "index_web_pages_for_search": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-11-04 00:00:00.000000",
+ "modified": "2026-11-05 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG PO History",

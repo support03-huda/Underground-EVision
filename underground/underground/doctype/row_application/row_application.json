@@ -2,7 +2,7 @@
  "actions": [],
  "allow_rename": 0,
  "autoname": "naming_series:",
- "creation": "2026-11-04 00:00:00.000000",
+ "creation": "2026-11-05 13:00:00.000000",
  "description": "One record per authority on a site's route; together they make the ROW Tracker.",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -36,6 +36,10 @@
   "cb_app1",
   "application_date",
   "application_status",
+  "sec_row_docs",
+  "application_pdf",
+  "demand_note_pdf",
+  "sd_bg_pdf",
   "sec_demand",
   "demand_note_no",
   "demand_note_date",
@@ -233,8 +237,8 @@
    "fieldtype": "Link",
    "label": "Authority Name",
    "options": "ROW Authority",
-   "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "description": "The authority office. Applications made from the survey have only the type: choose the office."
   },
   {
    "fieldname": "authority_type",
@@ -308,6 +312,27 @@
    "options": "Draft\nSubmitted\nAcknowledged",
    "in_standard_filter": 1,
    "default": "Draft"
+  },
+  {
+   "fieldname": "sec_row_docs",
+   "fieldtype": "Section Break",
+   "label": "Documents",
+   "description": "The same PDFs show on the UG Site's ROW table."
+  },
+  {
+   "fieldname": "application_pdf",
+   "fieldtype": "Attach",
+   "label": "Application PDF"
+  },
+  {
+   "fieldname": "demand_note_pdf",
+   "fieldtype": "Attach",
+   "label": "Demand Note PDF"
+  },
+  {
+   "fieldname": "sd_bg_pdf",
+   "fieldtype": "Attach",
+   "label": "SD / BG PDF"
   },
   {
    "fieldname": "sec_demand",
@@ -689,7 +714,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-04 00:00:00.000000",
+ "modified": "2026-11-05 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "ROW Application",

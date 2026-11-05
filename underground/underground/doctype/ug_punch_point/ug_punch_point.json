@@ -2,7 +2,7 @@
  "actions": [],
  "allow_rename": 0,
  "autoname": "naming_series:",
- "creation": "2026-11-04 00:00:00.000000",
+ "creation": "2026-11-05 13:00:00.000000",
  "description": "One record per Airtel punch point (the ATC Tracker).",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -22,6 +22,7 @@
   "optical_length",
   "cb_site2",
   "ff1_status",
+  "pp_round",
   "pe_name",
   "sec_pp",
   "pp_category",
@@ -156,6 +157,14 @@
    "description": "As shown in Airtel Works."
   },
   {
+   "fieldname": "pp_round",
+   "fieldtype": "Int",
+   "label": "Round",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Airtel raises punch points in rounds after FF1. Blank: the site's latest round."
+  },
+  {
    "fieldname": "pe_name",
    "fieldtype": "Data",
    "label": "PE Name"
@@ -286,7 +295,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-04 00:00:00.000000",
+ "modified": "2026-11-05 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Punch Point",

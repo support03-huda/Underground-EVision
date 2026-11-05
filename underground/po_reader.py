@@ -58,7 +58,7 @@ def parse_header(text):
 	internal_ref = find(r"Internal Ref No\s*:\s*(\S+)", text)
 	return {
 		"po_number": po_number,
-		"po_no": find(r"(\d+)\s*$", po_number or "") or po_number,
+		"po_no": short_po_no(po_number),
 		"po_date": to_date(find(r"PO Date\s*:\s*(\d{2}-[A-Z]{3}-\d{2,4})", text)),
 		"rev_no": int(find(r"Rev No\.\s*:\s*(\d+)", text) or 0),
 		"rev_date": to_date(find(r"Rev Date\s*:\s*(\d{2}-[A-Z]{3}-\d{2,4})", text)),
@@ -66,7 +66,7 @@ def parse_header(text):
 		"total_value": to_number(find(r"Total Purchase Order Value\s*:\s*([\d,]+(?:\.\d+)?)", text)),
 		"payment_terms": squash(find(r"Payment terms\s*:\s*(.*?)\n\s*Installation", text, re.S)),
 		"buyer_name": squash(find(r"Buyer Name\s*:\s*([^\n]+)", text)),
-		"old_po_ref": find(r"Old\s+PO\s+No\.?\s*[-:]?\s*(\d{6,})", squash(text)),
+		"old_po_ref": find(r"Old\s+PO\s+No\.?\s*[-:]?\s*(\d{6,})", squash(text), re.I),
 	}
 
 
@@ -182,6 +182,25 @@ def guess_po_type(text):
 	return "Original"
 
 
+def po_type_hint(po_type, file_name):
+	"""The team's file names say what the PO text may not: 'LA EXTN' / 'LA EXT PO', 'RR', 'MOB'."""
+	if po_type != "Original":
+		return po_type
+	name = (file_name or "").upper()
+	if re.search(r"(?<![A-Z])LA(?![A-Z])|LA[ _-]?EXT|LENGTH[ _-]?(?:AMEND|EXT)", name):
+		return "Length Amendment"
+	if re.search(r"RATE[ _-]?REV|(?<![A-Z])RR(?![A-Z])", name):
+		return "Rate Revision"
+	if re.search(r"(?<![A-Z])MOB(?![A-Z])|MOBILI[SZ]", name):
+		return "Mobilization"
+	return po_type
+
+
+def old_po_hint(file_name):
+	"""'MG120 Old PO-10008354=...' in a file name."""
+	return find(r"OLD[ _-]*PO[ _-]*(?:NO\.?)?[ _=:-]*(\d{8})", (file_name or "").upper())
+
+
 def guess_node_id(description):
 	"""The site part follows the rate-card text, e.g. 'Node Id-LOK2455/ROM912/MA265' or a bare 'TMP6161'."""
 	for pattern in NODE_PATTERNS:
@@ -189,6 +208,15 @@ def guess_node_id(description):
 		if match:
 			return match.group(1)
 	return None
+
+
+def short_po_no(po_number):
+	"""The number part of a full PO number: 'TNL-FF-Maharashtra/PUR/10012674' -> '10012674'.
+	A value with no letters (e.g. '10005586/10005588') is kept as it is."""
+	po_number = (po_number or "").strip()
+	if re.search(r"[A-Za-z]", po_number):
+		return find(r"(\d+)\s*$", po_number) or po_number
+	return po_number or None
 
 
 def find(pattern, text, flags=0):
