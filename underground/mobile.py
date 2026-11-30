@@ -93,6 +93,28 @@ def site_detail(site):
 
 
 @frappe.whitelist()
+def site_map(site):
+	"""2026-11-30: what the desk KMZ map shows (UG Site form, render_kmz_map): Pre / Post-Survey KMZ (GeoJSON kept on the
+	site), the survey track (survey start / end + geo-tagged survey photos) and the ROW Application stretches."""
+	doc = frappe.get_doc("UG Site", site)
+	doc.check_permission("read")
+	return {
+		"name": doc.name, "node_id": doc.node_id, "node_name": doc.node_name,
+		"kmz_map": doc.get("kmz_map"), "post_survey_kmz_map": doc.get("post_survey_kmz_map"),
+		"kmz_route_length": doc.get("kmz_route_length"), "kmz_existing_route_length": doc.get("kmz_existing_route_length"),
+		"survey_length": doc.get("survey_length"),
+		"survey_start": [doc.get("survey_start_latitude"), doc.get("survey_start_longitude")],
+		"survey_end": [doc.get("survey_latitude"), doc.get("survey_longitude")],
+		"survey_photos": [{"lat": r.latitude, "lon": r.longitude, "caption": r.caption} for r in (doc.get("survey_photos") or [])
+		                  if flt(r.latitude) and flt(r.longitude)],
+		"row": frappe.get_list("ROW Application", filters={"ug_site": site, "start_latitude": ["!=", 0], "end_latitude": ["!=", 0]},
+		                       fields=["name", "row_authority", "ulb_name", "permission_status", "duct_length_m", "start_latitude",
+		                               "start_longitude", "end_latitude", "end_longitude"], limit_page_length=100)
+		if frappe.has_permission("ROW Application", "read") else [],
+	}
+
+
+@frappe.whitelist()
 def vendors():
 	"""Active vendors for the PM's Assign Vendor list."""
 	return frappe.get_list("UG Vendor", filters={"is_active": 1}, fields=["name", "vendor_type", "contact_no"],
@@ -159,8 +181,14 @@ def add_dpr_photo(dpr, client_id, data, latitude=None, longitude=None, taken_on=
 		                    "content": base64.b64decode(data)})
 		f.insert()
 		existing = f.file_url
-	doc.append("photos", {"photo": existing, "caption": caption, "latitude": flt(latitude), "longitude": flt(longitude),
-	                      "taken_on": taken_on, "gps_accuracy": flt(accuracy)})
+	row = {"photo": existing, "caption": caption, "latitude": flt(latitude), "longitude": flt(longitude),
+	       "taken_on": taken_on, "gps_accuracy": flt(accuracy)}
+	# 2026-11-30: a named photo (e.g. "Start port" / "End port") is one per DPR - a retake replaces the old row
+	same = [r for r in doc.photos if caption and (r.caption or "").strip().lower() == caption.strip().lower()]
+	if same:
+		same[0].update(row)
+	else:
+		doc.append("photos", row)
 	doc.save()
 	return {"file_url": existing}
 
@@ -198,6 +226,68 @@ def assign_vendor(site, vendor):
 	doc.execution_vendor = vendor
 	doc.save()
 	return {"execution_vendor": doc.execution_vendor, "vendor_user": doc.vendor_user}
+
+
+@frappe.whitelist()
+def vendor_billing(site):
+	"""2026-11-30: a site's vendor billing for the app - today's slab eligibility (the same vendor_billing.fill_commercial
+	as the desk form, worked out in memory, nothing saved) and its payment requests."""
+	from underground.vendor_billing import fill_commercial
+
+	name = frappe.db.get_value("UG Vendor Commercial", {"site": site})
+	if not name:
+		return None
+	doc = frappe.get_doc("UG Vendor Commercial", name)
+	doc.check_permission("read")
+	fill_commercial(doc)
+	keys = ("slab", "percent", "basis", "amount", "eligible", "requested", "paid", "can_request", "condition")
+	return {
+		"name": doc.name, "vendor": doc.vendor, "approval_status": doc.approval_status,
+		"rate": doc.approved_rate if doc.approval_status == "Approved" else doc.vendor_rate,
+		"total_length": doc.total_length, "projected_cost": doc.projected_cost, "total_requested": doc.total_requested,
+		"total_paid": doc.total_paid, "balance_amount": doc.balance_amount, "can_request_now": doc.can_request_now,
+		"slabs": [{k: r.get(k) for k in keys} for r in doc.slabs],
+		"payments": frappe.get_list("UG Vendor Payment", filters={"site": site, "docstatus": ["<", 2]},
+		                            fields=["name", "slab", "amount", "request_date", "docstatus", "payment_status", "paid_on",
+		                                    "tds_amount", "net_paid", "payment_ref"], order_by="creation desc",
+		                            limit_page_length=50),
+		"can_raise": bool(frappe.has_permission("UG Vendor Payment", "create")),
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def raise_payment(site, slab, amount, remarks=None):
+	"""2026-11-30: PM's Vendor Payment Request from the app = a submitted UG Vendor Payment, as on the desk. Its own
+	validate blocks a request over what the slab allows today (rate not approved, slab not reached, already taken)."""
+	doc = frappe.new_doc("UG Vendor Payment")
+	doc.update({"site": site, "slab": slab, "amount": flt(amount), "remarks": remarks})
+	doc.insert()
+	doc.submit()
+	return {"name": doc.name, "amount": doc.amount}
+
+
+@frappe.whitelist(methods=["POST"])
+def register_push(token, platform=None, device_name=None, app_version=None):
+	"""2026-11-30: the phone's push token for the logged-in user (one UG Push Device per token; a phone that changes
+	hands moves to the new user)."""
+	if not token or frappe.session.user == "Guest":
+		return
+	values = {"user": frappe.session.user, "enabled": 1, "platform": platform, "device_name": device_name,
+	          "app_version": app_version, "last_seen": frappe.utils.now_datetime()}
+	name = frappe.db.get_value("UG Push Device", {"token": token})
+	doc = frappe.get_doc("UG Push Device", name) if name else frappe.new_doc("UG Push Device")
+	doc.update({"token": token, **values})
+	doc.flags.ignore_permissions = True
+	doc.save()
+	return doc.name
+
+
+@frappe.whitelist(methods=["POST"])
+def unregister_push(token):
+	"""2026-11-30: logout - no more pushes to this phone for this user."""
+	name = frappe.db.get_value("UG Push Device", {"token": token, "user": frappe.session.user})
+	if name:
+		frappe.db.set_value("UG Push Device", name, "enabled", 0)
 
 
 @frappe.whitelist()

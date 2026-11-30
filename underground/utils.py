@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-11-30
 # Copyright (c) 2026, huda and contributors
 """Shared helpers for the UG Fiber ERP: settings, stage SLA and alert recipients."""
 
@@ -24,6 +24,8 @@ SETTINGS_DEFAULTS = {
 	"billing_40_after_days": 180,
 	"airtel_vendor_name": "Evisions Teleinfra Pvt. Ltd.",
 	"reco_customer_division": "TRANSPORT NETWORK GROUP",
+	# 2026-11-30: where the mobile app's push notifications are sent (Expo push service), used until UG Settings has a value
+	"push_service_url": "https://exp.host/--/api/v2/push/send",
 }
 
 # Roles that see every site. Anyone else (UG Project Manager, UG Supervisor, UG Vendor) sees
