@@ -1,3 +1,4 @@
+# Last edited: 2026-11-24
 # Copyright (c) 2026, huda and contributors
 """Data for the UG Dashboard page (underground/page/ug_dashboard): KPI cards, money, site map,
 stage and ageing charts, area table, weekly progress and the "needs attention" lists. Everything
@@ -5,7 +6,7 @@ goes through the user's permissions, so a Project Manager or Supervisor sees onl
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, flt, get_first_day_of_week, getdate, today
+from frappe.utils import add_days, add_months, cint, flt, get_first_day, get_first_day_of_week, getdate, today
 
 from underground.utils import get_setting
 
@@ -43,8 +44,100 @@ def get_data(zone=None, work_type=None, project_manager=None, supervisor=None):
 		"map": map_points(sites, overdue_day),
 		"progress": weekly_progress(names),
 		"attention": attention(active, names, overdue_day),
+		"row": row_summary(sites),
+		"finance": finance(names),  # 2026-11-24: Finance tab from the invoices / payments themselves
 		"filters": filters,
 		"limit_day": limit_day,
+		"overdue_day": overdue_day,
+	}
+
+
+# 2026-11-24: stage "Fee Paid" renamed "DN Paid" (demand note paid)
+ROW_STAGES = ["Not Applied", "Applied", "Demand Note Received", "DN Paid", "Permission Received", "Rejected"]
+
+
+def row_summary(sites):
+	"""ROW tab: applications by stage and authority type, sites still waiting for ROW, and what is
+	late (past SLA, work window ending, restoration pending)."""
+	empty = {"stages": [], "by_type": [], "sites_pending": 0, "late": [], "window": [], "restoration": [],
+	         "cost": 0, "cost_airtel": 0, "sd_outstanding": 0, "breached": 0}
+	names = [s.name for s in sites if s.final_ug_status == "Active"]
+	if not names or not frappe.has_permission("ROW Application", "read"):
+		return empty
+	apps = frappe.get_list(
+		"ROW Application",
+		filters={"ug_site": ["in", names]},
+		fields=["name", "ug_site", "node_id", "row_authority", "authority_type", "row_stage", "row_ageing",
+		        "expected_days", "sla_breached", "work_due_date", "work_completed_date", "restoration_status",
+		        "row_cost", "paid_by", "sd_outstanding", "application_date", "permission_date"],
+		limit_page_length=0,
+	)
+	counts = {stage: 0 for stage in ROW_STAGES}
+	types = {}
+	for a in apps:
+		stage = a.row_stage or "Not Applied"
+		counts[stage] = counts.get(stage, 0) + 1
+		row = types.setdefault(a.authority_type or _("Not set"), {stage: 0 for stage in ROW_STAGES})
+		row[stage] = row.get(stage, 0) + 1
+	day = getdate(today())
+	label = lambda a: a.node_id or a.ug_site
+	open_apps = [a for a in apps if a.row_stage not in ("Permission Received",)]
+	return {
+		"stages": [{"stage": s, "count": counts[s]} for s in ROW_STAGES],
+		"by_type": [{"type": t, **v, "total": sum(v.values())} for t, v in sorted(types.items())],
+		"sites_pending": sum(1 for s in sites if s.final_ug_status == "Active" and s.row_overall_status in ("Pending", "Rejected")),
+		"breached": sum(1 for a in open_apps if a.sla_breached),
+		"late": [
+			{"name": a.name, "label": label(a), "detail": f"{a.row_authority or a.authority_type or ''} · {_(a.row_stage or '')}",
+			 "days": cint(a.row_ageing), "expected": cint(a.expected_days)}
+			for a in sorted(open_apps, key=lambda a: -cint(a.row_ageing)) if a.sla_breached
+		][:8],
+		"window": [
+			{"name": a.name, "label": label(a), "detail": a.row_authority or a.authority_type or "",
+			 "date": str(a.work_due_date), "over": getdate(a.work_due_date) < day}
+			for a in sorted(apps, key=lambda a: getdate(a.work_due_date) if a.work_due_date else day)
+			if a.work_due_date and not a.work_completed_date and getdate(a.work_due_date) <= getdate(add_days(day, 15))
+		][:8],
+		"restoration": [
+			{"name": a.name, "label": label(a), "detail": a.row_authority or a.authority_type or "",
+			 "date": str(a.work_completed_date or "")}
+			for a in apps if a.restoration_status == "Pending" and a.work_completed_date
+		][:8],
+		"cost": sum(flt(a.row_cost) for a in apps),
+		"cost_airtel": sum(flt(a.row_cost) for a in apps if a.paid_by == "Airtel"),
+		"sd_outstanding": sum(flt(a.sd_outstanding) for a in apps),
+		"charts": row_charts(apps, open_apps, day),
+	}
+
+
+def row_charts(apps, open_apps, day):
+	"""Data for the ROW tab charts: monthly applied vs permission, ageing of open applications,
+	cost and SD by authority."""
+	months = []
+	first = getdate(day).replace(day=1)
+	for i in range(11, -1, -1):
+		y, m = divmod(first.year * 12 + first.month - 1 - i, 12)
+		months.append((y, m + 1))
+	key = lambda d: (getdate(d).year, getdate(d).month) if d else None
+	applied = [sum(1 for a in apps if key(a.application_date) == ym) for ym in months]
+	permitted = [sum(1 for a in apps if key(a.permission_date) == ym) for ym in months]
+
+	buckets = [("0-30", 0, 30), ("31-60", 31, 60), ("61-90", 61, 90), ("91-180", 91, 180), ("180+", 181, 10**6)]
+	waiting = [a for a in open_apps if a.row_stage not in ("Not Applied", "Rejected")]
+	ageing = [sum(1 for a in waiting if lo <= cint(a.row_ageing) <= hi) for _l, lo, hi in buckets]
+
+	by_auth = {}
+	for a in apps:
+		row = by_auth.setdefault(a.row_authority or a.authority_type or _("Not set"), [0, 0])
+		row[0] += flt(a.row_cost)
+		row[1] += flt(a.sd_outstanding)
+	top = sorted(((k, v) for k, v in by_auth.items() if v[0] or v[1]), key=lambda kv: -(kv[1][0] + kv[1][1]))[:10]
+	return {
+		"months": {"labels": [f"{['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]} {str(y)[2:]}"
+		                      for y, m in months], "applied": applied, "permitted": permitted},
+		"ageing": {"labels": [b[0] for b in buckets], "values": ageing},
+		"cost": {"labels": [k for k, _v in top], "cost": [round(v[0]) for _k, v in top],
+		         "sd": [round(v[1]) for _k, v in top]},
 	}
 
 
@@ -76,6 +169,118 @@ def money(sites):
 		"retention_pending": sum(flt(s.retention_amount) for s in sites if s.retention_recovery_status != "Recovered"),
 		"sd_bg_outstanding": sum(flt(s.sd_bg_outstanding) for s in sites),
 	}
+
+
+FIN_AGEING = [(0, 30, "0-30"), (31, 60, "31-60"), (61, 90, "61-90"), (91, 180, "91-180"), (181, 100000, "180+")]
+FIN_MONTHS = 12
+
+
+def finance(names):
+	"""2026-11-24: Finance tab from the issued UG Invoices and their payment allocations (sites in view):
+	billed / received / TDS / penalty / reward / other deductions / outstanding / retention, a 12-month trend,
+	penalty vs reward by month, outstanding ageing, invoice status, Project Manager-wise table and the
+	biggest outstanding invoices. Penalty = cut on the invoice + deducted by Airtel on payment;
+	reward = added on the invoice + paid by Airtel on payment."""
+	out = {"totals": {}, "months": {}, "ageing": {}, "status": [], "pm": [], "top": [], "drafts": {"count": 0, "amount": 0}}
+	if not names or not frappe.has_permission("UG Invoice", "read"):
+		return out
+	invoices = frappe.get_list("UG Invoice", filters={"ug_site": ["in", names], "docstatus": ["<", 2]}, limit_page_length=0,
+	                           fields=["name", "invoice_no", "invoice_date", "docstatus", "status", "ug_site", "job_id",
+	                                   "project_manager", "zone", "grand_total", "taxable_amount", "cgst_amount",
+	                                   "sgst_amount", "igst_amount", "penalty_amount", "reward_amount", "received_total",
+	                                   "tds_total", "penalty_deducted", "reward_total", "other_deduction_total",
+	                                   "outstanding_amount", "retention_balance", "follow_up_date"])
+	drafts = [i for i in invoices if i.docstatus == 0]
+	issued = [i for i in invoices if i.docstatus == 1]
+	out["drafts"] = {"count": len(drafts), "amount": sum(flt(i.grand_total) for i in drafts)}
+	day = getdate(today())
+
+	def total(field):
+		return flt(sum(flt(i.get(field)) for i in issued), 2)
+
+	out["totals"] = t = {
+		"invoices": len(issued),
+		"billed": total("grand_total"),
+		"taxable": total("taxable_amount"),
+		"gst": flt(total("cgst_amount") + total("sgst_amount") + total("igst_amount"), 2),
+		"received": total("received_total"),
+		"tds": total("tds_total"),
+		"penalty_invoice": total("penalty_amount"),
+		"penalty_payment": total("penalty_deducted"),
+		"reward_invoice": total("reward_amount"),
+		"reward_payment": total("reward_total"),
+		"other": total("other_deduction_total"),
+		"outstanding": total("outstanding_amount"),
+		"retention": total("retention_balance"),
+		"overdue": flt(sum(max(flt(i.outstanding_amount) - flt(i.retention_balance), 0) for i in issued
+		                   if i.follow_up_date and getdate(i.follow_up_date) < day), 2),
+	}
+	t["penalty"] = flt(t["penalty_invoice"] + t["penalty_payment"], 2)
+	t["reward"] = flt(t["reward_invoice"] + t["reward_payment"], 2)
+	t["due_now"] = flt(max(t["outstanding"] - t["retention"], 0), 2)
+
+	# months: billed / penalty / reward on the invoice date, received / penalty / reward on the receipt date
+	first = getdate(get_first_day(day))
+	keys = [add_months(first, -n).strftime("%Y-%m") for n in range(FIN_MONTHS - 1, -1, -1)]
+	months = {k: {"billed": 0, "received": 0, "penalty": 0, "reward": 0} for k in keys}
+	for i in issued:
+		k = i.invoice_date and getdate(i.invoice_date).strftime("%Y-%m")
+		if k in months:
+			months[k]["billed"] += flt(i.grand_total)
+			months[k]["penalty"] += flt(i.penalty_amount)
+			months[k]["reward"] += flt(i.reward_amount)
+	inv_names = [i.name for i in issued]
+	if inv_names:
+		for p in frappe.db.sql(
+			"""select r.receipt_date, a.amount, a.penalty, a.reward from `tabUG Payment Allocation` a
+			join `tabUG Payment Receipt` r on r.name = a.parent
+			where r.docstatus = 1 and a.invoice in %s""", [inv_names], as_dict=True):
+			k = p.receipt_date and getdate(p.receipt_date).strftime("%Y-%m")
+			if k in months:
+				months[k]["received"] += flt(p.amount)
+				months[k]["penalty"] += flt(p.penalty)
+				months[k]["reward"] += flt(p.reward)
+	out["months"] = {"labels": [getdate(k + "-01").strftime("%b %y") for k in keys]}
+	for f in ("billed", "received", "penalty", "reward"):
+		out["months"][f] = [round(months[k][f]) for k in keys]
+
+	# outstanding (without retention) by days since the invoice date
+	buckets = {label: 0 for _lo, _hi, label in FIN_AGEING}
+	for i in issued:
+		due = flt(i.outstanding_amount) - flt(i.retention_balance)
+		if due <= 1 or not i.invoice_date:
+			continue
+		age = (day - getdate(i.invoice_date)).days
+		for lo, hi, label in FIN_AGEING:
+			if lo <= age <= hi:
+				buckets[label] += due
+				break
+	out["ageing"] = {"labels": list(buckets), "values": [round(v) for v in buckets.values()]}
+
+	status = {}
+	for i in invoices:
+		status[i.status] = status.get(i.status, 0) + 1
+	out["status"] = [{"status": s, "count": c} for s, c in sorted(status.items(), key=lambda x: -x[1])]
+
+	pm_names = dict(frappe.get_all("UG Employee", fields=["name", "employee_name"], as_list=True))
+	pms = {}
+	for i in issued:
+		key = i.project_manager or ""
+		row = pms.setdefault(key, {"pm": key, "pm_name": pm_names.get(key) or key or _("Not set"), "invoices": 0,
+		                            "billed": 0, "received": 0, "penalty": 0, "reward": 0, "outstanding": 0})
+		row["invoices"] += 1
+		row["billed"] += flt(i.grand_total)
+		row["received"] += flt(i.received_total)
+		row["penalty"] += flt(i.penalty_amount) + flt(i.penalty_deducted)
+		row["reward"] += flt(i.reward_amount) + flt(i.reward_total)
+		row["outstanding"] += flt(i.outstanding_amount)
+	out["pm"] = sorted(pms.values(), key=lambda r: -r["billed"])
+
+	out["top"] = [{"name": i.name, "invoice_no": i.invoice_no or i.name, "job_id": i.job_id, "ug_site": i.ug_site,
+	               "status": i.status, "outstanding": flt(i.outstanding_amount), "retention": flt(i.retention_balance),
+	               "age": (day - getdate(i.invoice_date)).days if i.invoice_date else 0}
+	              for i in sorted(issued, key=lambda x: -flt(x.outstanding_amount)) if flt(i.outstanding_amount) > 1][:10]
+	return out
 
 
 def stage_counts(active):
@@ -224,7 +429,7 @@ def attention(active, names, overdue_day):
 			)
 		]
 		result["row_breached"] = frappe.db.count(
-			"ROW Application", {"ug_site": ["in", names], "sla_breached": 1, "permission_status": ["!=", "Received"]}
+			"ROW Application", {"ug_site": ["in", [s.name for s in active] or [""]], "sla_breached": 1, "permission_status": ["!=", "Received"]}
 		) if frappe.has_permission("ROW Application", "read") else 0
 		alert_days = cint(get_setting("bg_expiry_alert_days")) or 30
 		result["bg_expiring"] = [

@@ -11,8 +11,15 @@
   "duct_colour",
   "qty",
   "uom",
+  "at_site_qty",
+  "pending_qty",
+  "net_qty",
   "ordered_qty",
-  "remarks"
+  "remarks",
+  "sec_site",
+  "sent_qty",
+  "used_qty",
+  "cb_site"
  ],
  "fields": [
   {
@@ -22,7 +29,7 @@
    "options": "UG Material Item",
    "reqd": 1,
    "in_list_view": 1,
-   "columns": 3
+   "columns": 2
   },
   {
    "fieldname": "cable_type",
@@ -30,7 +37,7 @@
    "label": "Cable Type",
    "options": "UG Cable Type",
    "in_list_view": 1,
-   "columns": 2
+   "columns": 1
   },
   {
    "fieldname": "duct_colour",
@@ -58,6 +65,34 @@
    "columns": 1
   },
   {
+   "fieldname": "at_site_qty",
+   "fieldtype": "Float",
+   "label": "At Site",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "pending_qty",
+   "fieldtype": "Float",
+   "label": "Already Requested",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "net_qty",
+   "fieldtype": "Float",
+   "label": "To Send",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "columns": 1,
+   "bold": 1
+  },
+  {
    "fieldname": "ordered_qty",
    "fieldtype": "Float",
    "label": "Ordered",
@@ -69,15 +104,36 @@
   {
    "fieldname": "remarks",
    "fieldtype": "Data",
-   "label": "Remarks",
-   "in_list_view": 1,
-   "columns": 1
+   "label": "Remarks"
+  },
+  {
+   "fieldname": "sec_site",
+   "fieldtype": "Section Break",
+   "label": "At the Site"
+  },
+  {
+   "fieldname": "sent_qty",
+   "fieldtype": "Float",
+   "label": "Already Sent",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "used_qty",
+   "fieldtype": "Float",
+   "label": "Used",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_site",
+   "fieldtype": "Column Break"
   }
  ],
  "index_web_pages_for_search": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-11-05 13:00:00.000000",
+ "modified": "2026-11-19 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Material Request Item",

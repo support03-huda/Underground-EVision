@@ -1,3 +1,4 @@
+# Last edited: 2026-11-28
 # Copyright (c) 2026, huda and contributors
 """Nightly job: recalculate ageing (it changes every day without anyone saving) and send the
 UG alerts — one digest per person by email plus an in-app notification."""
@@ -5,14 +6,13 @@ UG alerts — one digest per person by email plus an in-app notification."""
 from collections import defaultdict
 
 import frappe
-from frappe.utils import add_days, cint, date_diff, get_url_to_form, getdate, today
+from frappe.utils import add_days, cint, date_diff, flt, get_url_to_form, getdate, today
 
 from underground.underground.doctype.row_application.row_application import refresh_ageing
 from underground.underground.doctype.ug_site.ug_site import refresh_site
 from underground.utils import get_role_users, get_setting, get_stage_sla
 
 # Days a Project Manager / Supervisor / Vendor approval may stay pending before the daily reminder.
-APPROVAL_DUE_DAYS = 2
 
 
 def daily():
@@ -22,7 +22,10 @@ def daily():
 	site_alerts(digest)
 	row_alerts(digest)
 	punch_point_alerts(digest)
+	material_alerts(digest)
+	billing_alerts(digest)
 	digest.send()
+	make_material_requests()
 
 
 def refresh_open_records():
@@ -77,7 +80,7 @@ class Digest:
 
 
 def site_link(site):
-	label = " ".join(filter(None, [site.name, site.node_id, site.node_name]))
+	label = " ".join(filter(None, [site.name, site.node_id]))  # 2026-11-27: Node ID is the name
 	return f'<a href="{get_url_to_form("UG Site", site.name)}">{label}</a>'
 
 
@@ -134,7 +137,7 @@ def site_alerts(digest):
 			("Vendor", "vendor", site.vendor_user),
 		):
 			requested = site.get(f"{prefix}_request_date")
-			if site.get(f"{prefix}_approval_status") == "Pending" and requested and date_diff(today(), requested) >= APPROVAL_DUE_DAYS:
+			if site.get(f"{prefix}_approval_status") == "Pending" and requested and date_diff(today(), requested) >= cint(get_setting("approval_due_days")):  # 2026-11-28: from UG Settings
 				digest.add(
 					[user, *back_office],
 					f"{kind} approval pending",
@@ -204,6 +207,30 @@ def row_alerts(digest):
 		if app.next_followup_date and getdate(app.next_followup_date) <= getdate(today()):
 			digest.add([app.responsible_person], "ROW follow-up due", f"{link}: follow-up date {app.next_followup_date}")
 
+	# Work window from the permission: finish within the portal's execution timeline.
+	due = frappe.get_all(
+		"ROW Application",
+		filters={"work_due_date": ("<=", add_days(today(), 7)), "work_completed_date": ("is", "not set"),
+		         "permission_status": "Received"},
+		fields=["name", "ug_site", "node_id", "row_authority", "authority_type", "work_due_date", "pm_user"],
+	)
+	for app in due:
+		link = f'<a href="{get_url_to_form("ROW Application", app.name)}">{app.name}</a> ({app.row_authority or app.authority_type}, {app.node_id or app.ug_site})'
+		late = getdate(app.work_due_date) < getdate(today())
+		digest.add([*row_team, app.pm_user], "ROW work window over" if late else "ROW work window ending",
+		           f"{link}: work to finish by {app.work_due_date}")
+
+	# Road restoration is ours ("Restoration by Applicant"): pending a week after the work is done.
+	restore = frappe.get_all(
+		"ROW Application",
+		filters={"restoration_status": "Pending", "work_completed_date": ("<", add_days(today(), -7))},
+		fields=["name", "ug_site", "node_id", "row_authority", "authority_type", "work_completed_date", "pm_user"],
+	)
+	for app in restore:
+		link = f'<a href="{get_url_to_form("ROW Application", app.name)}">{app.name}</a> ({app.row_authority or app.authority_type}, {app.node_id or app.ug_site})'
+		digest.add([*row_team, app.pm_user], "Restoration pending",
+		           f"{link}: ROW work done on {app.work_completed_date}, restoration not done")
+
 	expiring = frappe.get_all(
 		"ROW Application",
 		filters={"bg_status": ("in", ["Expiring", "Expired"])},
@@ -225,3 +252,75 @@ def punch_point_alerts(digest):
 	for pp in pps:
 		link = f'<a href="{get_url_to_form("UG Punch Point", pp.name)}">{pp.name}</a> ({pp.pp_category}, {pp.node_id or pp.ug_site})'
 		digest.add(atc, "Punch point ageing", f"{link}: open {pp.current_ageing} days")
+
+
+def material_alerts(digest):
+	"""Material still at sites whose work is over (past the return days in UG Settings), and
+	materials whose warehouse stock is below their Minimum Stock."""
+	from underground.inventory import low_stock, movements, return_due
+
+	material = get_role_users("UG Material Team")
+	warehouse = get_role_users("UG Warehouse")
+	rows = movements()
+	for r in return_due(rows):
+		if not r["overdue"]:
+			continue
+		link = f'<a href="{get_url_to_form("UG Site", r["site"])}">{r["site"]} {r["node_id"] or ""}</a>'
+		line = f'{link}: {r["qty"]:g} {r["uom"] or ""} {r["item"]} still at site, {r["days"]} days after completion'
+		digest.add(set(material + warehouse + [r["pm_user"], r["vendor_user"]]), "Material to return", line)
+	for r in low_stock(rows):
+		line = f'{r["item"]}: {r["stock"]:g} {r["uom"] or ""} in warehouses, minimum {r["min_stock"]:g} (short {r["short"]:g})'
+		digest.add(set(material + warehouse), "Low stock", line)
+
+
+def make_material_requests():
+	"""Sites that became ready for material without a save (e.g. a stage moved by a linked record)."""
+	from underground.underground.doctype.ug_material_request.ug_material_request import auto_material_request
+
+	for site in frappe.get_all("UG Site", filters={"final_ug_status": "Active", "is_mobilization": 0,
+	                                               "site_feasibility": "Feasible"}, pluck="name"):
+		try:
+			auto_material_request(site)
+		except Exception:
+			frappe.log_error(title=f"Auto material request failed for {site}")
+	frappe.db.commit()
+
+
+def billing_alerts(digest):
+	"""The client's billing alerts: certificate received but not invoiced, invoice awaiting approval, approved
+	but not on the portal, rejected by Airtel, payment follow-up due, partial payment / deduction to resolve,
+	retention due, and sites completed but financially open."""
+	billing = get_role_users("UG Billing")
+	approvers = get_role_users("UG Billing Approver")
+	management = get_role_users("UG Management")
+	day = getdate(today())
+
+	def inv_link(i):
+		return f'<a href="{get_url_to_form("UG Invoice", i.name)}">{i.invoice_no or i.name}</a> (Job {i.job_id or i.ug_site})'
+
+	for c in frappe.get_all("UG Billing Certificate", filters={"invoice": ["is", "not set"]},
+	                        fields=["name", "ug_site", "job_id", "certificate_type", "creation"]):
+		days = (day - getdate(c.creation)).days
+		if days >= 2:
+			digest.add(billing, "Certificate received, invoice pending",
+			           f'<a href="{get_url_to_form("UG Billing Certificate", c.name)}">{c.certificate_type} {c.name}</a> '
+			           f"(Job {c.job_id or c.ug_site}): {days} days")
+	fields = ["name", "invoice_no", "job_id", "ug_site", "status", "sent_for_approval_on", "approved_on", "portal_status",
+	          "follow_up_date", "outstanding_amount", "retention_balance", "retention_due_date", "payment_status",
+	          "penalty_deducted", "other_deduction_total", "rejection_reason"]
+	for i in frappe.get_all("UG Invoice", filters={"docstatus": ["<", 2]}, fields=fields):
+		# 2026-11-28: "Invoice awaiting approval" alert removed - invoices have no approval step
+		if i.status in ("Approved", "E-Invoiced") and i.approved_on and (day - getdate(i.approved_on)).days >= 3:
+			digest.add(billing, "Invoice not submitted on the portal", inv_link(i))
+		if i.portal_status == "Rejected":
+			digest.add(billing + management, "Invoice rejected by Airtel", f"{inv_link(i)}: {i.rejection_reason or ''}")
+		due_now = flt(i.outstanding_amount) - flt(i.retention_balance)
+		if i.follow_up_date and getdate(i.follow_up_date) <= day and due_now > 1:
+			digest.add(billing + management, "Payment follow-up due", f"{inv_link(i)}: {due_now:,.0f} outstanding")
+		if i.payment_status == "Partly Paid" and (flt(i.penalty_deducted) or flt(i.other_deduction_total)):
+			digest.add(billing, "Partial payment / deduction to resolve", inv_link(i))
+		if flt(i.retention_balance) > 0 and i.retention_due_date and getdate(i.retention_due_date) <= day:
+			digest.add(billing + management, "Retention payment due", f"{inv_link(i)}: {flt(i.retention_balance):,.0f}")
+	for s in frappe.get_all("UG Site", filters={"operational_status": "Completed", "financial_status": "Open", "is_mobilization": 0},
+	                        fields=["name", "node_id", "node_name", "outstanding_receivable"]):
+		digest.add(management, "Site completed but financially open", f"{site_link(s)}: {flt(s.outstanding_receivable):,.0f} outstanding")

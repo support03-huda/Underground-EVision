@@ -1,3 +1,4 @@
+# Last edited: 2026-11-04
 # Copyright (c) 2026, huda and contributors
 """Meeting of 3 Nov 2026: the client has no Area Managers or Splicers. Sites now go to a Project
 Manager, a Supervisor and a Vendor, so the UG Splicer master and the two roles are removed."""

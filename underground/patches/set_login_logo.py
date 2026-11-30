@@ -1,3 +1,4 @@
+# Last edited: 2026-11-05
 """RKBG logo on the login page (and desk) from the app, not an uploaded file.
 Its size comes from public/css/underground_web.css."""
 

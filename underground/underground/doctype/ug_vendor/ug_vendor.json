@@ -13,7 +13,14 @@
   "contact_no",
   "user",
   "email",
-  "is_active"
+  "is_active",
+  "sec_erp",
+  "supplier",
+  "supplier_group",
+  "cb_erp",
+  "pan",
+  "gstin",
+  "tax_withholding_category"
  ],
  "fields": [
   {
@@ -68,11 +75,50 @@
    "fieldtype": "Check",
    "label": "Active",
    "default": "1"
+  },
+  {
+   "fieldname": "sec_erp",
+   "fieldtype": "Section Break",
+   "label": "ERPNext Supplier"
+  },
+  {
+   "fieldname": "supplier",
+   "fieldtype": "Link",
+   "label": "Supplier",
+   "options": "Supplier",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "supplier_group",
+   "fieldtype": "Link",
+   "label": "Supplier Group",
+   "options": "Supplier Group"
+  },
+  {
+   "fieldname": "cb_erp",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "pan",
+   "fieldtype": "Data",
+   "label": "PAN"
+  },
+  {
+   "fieldname": "gstin",
+   "fieldtype": "Data",
+   "label": "GSTIN"
+  },
+  {
+   "fieldname": "tax_withholding_category",
+   "fieldtype": "Link",
+   "label": "TDS Category",
+   "options": "Tax Withholding Category"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-05 13:00:00.000000",
+ "modified": "2026-11-28 22:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Vendor",

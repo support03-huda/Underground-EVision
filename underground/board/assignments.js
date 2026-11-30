@@ -1,3 +1,4 @@
+// Last edited: 2026-11-04
 // Assignments board (Custom HTML Block "UG Assignments" on the Underground workspace).
 // Runs inside the block's shadow root: `root_element` is provided by Frappe.
 const TABS = [

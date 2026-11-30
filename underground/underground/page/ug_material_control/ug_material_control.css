@@ -1,0 +1,28 @@
+/* Last edited: 2026-11-24 */
+/* 2026-11-24: Material Control page: question cards in the Frappe UI look (desk theme variables, light + dark) */
+.ugmc { padding: 4px 0 40px; display: flex; flex-direction: column; gap: 16px; }
+.ugmc-loading, .ugmc-empty { color: var(--text-muted); padding: 14px 4px; font-size: 13px; }
+.ugmc-banner { background: var(--subtle-fg); border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 14px;
+	font-size: 12.5px; color: var(--text-color); }
+.ugmc-grid { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+.ugmc-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+.ugmc-q { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; font-weight: 600; color: var(--heading-color);
+	margin-bottom: 10px; }
+.ugmc-no { width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex: none;
+	font-size: 13px; color: var(--blue-600, #0289F7); background: color-mix(in srgb, var(--blue-500, #0289F7) 12%, transparent); }
+.ugmc-note { font-size: 11.5px; font-weight: 400; color: var(--text-muted); margin-left: auto; }
+.ugmc-tw { overflow-x: auto; margin: 0 -16px -14px; }
+.ugmc-t { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.ugmc-t th { text-align: left; font-weight: 500; color: var(--text-muted); font-size: 11.5px; padding: 7px 16px; background: var(--subtle-fg);
+	white-space: nowrap; }
+.ugmc-t td { padding: 8px 16px; border-top: 1px solid var(--border-color); vertical-align: top; color: var(--text-color); }
+.ugmc-t .n { text-align: right; white-space: nowrap; }
+.ugmc-t td.g { color: var(--green-600, #30A66D); }
+.ugmc-t td.o { color: var(--orange-600, #E79913); }
+.ugmc-t td.r { color: var(--red-600, #E03636); }
+.ugmc-t td.b { color: var(--blue-600, #0289F7); }
+.ugmc-zero { color: var(--text-light, #b0b0b0); }
+.ugmc-uom, .ugmc-sub { color: var(--text-muted); font-size: 11.5px; font-weight: 400; }
+.ugmc-pm + .ugmc-pm { margin-top: 18px; }
+.ugmc-pm-h { font-weight: 600; margin-bottom: 6px; }
+@media (max-width: 991px) { .ugmc-grid { grid-template-columns: 1fr; } }

@@ -1,3 +1,4 @@
+# Last edited: 2026-11-27  (2026-11-27: Node Name column dropped - Node ID is the name)
 # Copyright (c) 2026, huda and contributors
 """Daily Progress Summary — T&D and cable blowing km by day, site and vendor."""
 
@@ -34,7 +35,6 @@ def get_columns():
 		{"fieldname": "progress_date", "label": _("Date"), "fieldtype": "Date", "width": 100},
 		{"fieldname": "ug_site", "label": _("Site"), "fieldtype": "Link", "options": "UG Site", "width": 130},
 		{"fieldname": "node_id", "label": _("Node ID"), "fieldtype": "Data", "width": 100},
-		{"fieldname": "node_name", "label": _("Node Name"), "fieldtype": "Data", "width": 150},
 		{"fieldname": "vendor", "label": _("Vendor / Team"), "fieldtype": "Link", "options": "UG Vendor", "width": 150},
 		{"fieldname": "td_km", "label": _("T&D (km)"), "fieldtype": "Float", "width": 90},
 		{"fieldname": "cable_blowing_km", "label": _("Cable Blowing (km)"), "fieldtype": "Float", "width": 120},

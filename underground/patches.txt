@@ -11,3 +11,29 @@ underground.patches.set_kmz_type
 underground.patches.log_first_po
 underground.patches.survey_screen
 underground.patches.row_authority_metres
+underground.patches.site_name_is_project_id
+underground.patches.restrict_downloads
+underground.patches.row_stage_and_cost
+underground.patches.project_id_with_year
+underground.patches.material_request_net_qty
+underground.patches.billing_defaults
+underground.patches.material_items_client_list
+underground.patches.billing_stages_v2
+underground.patches.billing_stages_row_condition
+underground.patches.material_item_codes
+underground.patches.material_reco_columns
+underground.patches.row_stage_dn_paid
+underground.patches.invoice_no_approval
+underground.patches.vendor_no_approval
+underground.patches.node_name_is_node_id
+underground.patches.remove_evisions_dc_format
+underground.patches.atc_only
+underground.patches.airtel_dump_issue_sign
+underground.patches.airtel_dump_movement
+underground.patches.invoice_kind_default
+underground.patches.vendor_suppliers
+underground.patches.parties_to_erpnext
+# 2026-11-28: Item Defaults pointing to a deleted store
+underground.patches.item_defaults_live_store
+# 2026-11-28: old Daily Progress counted as approved (mobile app adds PM approval)
+underground.patches.dpr_approval

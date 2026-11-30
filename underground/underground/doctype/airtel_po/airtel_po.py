@@ -1,3 +1,4 @@
+# Last edited: 2026-11-19
 # Copyright (c) 2026, huda and contributors
 """Airtel PO — one Airtel purchase order. Attaching its PDF fills the header and lines
 (`read_po_file`); Create / Update Sites pushes the lines onto the UG Sites they name, creating
@@ -199,8 +200,11 @@ def apply_to_sites(name):
 		site = frappe.get_doc("UG Site", site_name)
 		site.set("po_lines", [row for row in site.po_lines if row.airtel_po != po.name])
 		if po.replaces_po:
-			for row in site.po_lines:
-				if row.airtel_po == po.replaces_po:
+			from underground.underground.doctype.ug_site.ug_site import is_incremental
+
+			old = [row for row in site.po_lines if row.airtel_po == po.replaces_po]
+			if not is_incremental(po.po_type, old, [{"qty": l.qty, "scope": l.scope} for l in lines]):
+				for row in old:
 					row.superseded = 1
 		for line in lines:
 			site.append("po_lines", site_line(po.name, po.po_type, line))

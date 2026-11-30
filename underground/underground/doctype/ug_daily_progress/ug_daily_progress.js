@@ -1,3 +1,4 @@
+// Last edited: 2026-11-28
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Daily Progress", {
@@ -9,6 +10,24 @@ frappe.ui.form.on("UG Daily Progress", {
 
 	onload(frm) {
 		if (frm.is_new() && frm.doc.ug_site) frm.trigger("ug_site");
+	},
+
+	// 2026-11-28: Approve / Reject buttons for the roles in UG Settings -> Who Can Do What -> Approve Daily Progress
+	refresh(frm) {
+		const roles = (frappe.boot.ug_roles || {}).roles_dpr_approve || [];
+		const allowed = frappe.session.user === "Administrator" || roles.some((r) => frappe.user.has_role(r));
+		if (frm.is_new() || !allowed) return;
+		const path = "underground.underground.doctype.ug_daily_progress.ug_daily_progress.";
+		if (frm.doc.approval_status !== "Approved") {
+			frm.add_custom_button(__("Approve"), () =>
+				frappe.call(path + "approve", { name: frm.doc.name }).then(() => frm.reload_doc()));
+		}
+		if (frm.doc.approval_status !== "Rejected") {
+			frm.add_custom_button(__("Reject"), () =>
+				frappe.prompt({ fieldname: "reason", fieldtype: "Small Text", label: __("Reason"), reqd: 1 }, (v) =>
+					frappe.call(path + "reject", { name: frm.doc.name, reason: v.reason }).then(() => frm.reload_doc()),
+				__("Reject")));
+		}
 	},
 
 	ug_site(frm) {

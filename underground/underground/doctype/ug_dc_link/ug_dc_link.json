@@ -1,0 +1,46 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-24 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "link_id",
+  "a_end",
+  "b_end"
+ ],
+ "fields": [
+  {
+   "fieldname": "link_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Link ID"
+  },
+  {
+   "fieldname": "a_end",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "A End"
+  },
+  {
+   "fieldname": "b_end",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "B End"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-24 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "name": "UG DC Link",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

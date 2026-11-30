@@ -1,0 +1,199 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-21 18:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "item",
+  "reco_column",
+  "uom",
+  "received",
+  "transferred",
+  "balance",
+  "received_airtel",
+  "received_other",
+  "transferred_other",
+  "returned_airtel",
+  "book_value",
+  "cb1",
+  "consumed_open",
+  "consumed_hdd",
+  "wastage_norm",
+  "extra_wastage",
+  "mapa",
+  "total_consumption",
+  "recover",
+  "cb2",
+  "cap_other_location",
+  "cap_provision",
+  "value_transfer",
+  "old_inv_qty",
+  "oracle_consumption"
+ ],
+ "fields": [
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Material",
+   "options": "UG Material Item",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "reco_column",
+   "fieldtype": "Data",
+   "label": "Airtel Column",
+   "read_only": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Data",
+   "label": "UOM",
+   "read_only": 1
+  },
+  {
+   "fieldname": "received",
+   "fieldtype": "Float",
+   "label": "A. Total Receipt",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "transferred",
+   "fieldtype": "Float",
+   "label": "C. Transferred Out",
+   "read_only": 1
+  },
+  {
+   "fieldname": "balance",
+   "fieldtype": "Float",
+   "label": "D. Balance (A - C)",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "received_airtel",
+   "fieldtype": "Float",
+   "label": "From Airtel Stores"
+  },
+  {
+   "fieldname": "received_other",
+   "fieldtype": "Float",
+   "label": "From Other Links"
+  },
+  {
+   "fieldname": "transferred_other",
+   "fieldtype": "Float",
+   "label": "To Other Links"
+  },
+  {
+   "fieldname": "returned_airtel",
+   "fieldtype": "Float",
+   "label": "Returned to Airtel"
+  },
+  {
+   "fieldname": "book_value",
+   "fieldtype": "Float",
+   "label": "Book Value (B)"
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "consumed_open",
+   "fieldtype": "Float",
+   "label": "Consumed - Open Trench",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "consumed_hdd",
+   "fieldtype": "Float",
+   "label": "Consumed - HDD",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "wastage_norm",
+   "fieldtype": "Float",
+   "label": "Wastage as per Norms",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "extra_wastage",
+   "fieldtype": "Float",
+   "label": "Extra Wastage (actual)"
+  },
+  {
+   "fieldname": "mapa",
+   "fieldtype": "Float",
+   "label": "Already Consumed in MAPA"
+  },
+  {
+   "fieldname": "total_consumption",
+   "fieldtype": "Float",
+   "label": "E. Total Actual Consumption",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "recover",
+   "fieldtype": "Float",
+   "label": "F. Recover from Contractor (D - E)",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cap_other_location",
+   "fieldtype": "Float",
+   "label": "Capitalised at Other Location (F)"
+  },
+  {
+   "fieldname": "cap_provision",
+   "fieldtype": "Float",
+   "label": "Capitalised on Provision (G)"
+  },
+  {
+   "fieldname": "value_transfer",
+   "fieldtype": "Float",
+   "label": "Value Transfer / Decapitalised (H)"
+  },
+  {
+   "fieldname": "old_inv_qty",
+   "fieldtype": "Float",
+   "label": "Old Inv Qty"
+  },
+  {
+   "fieldname": "oracle_consumption",
+   "fieldtype": "Float",
+   "label": "Consumption as per Oracle (dump)",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-28 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "name": "UG Material Reco Line",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

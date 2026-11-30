@@ -1,7 +1,7 @@
 {
  "actions": [],
  "allow_rename": 0,
- "autoname": "naming_series:",
+ "autoname": "",
  "creation": "2026-11-05 13:00:00.000000",
  "description": "One Airtel underground fiber site (node), from PO receipt to handover.",
  "doctype": "DocType",
@@ -10,7 +10,6 @@
   "tab_po",
   "po_copy",
   "sec_status",
-  "naming_series",
   "current_stage",
   "final_ug_status",
   "cb_status",
@@ -83,6 +82,7 @@
   "node_id",
   "node_name",
   "route",
+  "route_from_kmz",
   "zone",
   "district",
   "cb_kmz2",
@@ -120,17 +120,6 @@
   "sup_approved_on",
   "sup_closed_on",
   "sup_approval_remarks",
-  "tab_cwip",
-  "sec_cwip",
-  "cwip_id",
-  "cwip_route_id",
-  "cwif_uid",
-  "cb_cwip1",
-  "cwip_mapping_status",
-  "cb_cwip2",
-  "vlc_request_date",
-  "vlc_code",
-  "vlc_status",
   "tab_survey",
   "sec_survey",
   "survey_planned_date",
@@ -156,16 +145,31 @@
   "recommended_length",
   "sec_post_survey_kmz",
   "post_survey_kmz",
-  "sec_survey_photos",
-  "survey_photos_received",
-  "survey_photos",
-  "sec_row_auth",
-  "row_required",
   "sec_feasibility",
   "site_feasibility",
   "cb_feas1",
   "non_feasibility_reason",
   "non_feasibility_image",
+  "sec_survey_photos",
+  "survey_photos_received",
+  "survey_photos",
+  "sec_row_auth",
+  "row_required",
+  "row_not_required_reason",
+  "cb_row1",
+  "row_count",
+  "row_overall_status",
+  "sec_row_cost",
+  "row_cost_total",
+  "cb_rcost1",
+  "row_cost_rkbg",
+  "cb_rcost2",
+  "row_cost_airtel",
+  "cb_rcost3",
+  "row_sd_outstanding",
+  "sec_row_authorities",
+  "row_authorities",
+  "tab_sld",
   "sec_sld",
   "sld_prepared",
   "sld_file",
@@ -191,14 +195,18 @@
   "truncation_request_date",
   "sec_followup",
   "followups",
-  "tab_row",
-  "sec_row",
-  "row_not_required_reason",
-  "cb_row1",
-  "row_count",
-  "row_overall_status",
-  "sec_row_authorities",
-  "row_authorities",
+  "tab_cwip",
+  "sec_cwip",
+  "cwip_id",
+  "cwip_route_id",
+  "cwif_uid",
+  "cb_cwip1",
+  "cwip_mapping_status",
+  "sec_vlc",
+  "vlc_request_date",
+  "vlc_code",
+  "cb_vlc1",
+  "vlc_status",
   "tab_job",
   "sec_job",
   "job_id",
@@ -275,6 +283,8 @@
   "final_length_date",
   "final_length_status",
   "final_optical_vs_po",
+  "sec_pp_list",
+  "pp_list_html",
   "sec_pp",
   "total_pp",
   "open_pp",
@@ -287,6 +297,7 @@
   "pp_round",
   "sec_pp_rounds",
   "pp_rounds",
+  "tab_atc",
   "sec_atc",
   "atc_status",
   "cb_atc1",
@@ -296,6 +307,10 @@
   "ftv_status",
   "ftv_date",
   "tab_closure",
+  "sec_handover",
+  "handover_status",
+  "cb_handover1",
+  "handover_date",
   "sec_recon",
   "reconciliation_status",
   "cb_recon1",
@@ -307,6 +322,33 @@
   "central_approval_status",
   "cb_appr2",
   "state_approval_status",
+  "sec_summary",
+  "commitment_date",
+  "tentative_completion_date",
+  "cb_sum1",
+  "short_summary",
+  "final_remark",
+  "cb_sum2",
+  "route_offered_date",
+  "on_hold",
+  "on_hold_reason",
+  "mdp",
+  "mdp_remark",
+  "tab_billing",
+  "sec_finance",
+  "finance_html",
+  "operational_status",
+  "financial_status",
+  "financial_closure_date",
+  "cb_fin1",
+  "billed_percent",
+  "invoiced_basic",
+  "payment_received",
+  "cb_fin2",
+  "outstanding_receivable",
+  "retention_outstanding",
+  "deductions_total",
+  "realization_percent",
   "sec_billing",
   "billing_ready",
   "billing_status",
@@ -314,8 +356,6 @@
   "invoice_number",
   "invoice_date",
   "invoice_amount",
-  "handover_status",
-  "handover_date",
   "sec_billing_40",
   "billing_40_due_date",
   "billing_40_ready",
@@ -337,19 +377,7 @@
   "cb_rec2",
   "sd_bg_outstanding",
   "sd_bg_recovery_status",
-  "sd_bg_recovery_date",
-  "sec_summary",
-  "commitment_date",
-  "tentative_completion_date",
-  "cb_sum1",
-  "short_summary",
-  "final_remark",
-  "cb_sum2",
-  "route_offered_date",
-  "on_hold",
-  "on_hold_reason",
-  "mdp",
-  "mdp_remark"
+  "sd_bg_recovery_date"
  ],
  "fields": [
   {
@@ -370,16 +398,6 @@
    "fieldname": "sec_status",
    "fieldtype": "Section Break",
    "label": "Status"
-  },
-  {
-   "fieldname": "naming_series",
-   "fieldtype": "Select",
-   "label": "Series",
-   "options": "UG-.YYYY.-",
-   "default": "UG-.YYYY.-",
-   "hidden": 1,
-   "reqd": 1,
-   "permlevel": 0
   },
   {
    "fieldname": "current_stage",
@@ -841,9 +859,9 @@
    "label": "KMZ Type",
    "options": "\nSingle Point\nBoth Points",
    "in_standard_filter": 1,
-   "mandatory_depends_on": "kmz_file",
    "description": "Set from the KMZ. Single Point: only the tower (the End point). Both Points: the tapping point (Start) and the tower (End). A Single Point KMZ needs the Post-Survey KMZ before the SLD.",
-   "permlevel": 1
+   "permlevel": 1,
+   "read_only_depends_on": "eval:doc.kmz_map && doc.kmz_type"
   },
   {
    "fieldname": "cb_kmz1",
@@ -865,7 +883,8 @@
    "fieldtype": "Data",
    "label": "Node Name",
    "in_global_search": 1,
-   "permlevel": 1
+   "permlevel": 1,
+   "hidden": 1
   },
   {
    "fieldname": "route",
@@ -873,6 +892,14 @@
    "label": "Route Name",
    "options": "UG Route",
    "permlevel": 1
+  },
+  {
+   "fieldname": "route_from_kmz",
+   "fieldtype": "Check",
+   "label": "Route from KMZ",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "zone",
@@ -1130,80 +1157,9 @@
    "no_copy": 1
   },
   {
-   "fieldname": "tab_cwip",
-   "fieldtype": "Tab Break",
-   "label": "CWIP / VLC",
-   "depends_on": "eval:!doc.is_mobilization"
-  },
-  {
-   "fieldname": "sec_cwip",
-   "fieldtype": "Section Break",
-   "label": "CWIP / VLC"
-  },
-  {
-   "fieldname": "cwip_id",
-   "fieldtype": "Data",
-   "label": "CWIP ID",
-   "in_global_search": 1,
-   "no_copy": 1,
-   "permlevel": 1
-  },
-  {
-   "fieldname": "cwip_route_id",
-   "fieldtype": "Data",
-   "label": "CWIP Route UID",
-   "no_copy": 1,
-   "permlevel": 1
-  },
-  {
-   "fieldname": "cwif_uid",
-   "fieldtype": "Data",
-   "label": "CWIF UID Code",
-   "no_copy": 1,
-   "permlevel": 1
-  },
-  {
-   "fieldname": "cb_cwip1",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "cwip_mapping_status",
-   "fieldtype": "Select",
-   "label": "CWIP Mapping Status",
-   "options": "Pending\nCorrect\nIncorrect\nFollow-up",
-   "default": "Pending",
-   "permlevel": 1
-  },
-  {
-   "fieldname": "cb_cwip2",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "vlc_request_date",
-   "fieldtype": "Date",
-   "label": "VLC Request Date",
-   "permlevel": 4
-  },
-  {
-   "fieldname": "vlc_code",
-   "fieldtype": "Data",
-   "label": "VLC Code",
-   "no_copy": 1,
-   "in_global_search": 1,
-   "permlevel": 4
-  },
-  {
-   "fieldname": "vlc_status",
-   "fieldtype": "Select",
-   "label": "VLC Status",
-   "options": "Pending\nReceived\nRework",
-   "default": "Pending",
-   "permlevel": 4
-  },
-  {
    "fieldname": "tab_survey",
    "fieldtype": "Tab Break",
-   "label": "Survey & SLD",
+   "label": "Survey / ROW",
    "depends_on": "eval:!doc.is_mobilization"
   },
   {
@@ -1353,8 +1309,7 @@
   {
    "fieldname": "sec_post_survey_kmz",
    "fieldtype": "Section Break",
-   "label": "Post-Survey KMZ",
-   "depends_on": "eval:doc.kmz_file || doc.post_survey_kmz"
+   "label": "Post-Survey KMZ"
   },
   {
    "fieldname": "post_survey_kmz",
@@ -1363,6 +1318,38 @@
    "mandatory_depends_on": "eval:doc.sld_prepared && doc.kmz_type=='Single Point'",
    "description": "The KMZ revised after the survey, with the Start (tapping) and End (tower) points. Their Lat / Long, and the survey length when a route is drawn, fill themselves. Needed before the SLD when the Pre-Survey KMZ is Single Point.",
    "permlevel": 3
+  },
+  {
+   "fieldname": "sec_feasibility",
+   "fieldtype": "Section Break",
+   "label": "Feasibility"
+  },
+  {
+   "fieldname": "site_feasibility",
+   "fieldtype": "Select",
+   "label": "Site Feasibility",
+   "options": "\nFeasible\nNot Feasible",
+   "in_standard_filter": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "cb_feas1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "non_feasibility_reason",
+   "fieldtype": "Small Text",
+   "label": "Non-Feasibility Reason",
+   "depends_on": "eval:doc.site_feasibility=='Not Feasible'",
+   "mandatory_depends_on": "eval:doc.site_feasibility=='Not Feasible'",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "non_feasibility_image",
+   "fieldtype": "Attach Image",
+   "label": "Non-Feasibility Site Image",
+   "depends_on": "eval:doc.site_feasibility=='Not Feasible'",
+   "permlevel": 1
   },
   {
    "fieldname": "sec_survey_photos",
@@ -1398,36 +1385,93 @@
    "permlevel": 3
   },
   {
-   "fieldname": "sec_feasibility",
-   "fieldtype": "Section Break",
-   "label": "Feasibility"
-  },
-  {
-   "fieldname": "site_feasibility",
-   "fieldtype": "Select",
-   "label": "Site Feasibility",
-   "options": "\nFeasible\nNot Feasible",
-   "in_standard_filter": 1,
+   "fieldname": "row_not_required_reason",
+   "fieldtype": "Small Text",
+   "label": "If ROW Not Required - Reason",
+   "depends_on": "eval:doc.row_required=='No'",
+   "mandatory_depends_on": "eval:doc.row_required=='No'",
    "permlevel": 1
   },
   {
-   "fieldname": "cb_feas1",
+   "fieldname": "cb_row1",
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "non_feasibility_reason",
-   "fieldtype": "Small Text",
-   "label": "Non-Feasibility Reason",
-   "depends_on": "eval:doc.site_feasibility=='Not Feasible'",
-   "mandatory_depends_on": "eval:doc.site_feasibility=='Not Feasible'",
-   "permlevel": 1
+   "fieldname": "row_count",
+   "fieldtype": "Int",
+   "label": "ROW Count",
+   "read_only": 1,
+   "no_copy": 1
   },
   {
-   "fieldname": "non_feasibility_image",
-   "fieldtype": "Attach Image",
-   "label": "Non-Feasibility Site Image",
-   "depends_on": "eval:doc.site_feasibility=='Not Feasible'",
-   "permlevel": 1
+   "fieldname": "row_overall_status",
+   "fieldtype": "Select",
+   "label": "ROW Overall Status",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "\nNot Required\nPending\nAll Received\nRejected",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "sec_row_cost",
+   "fieldtype": "Section Break",
+   "label": "ROW Cost"
+  },
+  {
+   "fieldname": "row_cost_total",
+   "fieldtype": "Currency",
+   "label": "Total ROW Cost",
+   "read_only": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "cb_rcost1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "row_cost_rkbg",
+   "fieldtype": "Currency",
+   "label": "Paid by RKBG",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_rcost2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "row_cost_airtel",
+   "fieldtype": "Currency",
+   "label": "Paid by Airtel",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_rcost3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "row_sd_outstanding",
+   "fieldtype": "Currency",
+   "label": "SD Outstanding",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_row_authorities",
+   "fieldtype": "Section Break",
+   "label": "ROW Authorities",
+   "depends_on": "eval:doc.row_required!='No'",
+   "description": "A row per authority (the Survey Authorities ticked on the survey come in by themselves). Create ROW Applications makes one application per row."
+  },
+  {
+   "fieldname": "row_authorities",
+   "fieldtype": "Table",
+   "label": "ROW Authorities",
+   "options": "UG Site ROW Authority",
+   "permlevel": 4
+  },
+  {
+   "fieldname": "tab_sld",
+   "fieldtype": "Tab Break",
+   "label": "SLD"
   },
   {
    "fieldname": "sec_sld",
@@ -1594,56 +1638,79 @@
    "permlevel": 8
   },
   {
-   "fieldname": "tab_row",
+   "fieldname": "tab_cwip",
    "fieldtype": "Tab Break",
-   "label": "ROW",
+   "label": "CWIP / VLC",
    "depends_on": "eval:!doc.is_mobilization"
   },
   {
-   "fieldname": "sec_row",
+   "fieldname": "sec_cwip",
    "fieldtype": "Section Break",
-   "label": "ROW"
+   "label": "CWIP ID"
   },
   {
-   "fieldname": "row_not_required_reason",
-   "fieldtype": "Small Text",
-   "label": "If ROW Not Required — Reason",
-   "depends_on": "eval:doc.row_required=='No'",
-   "mandatory_depends_on": "eval:doc.row_required=='No'",
+   "fieldname": "cwip_id",
+   "fieldtype": "Data",
+   "label": "CWIP ID",
+   "in_global_search": 1,
+   "no_copy": 1,
    "permlevel": 1
   },
   {
-   "fieldname": "cb_row1",
+   "fieldname": "cwip_route_id",
+   "fieldtype": "Data",
+   "label": "CWIP Route UID",
+   "no_copy": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "cwif_uid",
+   "fieldtype": "Data",
+   "label": "CWIF UID Code",
+   "no_copy": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "cb_cwip1",
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "row_count",
-   "fieldtype": "Int",
-   "label": "ROW Count",
-   "read_only": 1,
-   "no_copy": 1
-  },
-  {
-   "fieldname": "row_overall_status",
+   "fieldname": "cwip_mapping_status",
    "fieldtype": "Select",
-   "label": "ROW Overall Status",
-   "read_only": 1,
-   "no_copy": 1,
-   "options": "\nNot Required\nPending\nAll Received\nRejected",
-   "in_standard_filter": 1
+   "label": "CWIP Mapping Status",
+   "options": "Pending\nCorrect\nIncorrect\nFollow-up",
+   "default": "Pending",
+   "permlevel": 1
   },
   {
-   "fieldname": "sec_row_authorities",
+   "fieldname": "sec_vlc",
    "fieldtype": "Section Break",
-   "label": "ROW Authorities",
-   "depends_on": "eval:doc.row_required!='No'",
-   "description": "A row per authority (the Survey Authorities ticked on the survey come in by themselves). Create ROW Applications makes one application per row."
+   "label": "VLC"
   },
   {
-   "fieldname": "row_authorities",
-   "fieldtype": "Table",
-   "label": "ROW Authorities",
-   "options": "UG Site ROW Authority",
+   "fieldname": "vlc_request_date",
+   "fieldtype": "Date",
+   "label": "VLC Request Date",
+   "permlevel": 4
+  },
+  {
+   "fieldname": "vlc_code",
+   "fieldtype": "Data",
+   "label": "VLC Code",
+   "no_copy": 1,
+   "in_global_search": 1,
+   "permlevel": 4
+  },
+  {
+   "fieldname": "cb_vlc1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "vlc_status",
+   "fieldtype": "Select",
+   "label": "VLC Status",
+   "options": "Pending\nReceived\nRework",
+   "default": "Pending",
    "permlevel": 4
   },
   {
@@ -2042,7 +2109,7 @@
   {
    "fieldname": "tab_ff1",
    "fieldtype": "Tab Break",
-   "label": "FF1 / PP / ATC",
+   "label": "FF1 / Punch Points",
    "depends_on": "eval:!doc.is_mobilization"
   },
   {
@@ -2135,9 +2202,19 @@
    "description": "More than 0: the optical length is over the PO civil length."
   },
   {
+   "fieldname": "sec_pp_list",
+   "fieldtype": "Section Break",
+   "label": "Punch Points"
+  },
+  {
+   "fieldname": "pp_list_html",
+   "fieldtype": "HTML",
+   "label": "Punch Point List"
+  },
+  {
    "fieldname": "sec_pp",
    "fieldtype": "Section Break",
-   "label": "Punch Points (from Punch Point records)"
+   "label": "Punch Point Summary"
   },
   {
    "fieldname": "total_pp",
@@ -2215,6 +2292,11 @@
    "permlevel": 0
   },
   {
+   "fieldname": "tab_atc",
+   "fieldtype": "Tab Break",
+   "label": "ATC"
+  },
+  {
    "fieldname": "sec_atc",
    "fieldtype": "Section Break",
    "label": "ATC"
@@ -2266,7 +2348,34 @@
   {
    "fieldname": "tab_closure",
    "fieldtype": "Tab Break",
-   "label": "Closure & Billing"
+   "label": "Closure"
+  },
+  {
+   "fieldname": "sec_handover",
+   "fieldtype": "Section Break",
+   "label": "Handover"
+  },
+  {
+   "fieldname": "handover_status",
+   "fieldtype": "Select",
+   "label": "Handover Status",
+   "read_only": 1,
+   "no_copy": 1,
+   "options": "Pending\nHanded Over",
+   "default": "Pending",
+   "hidden": 1
+  },
+  {
+   "fieldname": "cb_handover1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "handover_date",
+   "fieldtype": "Date",
+   "label": "Handover Date",
+   "read_only": 1,
+   "no_copy": 1,
+   "hidden": 1
   },
   {
    "fieldname": "sec_recon",
@@ -2338,6 +2447,169 @@
    "permlevel": 1
   },
   {
+   "fieldname": "sec_summary",
+   "fieldtype": "Section Break",
+   "label": "Summary"
+  },
+  {
+   "fieldname": "commitment_date",
+   "fieldtype": "Date",
+   "label": "Commitment Date",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "tentative_completion_date",
+   "fieldtype": "Date",
+   "label": "Tentative Completion Date",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "cb_sum1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "short_summary",
+   "fieldtype": "Small Text",
+   "label": "Short Summary",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "final_remark",
+   "fieldtype": "Small Text",
+   "label": "Final Remark",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "cb_sum2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "route_offered_date",
+   "fieldtype": "Date",
+   "label": "Route Offered Date",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "on_hold",
+   "fieldtype": "Check",
+   "label": "On Hold",
+   "in_standard_filter": 1,
+   "permlevel": 2
+  },
+  {
+   "fieldname": "on_hold_reason",
+   "fieldtype": "Small Text",
+   "label": "On Hold Reason",
+   "depends_on": "on_hold",
+   "mandatory_depends_on": "on_hold",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "mdp",
+   "fieldtype": "Data",
+   "label": "MDP",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "mdp_remark",
+   "fieldtype": "Small Text",
+   "label": "MDP Remark",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "tab_billing",
+   "fieldtype": "Tab Break",
+   "label": "Billing"
+  },
+  {
+   "fieldname": "sec_finance",
+   "fieldtype": "Section Break",
+   "label": "Job Progress & Finance"
+  },
+  {
+   "fieldname": "finance_html",
+   "fieldtype": "HTML",
+   "label": "Progress and Finance"
+  },
+  {
+   "fieldname": "operational_status",
+   "fieldtype": "Select",
+   "label": "Operational Status",
+   "options": "In Progress\nCompleted",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "financial_status",
+   "fieldtype": "Select",
+   "label": "Financial Status",
+   "options": "Open\nFinancially Closed",
+   "default": "Open",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "financial_closure_date",
+   "fieldtype": "Date",
+   "label": "Financial Closure Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_fin1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "billed_percent",
+   "fieldtype": "Percent",
+   "label": "Billed % (of PO)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "invoiced_basic",
+   "fieldtype": "Currency",
+   "label": "Invoiced (excl. GST)",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payment_received",
+   "fieldtype": "Currency",
+   "label": "Payment Received",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_fin2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "outstanding_receivable",
+   "fieldtype": "Currency",
+   "label": "Outstanding Receivable",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "retention_outstanding",
+   "fieldtype": "Currency",
+   "label": "Retention Outstanding",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "deductions_total",
+   "fieldtype": "Currency",
+   "label": "Penalties / Deductions",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "realization_percent",
+   "fieldtype": "Percent",
+   "label": "Payment Realization %",
+   "read_only": 1
+  },
+  {
    "fieldname": "sec_billing",
    "fieldtype": "Section Break",
    "label": "Billing"
@@ -2358,7 +2630,8 @@
    "options": "Pending\nSubmitted\nApproved\nPaid",
    "read_only_depends_on": "eval:!doc.billing_ready && !doc.is_mobilization",
    "default": "Pending",
-   "permlevel": 7
+   "permlevel": 7,
+   "read_only": 1
   },
   {
    "fieldname": "cb_bill1",
@@ -2370,7 +2643,8 @@
    "label": "Invoice Number",
    "read_only_depends_on": "eval:!doc.billing_ready && !doc.is_mobilization",
    "no_copy": 1,
-   "permlevel": 7
+   "permlevel": 7,
+   "read_only": 1
   },
   {
    "fieldname": "invoice_date",
@@ -2378,7 +2652,8 @@
    "label": "Invoice Date",
    "read_only_depends_on": "eval:!doc.billing_ready && !doc.is_mobilization",
    "no_copy": 1,
-   "permlevel": 7
+   "permlevel": 7,
+   "read_only": 1
   },
   {
    "fieldname": "invoice_amount",
@@ -2386,25 +2661,8 @@
    "label": "Invoice Amount",
    "read_only_depends_on": "eval:!doc.billing_ready && !doc.is_mobilization",
    "no_copy": 1,
-   "permlevel": 7
-  },
-  {
-   "fieldname": "handover_status",
-   "fieldtype": "Select",
-   "label": "Handover Status",
-   "read_only": 1,
-   "no_copy": 1,
-   "options": "Pending\nHanded Over",
-   "default": "Pending",
-   "hidden": 1
-  },
-  {
-   "fieldname": "handover_date",
-   "fieldtype": "Date",
-   "label": "Handover Date",
-   "read_only": 1,
-   "no_copy": 1,
-   "hidden": 1
+   "permlevel": 7,
+   "read_only": 1
   },
   {
    "fieldname": "sec_billing_40",
@@ -2501,13 +2759,15 @@
    "fieldtype": "Currency",
    "label": "Retention Amount",
    "description": "Defaults to Retention % of the invoice amount.",
-   "permlevel": 7
+   "permlevel": 7,
+   "read_only": 1
   },
   {
    "fieldname": "retention_due_date",
    "fieldtype": "Date",
    "label": "Retention Due Date",
-   "permlevel": 7
+   "permlevel": 7,
+   "read_only": 1
   },
   {
    "fieldname": "cb_rec1",
@@ -2551,76 +2811,6 @@
    "fieldtype": "Date",
    "label": "SD / BG Recovery Date",
    "permlevel": 7
-  },
-  {
-   "fieldname": "sec_summary",
-   "fieldtype": "Section Break",
-   "label": "Summary"
-  },
-  {
-   "fieldname": "commitment_date",
-   "fieldtype": "Date",
-   "label": "Commitment Date",
-   "permlevel": 2
-  },
-  {
-   "fieldname": "tentative_completion_date",
-   "fieldtype": "Date",
-   "label": "Tentative Completion Date",
-   "permlevel": 2
-  },
-  {
-   "fieldname": "cb_sum1",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "short_summary",
-   "fieldtype": "Small Text",
-   "label": "Short Summary",
-   "permlevel": 2
-  },
-  {
-   "fieldname": "final_remark",
-   "fieldtype": "Small Text",
-   "label": "Final Remark",
-   "permlevel": 2
-  },
-  {
-   "fieldname": "cb_sum2",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "route_offered_date",
-   "fieldtype": "Date",
-   "label": "Route Offered Date",
-   "permlevel": 2
-  },
-  {
-   "fieldname": "on_hold",
-   "fieldtype": "Check",
-   "label": "On Hold",
-   "in_standard_filter": 1,
-   "permlevel": 2
-  },
-  {
-   "fieldname": "on_hold_reason",
-   "fieldtype": "Small Text",
-   "label": "On Hold Reason",
-   "depends_on": "on_hold",
-   "mandatory_depends_on": "on_hold",
-   "permlevel": 2
-  },
-  {
-   "fieldname": "mdp",
-   "fieldtype": "Data",
-   "label": "MDP",
-   "permlevel": 2
-  },
-  {
-   "fieldname": "mdp_remark",
-   "fieldtype": "Small Text",
-   "label": "MDP Remark",
-   "permlevel": 2
   }
  ],
  "index_web_pages_for_search": 0,
@@ -2644,13 +2834,28 @@
    "group": "ATC",
    "link_doctype": "UG Punch Point",
    "link_fieldname": "ug_site"
+  },
+  {
+   "group": "Billing",
+   "link_doctype": "UG Invoice",
+   "link_fieldname": "ug_site"
+  },
+  {
+   "group": "Billing",
+   "link_doctype": "UG Billing Certificate",
+   "link_fieldname": "ug_site"
+  },
+  {
+   "group": "Material",
+   "link_doctype": "UG Material Reco",
+   "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-11-05 13:00:00.000000",
+ "modified": "2026-11-28 23:45:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",
- "naming_rule": "By \"Naming Series\" field",
+ "naming_rule": "By script",
  "owner": "Administrator",
  "permissions": [
   {
@@ -3465,7 +3670,7 @@
   }
  ],
  "row_format": "Dynamic",
- "search_fields": "node_id,node_name,po_number,job_id",
+ "search_fields": "node_id,po_number,job_id",
  "show_title_field_in_link": 0,
  "sort_field": "creation",
  "sort_order": "DESC",

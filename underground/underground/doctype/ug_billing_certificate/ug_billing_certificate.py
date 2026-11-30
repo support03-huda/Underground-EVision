@@ -1,0 +1,138 @@
+# Last edited: 2026-11-28
+# Copyright (c) 2026, huda and contributors
+"""UG Billing Certificate — the ATC certificate received for a Job ID (2026-11-28: ATC only, no ATOC), uploaded by the ATC team.
+The PO number printed on it is checked against the job's POs (it is sometimes wrong). On upload the
+Billing team is told; the billing stages of that certificate become billable (see UG Invoice)."""
+
+import re
+
+import frappe
+from frappe import _
+from frappe.model.document import Document
+
+
+def digits(value):
+	return re.sub(r"\D", "", str(value or ""))
+
+
+class UGBillingCertificate(Document):
+	def before_validate(self):
+		# 2026-11-21: attaching Airtel's certificate PDF fills the certificate (and finds the job) by itself
+		if self.attachment and (self.is_new() or self.has_value_changed("attachment")):
+			values = read_certificate_values(self.attachment)
+			# 2026-11-27: a replaced PDF overwrites what the old one filled (a new form keeps what was typed)
+			replace = not self.is_new()
+			for field, value in values.items():
+				if field in ("job_id", "ug_site"):
+					continue
+				if value not in (None, "", 0) and (replace or not self.get(field)):
+					self.set(field, value)
+			if not self.ug_site and values.get("ug_site"):
+				self.ug_site = values["ug_site"]
+			if values.get("job_id") and self.ug_site and not frappe.db.get_value("UG Site", self.ug_site, "job_id"):
+				frappe.db.set_value("UG Site", self.ug_site, "job_id", values["job_id"])
+			self.flags.read_job_id = values.get("job_id")
+
+	def validate(self):
+		self.check_po()
+		self.check_job()
+		if frappe.db.exists("UG Billing Certificate", {"ug_site": self.ug_site, "certificate_type": self.certificate_type,
+		                                               "name": ["!=", self.name]}):
+			frappe.msgprint(_("Job {0} already has an {1} certificate.").format(self.job_id or self.ug_site, self.certificate_type),
+			                indicator="orange", alert=True)
+
+	def check_po(self):
+		"""The PO no on the certificate against the job's POs (all revisions)."""
+		site = frappe.get_doc("UG Site", self.ug_site)
+		known = {digits(site.po_number), digits(site.get("original_po_number"))}
+		for line in site.get("po_lines") or []:
+			if line.airtel_po:
+				po = frappe.db.get_value("Airtel PO", line.airtel_po, ["po_no", "po_number"], as_dict=True) or {}
+				known |= {digits(line.airtel_po), digits(po.get("po_no")), digits(po.get("po_number"))}
+		known.discard("")
+		# 2026-11-21: a certificate can name several POs ("10005586/10005588"): any one of the job's matches
+		parts = [digits(p) for p in re.split(r"[/,;&]+|\s+", self.po_number_on_certificate or "") if digits(p)]
+		match = lambda given: any(given == k or (len(given) >= 6 and (k.endswith(given) or given.endswith(k))) for k in known)
+		if not parts:
+			self.po_check, self.po_check_note = "Not Checked", None
+		elif any(match(g) for g in parts):
+			self.po_check, self.po_check_note = "Matches", _("Matches the job's PO.")
+		else:
+			self.po_check = "Mismatch"
+			self.po_check_note = _("PO {0} on the certificate is not a PO of this job ({1}). Bill against the correct PO "
+			                       "and ask Airtel to correct the certificate.").format(
+				self.po_number_on_certificate, ", ".join(sorted(known)) or "-")
+
+	def check_job(self):
+		job = self.flags.read_job_id
+		site_job = frappe.db.get_value("UG Site", self.ug_site, "job_id")
+		if job and site_job and str(job) != str(site_job):
+			frappe.msgprint(_("The certificate is for Job ID {0}, but site {1} has Job ID {2}.").format(job, self.ug_site, site_job),
+			                indicator="red", title=_("Job ID Mismatch"))
+
+	def after_insert(self):
+		from underground.underground.doctype.ug_invoice.ug_invoice import notify, role_users
+
+		if self.certificate_type == "ATC":
+			site = frappe.db.get_value("UG Site", self.ug_site, ["atc_status", "atc_date"], as_dict=True)
+			values = {}
+			if site and site.atc_status != "Approved":
+				values["atc_status"] = "Approved"
+			if site and not site.atc_date:
+				values["atc_date"] = self.certificate_date
+			if values:
+				frappe.db.set_value("UG Site", self.ug_site, values)
+		notify(role_users("UG Billing"), self, _("{0} received: Job {1}").format(self.certificate_type, self.job_id or self.ug_site),
+		       _("{0} certificate {1} dated {2} is uploaded; the {0} billing is due.{3}").format(
+			       self.certificate_type, self.certificate_no, frappe.format_value(self.certificate_date, "Date"),
+			       " " + self.po_check_note if self.po_check == "Mismatch" else ""))
+
+
+
+def find_site(values):
+	"""2026-11-21: the job of a certificate: by Job ID, else by its PO number(s), else by its node."""
+	job = values.get("job_id")
+	if job:
+		site = frappe.db.get_value("UG Site", {"job_id": str(job)}, "name")
+		if site:
+			return site
+	for po in re.split(r"[/,\s]+", values.get("po_number_on_certificate") or ""):
+		po = digits(po)
+		if not po:
+			continue
+		site = frappe.db.get_value("UG Site", {"po_number": ["like", f"%{po}"]}, "name")
+		if site:
+			return site
+		airtel_po = frappe.db.get_value("Airtel PO", {"po_no": ["like", f"%{po}"]}, "name")
+		if airtel_po:
+			site = frappe.db.get_value("Airtel PO Line", {"parent": airtel_po, "ug_site": ["is", "set"]}, "ug_site")
+			if site:
+				return site
+	for node in (values.get("connectivity_from"), values.get("connectivity_to")):
+		node = (node or "").strip()
+		if node and len(node) >= 4:
+			site = frappe.db.get_value("UG Site", {"node_id": node}, "name")
+			if site:
+				return site
+	return None
+
+
+def read_certificate_values(file_url):
+	from underground.certificate_reader import read_certificate
+
+	try:
+		content = frappe.get_doc("File", {"file_url": file_url}).get_content()
+		values = read_certificate(content)
+	except Exception:
+		frappe.log_error(title="Certificate PDF not read")
+		return {}
+	values["ug_site"] = find_site(values)
+	return values
+
+
+@frappe.whitelist()
+def read_certificate_file(file_url):
+	"""2026-11-21: for the form: the values of an attached certificate PDF."""
+	frappe.has_permission("UG Billing Certificate", "create", throw=True)
+	frappe.get_doc("File", {"file_url": file_url}).check_permission("read")
+	return read_certificate_values(file_url)

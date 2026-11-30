@@ -9,7 +9,9 @@
   "photo",
   "caption",
   "latitude",
-  "longitude"
+  "longitude",
+  "taken_on",
+  "gps_accuracy"
  ],
  "fields": [
   {
@@ -25,7 +27,7 @@
    "fieldtype": "Data",
    "label": "Caption",
    "in_list_view": 1,
-   "columns": 3
+   "columns": 1
   },
   {
    "fieldname": "latitude",
@@ -33,7 +35,7 @@
    "label": "Latitude",
    "precision": "6",
    "in_list_view": 1,
-   "columns": 2
+   "columns": 1
   },
   {
    "fieldname": "longitude",
@@ -41,13 +43,26 @@
    "label": "Longitude",
    "precision": "6",
    "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "taken_on",
+   "fieldtype": "Datetime",
+   "label": "Taken On",
+   "in_list_view": 1,
    "columns": 2
+  },
+  {
+   "fieldname": "gps_accuracy",
+   "fieldtype": "Float",
+   "label": "GPS Accuracy (m)",
+   "precision": "1"
   }
  ],
  "index_web_pages_for_search": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-11-05 13:00:00.000000",
+ "modified": "2026-11-28 23:50:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Photo",

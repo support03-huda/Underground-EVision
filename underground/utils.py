@@ -1,3 +1,4 @@
+# Last edited: 2026-11-28
 # Copyright (c) 2026, huda and contributors
 """Shared helpers for the UG Fiber ERP: settings, stage SLA and alert recipients."""
 
@@ -15,7 +16,14 @@ SETTINGS_DEFAULTS = {
 	"pp_ageing_alert_days": 15,
 	"bg_expiry_alert_days": 30,
 	"retention_percent": 10,
+	"return_due_days": 7,
 	"send_emails": 1,
+	# 2026-11-28: were fixed in code
+	"approval_due_days": 2,
+	"row_default_sla_days": 40,
+	"billing_40_after_days": 180,
+	"airtel_vendor_name": "Evisions Teleinfra Pvt. Ltd.",
+	"reco_customer_division": "TRANSPORT NETWORK GROUP",
 }
 
 # Roles that see every site. Anyone else (UG Project Manager, UG Supervisor, UG Vendor) sees
@@ -76,6 +84,62 @@ def fill_photo_locations(doc, method=None):
 			elif row.get("__islocal"):
 				frappe.msgprint(frappe._("Row {0} of {1}: no location found on the photo. Enter latitude and longitude by hand.").format(
 					row.idx, frappe._(df.label)), indicator="orange", alert=True)
+
+
+# 2026-11-28: who may do what - UG Settings "Who Can Do What" (Role lists). These defaults are only the starting
+# values that setup_role_settings stores once; after that the lists on the screen decide.
+ROLE_DEFAULTS = {
+	"roles_vendor_rate_send": ["UG Project Manager", "UG Admin"],
+	"roles_dpr_approve": ["UG Project Manager", "UG Admin"],  # 2026-11-28: approve Daily Progress (mobile app + desk)
+	"roles_vendor_rate_approve": ["UG Billing", "UG Billing Approver", "UG Admin"],
+	"roles_vendor_payment": ["UG Billing", "UG Admin"],
+	"roles_invoice_create": ["UG Billing", "UG Billing Approver", "UG Admin"],
+	"roles_invoice_approver": ["UG Billing Approver", "UG Admin"],
+	"roles_grn_approver": ["UG Material Team", "UG Admin"],
+	"roles_material_reco": ["UG Material Team", "UG Warehouse", "UG Billing", "UG Admin"],
+}
+
+
+def roles_for(key):
+	"""2026-11-28: the roles of one "Who Can Do What" list (System Manager is always allowed)."""
+	rows = frappe.get_all("UG Role Item", filters={"parent": "UG Settings", "parenttype": "UG Settings", "parentfield": key},
+	                      pluck="role")
+	return set(rows or ROLE_DEFAULTS.get(key, [])) | {"System Manager"}
+
+
+def can(key, user=None):
+	"""2026-11-28: True when the user has a role of that "Who Can Do What" list."""
+	user = user or frappe.session.user
+	return user == "Administrator" or bool(roles_for(key) & set(frappe.get_roles(user)))
+
+
+def role_settings():
+	"""2026-11-28: all lists, for the browser (boot)."""
+	return {key: sorted(roles_for(key)) for key in ROLE_DEFAULTS}
+
+
+def setup_role_settings():
+	"""2026-11-28 (after_migrate): store the starting role lists once, so UG Settings shows them."""
+	# 2026-11-28: rows written straight to the table - saving the whole UG Settings here stored 0 / blank into every
+	# setting never saved before (route name from map, retention with ATC, map URLs, send emails ...)
+	meta = frappe.get_meta("UG Settings")
+	for key, roles in ROLE_DEFAULTS.items():
+		if not meta.has_field(key) or frappe.db.exists("UG Role Item", {"parent": "UG Settings", "parentfield": key}):
+			continue
+		for i, role in enumerate([r for r in roles if frappe.db.exists("Role", r)], 1):
+			frappe.get_doc({"doctype": "UG Role Item", "parent": "UG Settings", "parenttype": "UG Settings",
+			                "parentfield": key, "idx": i, "role": role}).db_insert()
+
+
+def setup_print_options():
+	"""2026-11-28 (after_migrate): "Signature" tick box in the print view (below Letter Head). Frappe's own way:
+	a Print Settings field that a doctype lists in get_print_settings() (see UG Invoice)."""
+	from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+
+	create_custom_fields({"Print Settings": [{"fieldname": "ug_print_signature", "fieldtype": "Check", "label": "Signature",
+	                                          "default": "1", "insert_after": "with_letterhead"}]}, update=True)
+	if not frappe.db.exists("Singles", {"doctype": "Print Settings", "field": "ug_print_signature"}):
+		frappe.db.set_single_value("Print Settings", "ug_print_signature", 1)
 
 
 def get_setting(fieldname):

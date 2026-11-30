@@ -1,0 +1,79 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-20 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "milestone",
+  "percent",
+  "certificate",
+  "condition",
+  "is_retention",
+  "retention_years"
+ ],
+ "fields": [
+  {
+   "fieldname": "milestone",
+   "fieldtype": "Data",
+   "label": "Billing Stage",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 3
+  },
+  {
+   "fieldname": "percent",
+   "fieldtype": "Percent",
+   "label": "%",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "certificate",
+   "fieldtype": "Select",
+   "label": "Certificate",
+   "options": "ATC",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1,
+   "default": "ATC"
+  },
+  {
+   "fieldname": "condition",
+   "fieldtype": "Select",
+   "label": "Also Needs",
+   "options": "\nMaterial Reconciliation Approved\nSD / BG Cleared\nROW Permissions Received",
+   "in_list_view": 1,
+   "columns": 3
+  },
+  {
+   "fieldname": "is_retention",
+   "fieldtype": "Check",
+   "label": "Retention",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "retention_years",
+   "fieldtype": "Int",
+   "label": "Retention Years",
+   "in_list_view": 1,
+   "columns": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-28 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "name": "UG Billing Milestone",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

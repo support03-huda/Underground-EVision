@@ -1,3 +1,4 @@
+# Last edited: 2026-11-19
 # Copyright (c) 2026, huda and contributors
 """Reads an Airtel site KMZ: site location, tapping point and route lengths.
 
@@ -45,12 +46,14 @@ def parse_kmz(content, file_name="", node_id=None, near=None):
 				continue
 			coords = parse_coords(next((c.text for c in geom.iter() if tag(c) == "coordinates"), ""))
 			if kind == "Point" and coords:
-				points.append({"name": name, "lon": coords[0][0], "lat": coords[0][1]})
+				points.append({"name": name, "lon": coords[0][0], "lat": coords[0][1], "info": point_info(placemark)})
 			elif kind == "LineString" and len(coords) > 1:
 				lines.append({"name": name, "coords": coords, "length": line_length(coords)})
 
 	nodes = node_ids(points)
-	node_id = (node_id or "").strip().upper() or guess_node_id(points, file_name)
+	# A site may carry two nodes ("LOK2455/ROM912"): use the one this KMZ maps.
+	parts = [p for p in re.split(r"[/,\s]+", (node_id or "").strip().upper()) if p]
+	node_id = next((p for p in parts if p in nodes), parts[0] if parts else None) or guess_node_id(points, file_name)
 	existing = [line for line in lines if re.search(r"exist", line["name"] or "", re.I)]
 	site = min(points, key=lambda p: distance(near, p)) if near and points else pick_site_point(points, node_id)
 	candidates = [line for line in lines if line not in existing]
@@ -84,6 +87,7 @@ def parse_kmz(content, file_name="", node_id=None, near=None):
 		"tapping_point": tapping and f"{tapping['name']} ({tapping['lat']:.6f}, {tapping['lon']:.6f})",
 		"tapping_distance": tapping and site and round(distance(site, tapping), 1),
 		"kmz_type": "Both Points" if site and tapping else "Single Point" if site else None,
+		"node_name": site and node_name(site.get("info") or {}),
 		"start_latitude": tapping and round(tapping["lat"], 6),
 		"start_longitude": tapping and round(tapping["lon"], 6),
 		"proposed_length": round(sum(line["length"] for line in proposed), 1),
@@ -144,6 +148,32 @@ def read_kml(content, file_name):
 
 def tag(el):
 	return el.tag.rsplit("}", 1)[-1] if isinstance(el.tag, str) else ""
+
+
+def point_info(placemark):
+	"""Key / value details Airtel puts on a site point: the description table (SiteID, Town,
+	Site_Address...) and any ExtendedData."""
+	info = {}
+	desc = child_text(placemark, "description")
+	for key, value in re.findall(r"<td>(.*?)</td>\s*<td>(.*?)</td>", desc or "", re.S | re.I):
+		key, value = re.sub(r"<[^>]+>", "", key).strip(), re.sub(r"<[^>]+>", "", value).strip()
+		if key and value:
+			info[key] = value
+	for el in placemark.iter():
+		if tag(el) in ("Data", "SimpleData") and el.get("name"):
+			value = el.text if tag(el) == "SimpleData" else next((c.text for c in el if tag(c) == "value"), None)
+			if value and value.strip():
+				info[el.get("name")] = value.strip()
+	return info
+
+
+def node_name(info):
+	"""The site's name from its details: a Site / Node Name entry, else the Town."""
+	keys = {re.sub(r"[^a-z]", "", k.lower()): v for k, v in info.items()}
+	for key in ("sitename", "nodename", "towername", "name", "town", "city", "location"):
+		if keys.get(key):
+			return keys[key]
+	return None
 
 
 def child_text(el, name):
@@ -232,7 +262,8 @@ def to_geojson(points, lines, proposed, site, tapping):
 			"type": "Feature",
 			"properties": {
 				"name": f"{line['name']} ({line['length']:.0f} m)",
-				"route": "Proposed" if line in proposed else "Existing",
+				"route": "Proposed" if line in proposed
+				else "Existing" if re.search(r"exist", line["name"] or "", re.I) else "Other",
 			},
 			"geometry": {"type": "LineString", "coordinates": [[round(x, 7), round(y, 7)] for x, y in line["coords"]]},
 		}

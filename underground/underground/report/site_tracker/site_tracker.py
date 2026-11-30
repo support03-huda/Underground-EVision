@@ -1,3 +1,4 @@
+# Last edited: 2026-11-27  (2026-11-27: Node Name column dropped - Node ID is the name)
 # Copyright (c) 2026, huda and contributors
 """Site Tracker — one row per site: stage, ageing, key Airtel IDs, blocker and next action."""
 
@@ -28,7 +29,6 @@ def col(fieldname, label, fieldtype="Data", width=110, options=None):
 COLUMNS = [
 	col("name", "Site", "Link", 130, "UG Site"),
 	col("node_id", "Node ID"),
-	col("node_name", "Node Name", width=150),
 	col("work_type", "Work Type", width=90),
 	col("zone", "Zone"),
 	col("district", "District"),

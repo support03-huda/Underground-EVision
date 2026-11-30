@@ -1,3 +1,4 @@
+# Last edited: 2026-11-19
 # Copyright (c) 2026, huda and contributors
 """Roles and starting masters for the UG Fiber ERP. Runs after install and after every
 migrate; it only adds what is missing, so admin edits to these records are kept."""
@@ -20,6 +21,8 @@ ROLES = [
 	"UG ATC Manager",
 	"UG Billing",
 	"UG Management",
+	"UG Download",
+	"UG Billing Approver",
 ]
 
 WORK_TYPES = [
@@ -168,7 +171,7 @@ def setup_defaults():
 
 
 def setup_app_icon():
-	"""Show Underground as its own app on the desktop, with its logo.
+	"""Show Underground as its own app on the desktop, as a plain tile (letter U, blue) with no picture.
 
 	Frappe skips the app icon when a workspace icon already holds the "Underground" label,
 	so that icon is turned into the app icon here."""
@@ -179,7 +182,8 @@ def setup_app_icon():
 		"link_type": "External",
 		"link": "/app/ug-dashboard",
 		"app": "underground",
-		"logo_url": "/assets/underground/images/underground-logo.svg",
+		"logo_url": None,
+		"icon_image": None,
 		"bg_color": "blue",
 		"hidden": 0,
 		"parent_icon": None,
@@ -196,8 +200,8 @@ def setup_app_icon():
 
 
 def add_icon_to_saved_layouts(values):
-	"""A user who saved a desktop layout before this app was installed sees only that saved
-	layout, so the Underground icon is appended to it."""
+	"""A user who saved a desktop layout keeps seeing that saved layout: the Underground icon is
+	added to it if missing, and its old picture is cleared."""
 	if not frappe.db.exists("DocType", "Desktop Layout"):
 		return
 	for name, layout in frappe.get_all("Desktop Layout", fields=["name", "layout"], as_list=True):
@@ -205,10 +209,15 @@ def add_icon_to_saved_layouts(values):
 			icons = json.loads(layout or "[]")
 		except ValueError:
 			continue
-		if not isinstance(icons, list) or any(icon.get("label") == "Underground" for icon in icons):
+		if not isinstance(icons, list):
 			continue
-		icons.append({"name": "Underground", "label": "Underground", "standard": 1, "idx": 0, "icon": None,
-		              "link_to": None, "icon_image": None, "restrict_removal": 0, "child_icons": [], **values})
+		mine = [i for i in icons if isinstance(i, dict) and i.get("label") == "Underground"]
+		if mine:
+			for icon in mine:
+				icon.update(values)
+		else:
+			icons.append({"name": "Underground", "label": "Underground", "standard": 1, "idx": 0, "icon": None,
+			              "link_to": None, "restrict_removal": 0, "child_icons": [], **values})
 		frappe.db.set_value("Desktop Layout", name, "layout", json.dumps(icons), update_modified=False)
 	frappe.cache.delete_key("bootinfo")
 

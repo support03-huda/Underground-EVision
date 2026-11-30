@@ -13,6 +13,7 @@
   "cb1",
   "warehouse",
   "status",
+  "auto_draft",
   "sec_items",
   "items",
   "sec_receipt",
@@ -42,9 +43,8 @@
    "fieldname": "order_email_date",
    "fieldtype": "Date",
    "label": "Order Email Date to Airtel",
-   "default": "Today",
-   "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "mandatory_depends_on": "eval:!doc.auto_draft"
   },
   {
    "fieldname": "cb1",
@@ -63,10 +63,17 @@
    "label": "Status",
    "read_only": 1,
    "no_copy": 1,
-   "options": "Ordered\nPartly Received\nReceived",
+   "options": "Draft\nOrdered\nPartly Received\nReceived",
    "default": "Ordered",
    "in_list_view": 1,
    "in_standard_filter": 1
+  },
+  {
+   "fieldname": "auto_draft",
+   "fieldtype": "Check",
+   "label": "Draft: not yet sent to Airtel",
+   "read_only": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "sec_items",
@@ -107,7 +114,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-05 13:00:00.000000",
+ "modified": "2026-11-20 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Material Order",

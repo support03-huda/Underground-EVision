@@ -1,3 +1,4 @@
+// Last edited: 2026-11-04
 // Copyright (c) 2026, huda and contributors
 
 frappe.query_reports["Stage Ageing"] = {

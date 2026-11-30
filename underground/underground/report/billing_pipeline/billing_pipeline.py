@@ -1,3 +1,4 @@
+# Last edited: 2026-11-27  (2026-11-27: Node Name column dropped - Node ID is the name)
 # Copyright (c) 2026, huda and contributors
 """Billing Pipeline — billing-ready, invoiced and paid sites with amounts."""
 
@@ -26,7 +27,6 @@ def get_columns():
 	return [
 		{"fieldname": "name", "label": _("Site"), "fieldtype": "Link", "options": "UG Site", "width": 130},
 		{"fieldname": "node_id", "label": _("Node ID"), "fieldtype": "Data", "width": 100},
-		{"fieldname": "node_name", "label": _("Node Name"), "fieldtype": "Data", "width": 150},
 		{"fieldname": "work_type", "label": _("Work Type"), "fieldtype": "Data", "width": 90},
 		{"fieldname": "po_number", "label": _("PO Number"), "fieldtype": "Data", "width": 120},
 		{"fieldname": "po_amount", "label": _("PO Amount"), "fieldtype": "Currency", "width": 120},

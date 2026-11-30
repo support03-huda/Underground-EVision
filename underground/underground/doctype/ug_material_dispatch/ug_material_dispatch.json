@@ -7,7 +7,9 @@
  "engine": "InnoDB",
  "field_order": [
   "naming_series",
+  "challan_no",
   "dispatch_date",
+  "dispatch_status",
   "dispatched",
   "material_order",
   "cb1",
@@ -15,6 +17,22 @@
   "dispatch_to_vendor",
   "warehouse",
   "vehicle_no",
+  "sec_site",
+  "ug_site",
+  "site_name",
+  "job_id",
+  "cb_site",
+  "project_name",
+  "material_category",
+  "cb_site2",
+  "team_name",
+  "contractor_number",
+  "sec_people",
+  "issued_by",
+  "cb_people",
+  "received_by",
+  "cb_people2",
+  "remarks",
   "sec_items",
   "items"
  ],
@@ -29,20 +47,38 @@
    "reqd": 1
   },
   {
+   "fieldname": "challan_no",
+   "fieldtype": "Data",
+   "label": "Outward Challan No",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "bold": 1
+  },
+  {
    "fieldname": "dispatch_date",
    "fieldtype": "Date",
-   "label": "Dispatch Date",
+   "label": "Outward Date",
    "default": "Today",
    "reqd": 1,
    "in_list_view": 1
   },
   {
+   "fieldname": "dispatch_status",
+   "fieldtype": "Select",
+   "label": "Dispatch Status",
+   "options": "Pending\nDispatched\nDelivered\nCancelled",
+   "default": "Dispatched",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
    "fieldname": "dispatched",
    "fieldtype": "Check",
-   "label": "Dispatched",
+   "label": "Stock Out",
    "default": "1",
    "in_list_view": 1,
-   "description": "Untick while the dispatch is only planned; only dispatched quantities count."
+   "read_only": 1
   },
   {
    "fieldname": "material_order",
@@ -64,7 +100,7 @@
   {
    "fieldname": "dispatch_to_vendor",
    "fieldtype": "Link",
-   "label": "Vendor / Team",
+   "label": "Contractor / Team",
    "options": "UG Vendor",
    "depends_on": "eval:doc.dispatch_to_type=='Vendor / Team'",
    "in_list_view": 1
@@ -72,7 +108,7 @@
   {
    "fieldname": "warehouse",
    "fieldtype": "Link",
-   "label": "From Warehouse",
+   "label": "Warehouse / Store Location",
    "options": "UG Warehouse"
   },
   {
@@ -80,6 +116,93 @@
    "fieldtype": "Data",
    "label": "Vehicle No",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "sec_site",
+   "fieldtype": "Section Break",
+   "label": "Site"
+  },
+  {
+   "fieldname": "ug_site",
+   "fieldtype": "Link",
+   "label": "Site ID",
+   "options": "UG Site",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "site_name",
+   "fieldtype": "Data",
+   "label": "Site Name",
+   "fetch_from": "ug_site.node_name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "job_id",
+   "fieldtype": "Data",
+   "label": "Job ID",
+   "fetch_from": "ug_site.job_id",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_site",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "project_name",
+   "fieldtype": "Data",
+   "label": "Project Name"
+  },
+  {
+   "fieldname": "material_category",
+   "fieldtype": "Select",
+   "label": "Material Category",
+   "options": "\nDuct\nCable\nSimplex / End Plug\nCoupler\nClosure\nFDMS\nOther\nMixed"
+  },
+  {
+   "fieldname": "cb_site2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "team_name",
+   "fieldtype": "Data",
+   "label": "Team Name"
+  },
+  {
+   "fieldname": "contractor_number",
+   "fieldtype": "Data",
+   "label": "Contractor Number",
+   "fetch_from": "dispatch_to_vendor.contact_no",
+   "fetch_if_empty": 1
+  },
+  {
+   "fieldname": "sec_people",
+   "fieldtype": "Section Break",
+   "label": "Issue"
+  },
+  {
+   "fieldname": "issued_by",
+   "fieldtype": "Link",
+   "label": "Issued By",
+   "options": "User",
+   "default": "__user"
+  },
+  {
+   "fieldname": "cb_people",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "received_by",
+   "fieldtype": "Data",
+   "label": "Received By (name)"
+  },
+  {
+   "fieldname": "cb_people2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
   },
   {
    "fieldname": "sec_items",
@@ -96,7 +219,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-05 13:00:00.000000",
+ "modified": "2026-11-27 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Material Dispatch",

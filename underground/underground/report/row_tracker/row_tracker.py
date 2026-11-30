@@ -1,3 +1,4 @@
+# Last edited: 2026-10-24
 # Copyright (c) 2026, huda and contributors
 """ROW Tracker — one row per authority: status, ageing, amounts, BG expiry and follow-up date."""
 

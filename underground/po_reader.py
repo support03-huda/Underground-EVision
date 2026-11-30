@@ -1,3 +1,4 @@
+# Last edited: 2026-11-23
 # Copyright (c) 2026, huda and contributors
 """Reads an Airtel purchase order PDF (Oracle iSupplier layout) into a dict that fills an
 Airtel PO: header, payment terms and one entry per line with qty, rate, GST and node ID.
@@ -29,15 +30,25 @@ NODE_PATTERNS = [
 ]
 
 
-def read_pdf_text(content):
+def read_pdf_text(content, layout=False):
 	from pypdf import PdfReader
 
 	reader = PdfReader(io.BytesIO(content))
+	# 2026-11-23: layout mode keeps the line breaks that some pypdf versions (6.x) drop in plain mode
+	if layout:
+		return "\n".join(page.extract_text(extraction_mode="layout") or "" for page in reader.pages)
 	return "\n".join(page.extract_text() or "" for page in reader.pages)
 
 
 def parse_po_pdf(content):
-	return parse_po_text(read_pdf_text(content))
+	data = parse_po_text(read_pdf_text(content))
+	# 2026-11-23: pypdf 6.x runs a PO's lines together ("PO No.:TNL-.../10007949PO Type") and finds no lines:
+	# read it again in layout mode
+	if not data.get("lines") or not re.fullmatch(r"\d+", data.get("po_no") or ""):
+		again = parse_po_text(read_pdf_text(content, layout=True))
+		if again.get("lines"):
+			return again
+	return data
 
 
 def parse_po_text(text):
@@ -81,7 +92,8 @@ def parse_lines(section):
 		need_by, qty, uom, rate, amount = figures.groups()
 		text_start = match.end() - match.start()
 		text_end = block.find("HSN Number") if "HSN Number" in block else figures.start()
-		description = squash(block[text_start:text_end]) or ""
+		# 2026-11-23: in layout mode the need-by / qty / rate figures sit inside the description text: taken out
+		description = squash(block[text_start:text_end].replace(figures.group(0), " ")) or ""
 		taxes = {"cgst": 0.0, "sgst": 0.0, "igst": 0.0}
 		for kind, _rate, value in TAX.findall(block):
 			key = "igst" if kind == "IGST" else "sgst" if kind in ("SGST", "UTGST") else "cgst"
@@ -93,8 +105,10 @@ def parse_lines(section):
 				"item_code": match.group(2),
 				"description": description,
 				"scope": guess_scope(description),
-				"node_id": guess_node_id(description),
-				"cwip_id": find(r"\b(CWIP-\d+)", description),
+				# 2026-11-23: Quality POs name no node, only "CWIP-53455/PATAS/KHADKIGAON": the route is the node
+				"node_id": guess_node_id(description) or cwip_route(description),
+				# 2026-11-23: "CWIP- 53455" (split over two lines in the PDF) is read as CWIP-53455
+				"cwip_id": cwip_id(description),
 				"need_by": to_date(need_by),
 				"qty": to_number(qty),
 				"uom": uom,
@@ -208,6 +222,24 @@ def guess_node_id(description):
 		if match:
 			return match.group(1)
 	return None
+
+
+# 2026-11-23: CWIP ID and route of a Quality PO line, e.g. "Quality/CWIP- 53455/PATAS/KHADKIGAON"
+CWIP = re.compile(r"\bCWIP\s*-\s*(\d+)", re.I)
+CWIP_ROUTE = re.compile(r"\bCWIP\s*-\s*\d+\s*/\s*([A-Za-z0-9][A-Za-z0-9 ._-]*(?:\s*/\s*[A-Za-z0-9][A-Za-z0-9 ._-]*)*)", re.I)
+
+
+def cwip_id(description):
+	match = CWIP.search(description or "")
+	return f"CWIP-{match.group(1)}" if match else None
+
+
+def cwip_route(description):
+	"""2026-11-23: the route after the CWIP ID ("PATAS/KHADKIGAON"), used as the Node ID when the line names no node."""
+	match = CWIP_ROUTE.search(description or "")
+	if not match:
+		return None
+	return re.sub(r"\s*/\s*", "/", match.group(1).strip()).upper()
 
 
 def short_po_no(po_number):

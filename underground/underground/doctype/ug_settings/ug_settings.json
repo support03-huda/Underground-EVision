@@ -18,9 +18,71 @@
   "cb2",
   "pp_ageing_alert_days",
   "bg_expiry_alert_days",
+  "approval_due_days",
+  "row_default_sla_days",
   "sec_billing",
   "retention_percent",
-  "send_emails"
+  "billing_40_after_days",
+  "send_emails",
+  "sec_stock",
+  "allow_negative_stock",
+  "return_due_days",
+  "cb_stock1",
+  "wastage_percent",
+  "auto_material_request",
+  "material_extra_percent",
+  "sec_project_id",
+  "state_code",
+  "cb_pid1",
+  "service_code",
+  "sec_access",
+  "restrict_downloads",
+  "sec_invoice",
+  "invoice_prefix",
+  "last_invoice_no",
+  "default_sac",
+  "invoice_template",
+  "cb_inv1",
+  "gst_rate",
+  "retention_years",
+  "retention_with_atc",
+  "authorized_signature",
+  "payment_follow_up_days",
+  "sec_milestones",
+  "billing_milestones",
+  "sec_vendor_billing",
+  "vb_mobilisation",
+  "vb_execution",
+  "vb_route_offer",
+  "vb_atc",
+  "cb_vb1",
+  "vb_td",
+  "vb_blowing",
+  "vb_otdr",
+  "sec_route_name",
+  "route_name_from_map",
+  "cb_route_name",
+  "place_lookup_url",
+  "route_lookup_url",
+  "sec_company",
+  "company_legal_name",
+  "company_print_name",
+  "airtel_vendor_name",
+  "reco_customer_division",
+  "cb_company",
+  "invoice_company_address",
+  "invoice_billed_to_address",
+  "invoice_ship_to_address",
+  "sec_roles",
+  "roles_vendor_rate_send",
+  "roles_dpr_approve",
+  "roles_vendor_rate_approve",
+  "roles_vendor_payment",
+  "cb_roles",
+  "roles_invoice_create",
+  "roles_invoice_approver",
+  "roles_grn_approver",
+  "roles_material_reco"
  ],
  "fields": [
   {
@@ -97,6 +159,18 @@
    "default": "30"
   },
   {
+   "fieldname": "approval_due_days",
+   "fieldtype": "Int",
+   "label": "Assignment Approval Reminder After (days)",
+   "default": "2"
+  },
+  {
+   "fieldname": "row_default_sla_days",
+   "fieldtype": "Int",
+   "label": "ROW SLA When Authority Has None (days)",
+   "default": "40"
+  },
+  {
    "fieldname": "sec_billing",
    "fieldtype": "Section Break",
    "label": "Billing"
@@ -108,17 +182,352 @@
    "default": "10"
   },
   {
+   "fieldname": "billing_40_after_days",
+   "fieldtype": "Int",
+   "label": "40% Billing After Clock-off (days)",
+   "default": "180"
+  },
+  {
    "fieldname": "send_emails",
    "fieldtype": "Check",
    "label": "Send Alert Emails",
    "default": "1",
    "description": "Unticked: alerts are only posted as in-app notifications."
+  },
+  {
+   "fieldname": "sec_stock",
+   "fieldtype": "Section Break",
+   "label": "Inventory"
+  },
+  {
+   "fieldname": "allow_negative_stock",
+   "fieldtype": "Check",
+   "label": "Allow Negative Stock",
+   "default": "0"
+  },
+  {
+   "fieldname": "return_due_days",
+   "fieldtype": "Int",
+   "label": "Return Unused Material Within (days)",
+   "default": "7"
+  },
+  {
+   "fieldname": "cb_stock1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "wastage_percent",
+   "fieldtype": "Percent",
+   "label": "Allowed Cable / Duct Wastage %",
+   "default": "2"
+  },
+  {
+   "fieldname": "auto_material_request",
+   "fieldtype": "Check",
+   "label": "Make Material Requests from the PO",
+   "default": "1"
+  },
+  {
+   "fieldname": "material_extra_percent",
+   "fieldtype": "Percent",
+   "label": "Extra over PO Length on Material Request",
+   "default": "2"
+  },
+  {
+   "fieldname": "sec_project_id",
+   "fieldtype": "Section Break",
+   "label": "Project ID"
+  },
+  {
+   "fieldname": "state_code",
+   "fieldtype": "Data",
+   "label": "State Code",
+   "default": "MH",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_pid1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "service_code",
+   "fieldtype": "Data",
+   "label": "Service Code",
+   "default": "UG",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sec_access",
+   "fieldtype": "Section Break",
+   "label": "Downloads"
+  },
+  {
+   "fieldname": "restrict_downloads",
+   "fieldtype": "Check",
+   "label": "Restrict Downloads (only System Manager, UG Admin, UG Download)",
+   "default": "1"
+  },
+  {
+   "fieldname": "sec_invoice",
+   "fieldtype": "Section Break",
+   "label": "Invoice"
+  },
+  {
+   "fieldname": "invoice_prefix",
+   "fieldtype": "Data",
+   "label": "Invoice No Prefix",
+   "default": "BAL/UG"
+  },
+  {
+   "fieldname": "last_invoice_no",
+   "fieldtype": "Int",
+   "label": "Last Invoice No Before the System (this financial year)"
+  },
+  {
+   "fieldname": "default_sac",
+   "fieldtype": "Data",
+   "label": "Default HSN / SAC",
+   "default": "998734"
+  },
+  {
+   "fieldname": "invoice_template",
+   "fieldtype": "Attach",
+   "label": "Invoice Excel Template"
+  },
+  {
+   "fieldname": "cb_inv1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "gst_rate",
+   "fieldtype": "Percent",
+   "label": "GST Rate",
+   "default": "18"
+  },
+  {
+   "fieldname": "retention_years",
+   "fieldtype": "Int",
+   "label": "Retention Period (years)",
+   "default": "1"
+  },
+  {
+   "fieldname": "retention_with_atc",
+   "fieldtype": "Check",
+   "label": "Bill Retention with ATC (100% bill)",
+   "default": "1"
+  },
+  {
+   "fieldname": "authorized_signature",
+   "fieldtype": "Attach Image",
+   "label": "Authorised Signature (for invoices)"
+  },
+  {
+   "fieldname": "payment_follow_up_days",
+   "fieldtype": "Int",
+   "label": "Payment Follow-up After (days)",
+   "default": "30"
+  },
+  {
+   "fieldname": "sec_milestones",
+   "fieldtype": "Section Break",
+   "label": "Billing Stages (ATC)"
+  },
+  {
+   "fieldname": "billing_milestones",
+   "fieldtype": "Table",
+   "label": "Billing Stages",
+   "options": "UG Billing Milestone"
+  },
+  {
+   "fieldname": "sec_vendor_billing",
+   "fieldtype": "Section Break",
+   "label": "Vendor Billing Slabs (% of vendor cost)"
+  },
+  {
+   "fieldname": "vb_mobilisation",
+   "fieldtype": "Percent",
+   "label": "Mobilisation",
+   "default": "20"
+  },
+  {
+   "fieldname": "vb_execution",
+   "fieldtype": "Percent",
+   "label": "Execution",
+   "default": "55"
+  },
+  {
+   "fieldname": "vb_route_offer",
+   "fieldtype": "Percent",
+   "label": "Route Offer (FF1)",
+   "default": "15"
+  },
+  {
+   "fieldname": "vb_atc",
+   "fieldtype": "Percent",
+   "label": "ATC (MRS)",
+   "default": "10"
+  },
+  {
+   "fieldname": "cb_vb1",
+   "fieldtype": "Column Break",
+   "label": "Execution split (% of Execution)"
+  },
+  {
+   "fieldname": "vb_td",
+   "fieldtype": "Percent",
+   "label": "T&D + Chamber",
+   "default": "80"
+  },
+  {
+   "fieldname": "vb_blowing",
+   "fieldtype": "Percent",
+   "label": "Cable Blowing",
+   "default": "10"
+  },
+  {
+   "fieldname": "vb_otdr",
+   "fieldtype": "Percent",
+   "label": "OTDR & Termination",
+   "default": "10"
+  },
+  {
+   "fieldname": "sec_route_name",
+   "fieldtype": "Section Break",
+   "label": "Route Name from KMZ"
+  },
+  {
+   "fieldname": "route_name_from_map",
+   "fieldtype": "Check",
+   "label": "Fill Route Name from the map",
+   "default": "1"
+  },
+  {
+   "fieldname": "cb_route_name",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "place_lookup_url",
+   "fieldtype": "Data",
+   "label": "Place Lookup URL (nearest village / station)",
+   "default": "https://photon.komoot.io/reverse"
+  },
+  {
+   "fieldname": "route_lookup_url",
+   "fieldtype": "Data",
+   "label": "Road Lookup URL",
+   "default": "https://nominatim.openstreetmap.org/reverse"
+  },
+  {
+   "fieldname": "sec_company",
+   "fieldtype": "Section Break",
+   "label": "Our Company and Customer on Prints (details from ERPNext)"
+  },
+  {
+   "fieldname": "company_legal_name",
+   "fieldtype": "Data",
+   "label": "Legal Name Override"
+  },
+  {
+   "fieldname": "company_print_name",
+   "fieldtype": "Data",
+   "label": "Name for \"For ...\" Line"
+  },
+  {
+   "fieldname": "airtel_vendor_name",
+   "fieldtype": "Data",
+   "label": "Our Name in Airtel Records",
+   "default": "Evisions Teleinfra Pvt. Ltd."
+  },
+  {
+   "fieldname": "reco_customer_division",
+   "fieldtype": "Data",
+   "label": "Customer Division on Reco",
+   "default": "TRANSPORT NETWORK GROUP"
+  },
+  {
+   "fieldname": "cb_company",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "invoice_company_address",
+   "fieldtype": "Link",
+   "options": "Address",
+   "label": "Our Address on Prints"
+  },
+  {
+   "fieldname": "invoice_billed_to_address",
+   "fieldtype": "Link",
+   "options": "Address",
+   "label": "Invoice Billed To Address"
+  },
+  {
+   "fieldname": "invoice_ship_to_address",
+   "fieldtype": "Link",
+   "options": "Address",
+   "label": "Invoice Ship To Address"
+  },
+  {
+   "fieldname": "sec_roles",
+   "fieldtype": "Section Break",
+   "label": "Who Can Do What"
+  },
+  {
+   "fieldname": "roles_vendor_rate_send",
+   "fieldtype": "Table MultiSelect",
+   "label": "Send Vendor Rate for Approval",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_dpr_approve",
+   "fieldtype": "Table MultiSelect",
+   "label": "Approve Daily Progress",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_vendor_rate_approve",
+   "fieldtype": "Table MultiSelect",
+   "label": "Approve Vendor Rate (Finance)",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_vendor_payment",
+   "fieldtype": "Table MultiSelect",
+   "label": "Mark Vendor Payment Paid (Accounts)",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "cb_roles",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "roles_invoice_create",
+   "fieldtype": "Table MultiSelect",
+   "label": "Make Invoice from ATC Certificate",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_invoice_approver",
+   "fieldtype": "Table MultiSelect",
+   "label": "Cancel Invoice / Close Job Financially",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_grn_approver",
+   "fieldtype": "Table MultiSelect",
+   "label": "Post GRN",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_material_reco",
+   "fieldtype": "Table MultiSelect",
+   "label": "Make Material Reco",
+   "options": "UG Role Item"
   }
  ],
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-05 13:00:00.000000",
+ "modified": "2026-11-28 23:50:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

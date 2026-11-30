@@ -1,0 +1,19 @@
+{
+ "app": "underground",
+ "creation": "2026-11-23 14:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Desktop Icon",
+ "hidden": 0,
+ "icon_type": "App",
+ "idx": 0,
+ "label": "Underground",
+ "link": "/app/ug-dashboard",
+ "link_type": "External",
+ "logo_url": null,
+ "modified": "2026-11-23 14:00:00.000000",
+ "modified_by": "Administrator",
+ "name": "Underground",
+ "owner": "Administrator",
+ "roles": [],
+ "standard": 1
+}

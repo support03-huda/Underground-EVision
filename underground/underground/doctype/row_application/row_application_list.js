@@ -1,0 +1,95 @@
+// Last edited: 2026-11-24
+// Copyright (c) 2026, huda and contributors
+// ROW Applications list: a dashboard above the list (stage cards, past SLA, work window,
+// restoration, cost). It follows the list's filters; a card click filters the list.
+
+const ROW_STAGE_STYLE = {
+	"Not Applied": ["gray", "#7C7C7C"],
+	Applied: ["blue", "#0289F7"],
+	"Demand Note Received": ["cyan", "#32A4C7"],
+	// 2026-11-24: "Fee Paid" renamed "DN Paid"
+	"DN Paid": ["purple", "#6846E3"],
+	"Permission Received": ["green", "#30A66D"],
+	Rejected: ["red", "#E03636"],
+};
+
+frappe.listview_settings["ROW Application"] = {
+	add_fields: ["row_stage", "sla_breached"],
+
+	get_indicator(doc) {
+		const stage = doc.row_stage || "Not Applied";
+		const color = doc.sla_breached && !["Permission Received", "Rejected"].includes(stage)
+			? "red" : (ROW_STAGE_STYLE[stage] || ["gray"])[0];
+		return [__(stage), color, `row_stage,=,${stage}`];
+	},
+
+	onload(list) {
+		if (!document.getElementById("ug-row-dash-css")) {
+			$(`<style id="ug-row-dash-css">
+				.ug-row-dash { padding: 12px 15px 4px; display: flex; flex-direction: column; gap: 12px; }
+				.ug-row-dash .rd-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+				.ug-row-dash .rd-card { border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px;
+					background: var(--card-bg); cursor: pointer; border-top: 3px solid var(--rd, var(--gray-400)); }
+				.ug-row-dash .rd-card:hover { box-shadow: var(--shadow-sm); }
+				.ug-row-dash .rd-card.zero { opacity: .55; }
+				.ug-row-dash .rd-label { font-size: 12px; color: var(--text-muted); }
+				.ug-row-dash .rd-value { font-size: 20px; font-weight: 600; margin-top: 2px; }
+				.ug-row-dash .rd-sub { font-size: 11px; color: var(--text-muted); }
+				.ug-row-dash .rd-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--gray-100); }
+				.ug-row-dash .rd-bar span { display: block; height: 100%; }
+			</style>`).appendTo("head");
+		}
+		list.$row_dash = $('<div class="ug-row-dash"></div>');
+		list.$frappe_list.prepend(list.$row_dash);
+	},
+
+	refresh(list) {
+		if (!list.$row_dash) return;
+		frappe.xcall("underground.underground.doctype.row_application.row_application.list_summary",
+			{ filters: list.get_filters_for_args() })
+			.then((d) => render_row_dash(list, d));
+	},
+};
+
+function render_row_dash(list, d) {
+	const esc = frappe.utils.escape_html;
+	const money = (v) => format_currency(v || 0, "INR", 0);
+	const filter = (pairs) => {
+		list.filter_area.clear(false).then(() =>
+			list.filter_area.add(pairs.map(([f, op, v]) => ["ROW Application", f, op, v])));
+	};
+	const total = d.stages.reduce((a, s) => a + s.count, 0);
+	const card = (label, value, sub, color, onclick, zero) => $(`<div class="rd-card ${zero ? "zero" : ""}" style="--rd:${color}">
+		<div class="rd-label">${esc(label)}</div><div class="rd-value">${value}</div>
+		${sub ? `<div class="rd-sub">${esc(sub)}</div>` : ""}</div>`).on("click", onclick);
+
+	const $dash = list.$row_dash.empty();
+	const $stages = $('<div class="rd-grid"></div>').appendTo($dash);
+	d.stages.forEach((s) => {
+		const color = (ROW_STAGE_STYLE[s.stage] || [, "#7C7C7C"])[1];
+		card(__(s.stage), s.count, total ? `${Math.round((s.count / total) * 100)}%` : "", color,
+			() => filter([["row_stage", "=", s.stage]]), !s.count).appendTo($stages);
+	});
+	if (total) {
+		$(`<div class="rd-bar">${d.stages.filter((s) => s.count).map((s) =>
+			`<span title="${esc(__(s.stage))}: ${s.count}" style="width:${(s.count / total) * 100}%;background:${(ROW_STAGE_STYLE[s.stage] || [, "#999"])[1]}"></span>`
+		).join("")}</div>`).appendTo($dash);
+	}
+	const $alerts = $('<div class="rd-grid"></div>').appendTo($dash);
+	card(__("Past SLA"), d.breached, __("permission awaited"), "#E03636",
+		() => filter([["sla_breached", "=", 1], ["permission_status", "!=", "Received"]]), !d.breached).appendTo($alerts);
+	card(__("Follow-up Due"), d.followup_due, __("today or earlier"), "#E79913",
+		() => filter([["next_followup_date", "<=", frappe.datetime.get_today()], ["permission_status", "!=", "Received"]]),
+		!d.followup_due).appendTo($alerts);
+	card(__("Work Window Ending"), d.window_due, __("within 15 days / over"), "#E79913",
+		() => filter([["work_due_date", "<=", frappe.datetime.add_days(frappe.datetime.get_today(), 15)],
+			["work_completed_date", "is", "not set"]]), !d.window_due).appendTo($alerts);
+	card(__("Restoration Pending"), d.restoration_pending, __("road to restore"), "#E34AA6",
+		() => filter([["restoration_status", "=", "Pending"]]), !d.restoration_pending).appendTo($alerts);
+	card(__("BG Expiring"), d.bg_expiring, __("expiring / expired"), "#E03636",
+		() => filter([["bg_status", "in", ["Expiring", "Expired"]]]), !d.bg_expiring).appendTo($alerts);
+	card(__("ROW Cost Paid"), money(d.cost), __("Airtel {0}", [money(d.cost_airtel)]), "#0F9D8A",
+		() => frappe.set_route("query-report", "ROW Tracker"), !d.cost).appendTo($alerts);
+	card(__("SD Outstanding"), money(d.sd_outstanding), __("with authorities"), "#6846E3",
+		() => filter([["sd_status", "in", ["Deposited", "Refund Applied"]]]), !d.sd_outstanding).appendTo($alerts);
+}

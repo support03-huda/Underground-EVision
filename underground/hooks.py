@@ -1,3 +1,4 @@
+# Last edited: 2026-11-28
 app_name = "underground"
 app_title = "Underground"
 app_publisher = "huda"
@@ -9,7 +10,9 @@ app_license = "mit"
 
 before_migrate = ["underground.install.create_roles", "underground.install.setup_assignment_board"]
 after_install = "underground.install.after_install"
-after_migrate = ["underground.install.setup_defaults"]
+# 2026-11-24: challan / opening / Airtel dump custom fields on ERPNext Stock Entry kept after every migrate
+# 2026-11-28: + role lists (Who Can Do What)
+after_migrate = ["underground.install.setup_defaults", "underground.challan.after_migrate", "underground.vendor_billing.setup_defaults", "underground.utils.setup_role_settings", "underground.utils.setup_print_options"]  # 2026-11-28: + Signature tick box in print view  # 2026-11-25: + vendor billing slab percents
 
 permission_query_conditions = {
 	"UG Site": "underground.permission.ug_site_conditions",
@@ -17,6 +20,8 @@ permission_query_conditions = {
 	"UG Daily Progress": "underground.permission.daily_progress_conditions",
 	"UG Punch Point": "underground.permission.punch_point_conditions",
 	"UG Material Request": "underground.permission.material_request_conditions",
+	"UG Vendor Commercial": "underground.permission.vendor_commercial_conditions",  # 2026-11-25: PM sees own sites
+	"UG Vendor Payment": "underground.permission.vendor_payment_conditions",  # 2026-11-25
 }
 has_permission = {
 	"UG Site": "underground.permission.has_site_permission",
@@ -24,12 +29,23 @@ has_permission = {
 	"UG Daily Progress": "underground.permission.has_site_permission",
 	"UG Punch Point": "underground.permission.has_site_permission",
 	"UG Material Request": "underground.permission.has_site_permission",
+	"UG Vendor Commercial": "underground.permission.has_site_permission",  # 2026-11-25
+	"UG Vendor Payment": "underground.permission.has_site_permission",  # 2026-11-25
 }
 
 scheduler_events = {
 	"cron": {
 		"30 6 * * *": ["underground.tasks.daily"],
 	},
+}
+
+# Downloads of Underground lists / reports only for allowed users (underground.access).
+override_whitelisted_methods = {
+	"frappe.desk.reportview.export_query": "underground.access.export_list",
+	"frappe.desk.query_report.export_query": "underground.access.export_report",
+	"frappe.core.doctype.data_import.data_import.download_template": "underground.access.export_template",
+	"frappe.core.doctype.data_export.exporter.export_data": "underground.access.export_data",
+	"frappe.utils.print_format.report_to_pdf": "underground.access.report_to_pdf",
 }
 
 # Apps
@@ -41,11 +57,11 @@ app_logo_url = "/assets/underground/images/underground-logo.svg"
 app_home = "/app/ug-dashboard"
 app_color = "#1D4E89"
 
-# Each item in the list will be shown as an app in the apps page
+# Each item in the list will be shown as an app in the apps page (no picture: plain tile)
 add_to_apps_screen = [
 	{
 		"name": "underground",
-		"logo": app_logo_url,
+		"logo": None,
 		"title": "Underground",
 		"route": app_home,
 		"has_permission": "underground.permission.has_app_permission",
@@ -109,6 +125,8 @@ web_include_css = "/assets/underground/css/underground_web.css"
 # ----------
 
 # add methods and filters to jinja environment
+# 2026-11-28: prints read our company / the customer from ERPNext (underground.parties)
+jinja = {"methods": ["underground.parties.company_details", "underground.parties.customer_details"]}
 # jinja = {
 # 	"methods": "underground.utils.jinja_methods",
 # 	"filters": "underground.utils.jinja_filters"
@@ -181,6 +199,42 @@ doc_events = {
 	doctype: {"validate": "underground.utils.fill_photo_locations"}
 	for doctype in ("UG Site", "UG Daily Progress", "UG Punch Point")
 }
+# 2026-11-21: Airtel's "Approved" reply on a Material Reco mail approves the reco by itself
+doc_events["Communication"] = {
+	"after_insert": "underground.underground.doctype.ug_material_reco.ug_material_reco.on_communication"
+}
+# 2026-11-23: ERPNext books (only when ERPNext is installed and "Post to ERPNext" is on): a Project per site,
+# a Sales Invoice for each approved bill, a Payment Entry for each receipt
+doc_events["UG Site"]["on_update"] = ["underground.erp.site_on_update", "underground.erp_stock.site_on_update",
+                                      "underground.vendor_billing.ensure_commercial"]  # 2026-11-25: Draft Site Commercial for the PM
+# 2026-11-23: ERPNext Stock is the material ledger (phase 2): Stock Entry / Material Request checks and the
+# site's totals, the ERPNext Item kept with each UG Material Item, and the app's own material documents closed
+doc_events["Stock Entry"] = {
+	# 2026-11-24: + Airtel locator on an Inward, D.C. No on an Outward (underground.challan)
+	"before_validate": ["underground.erp_stock.stock_entry_before_validate", "underground.challan.stock_entry_before_validate"],
+	"validate": "underground.erp_stock.stock_entry_validate",
+	"before_submit": ["underground.erp_stock.stock_entry_before_submit", "underground.challan.stock_entry_before_submit"],
+	"on_submit": "underground.erp_stock.stock_entry_on_change",
+	"on_cancel": "underground.erp_stock.stock_entry_on_change",
+}
+doc_events["Material Request"] = {
+	"before_validate": "underground.erp_stock.material_request_before_validate",
+	"validate": "underground.erp_stock.material_request_validate",
+}
+doc_events["UG Material Item"] = {"on_update": "underground.erp_stock.sync_item"}
+for _legacy in ("UG GRN", "UG Material Dispatch", "UG Stock Entry", "UG Material Order", "UG Material Request"):
+	doc_events.setdefault(_legacy, {})["before_insert"] = "underground.erp_stock.block_legacy"
+
+# 2026-11-23: Outward fills its rows from the site; the forms know whether material runs on ERPNext Stock
+# 2026-11-24: Material Request form shows the PM's material in hand
+# 2026-11-24: + public/js/pm_card.js (PM material / net requirement card) loaded with both forms
+doctype_js = {"Stock Entry": ["public/js/pm_card.js", "public/js/stock_entry.js"],
+              "Material Request": ["public/js/pm_card.js", "public/js/material_request.js"]}
+boot_session = "underground.erp_stock.boot_session"
+doc_events["UG Invoice"] = {"on_submit": "underground.erp.invoice_on_submit", "on_cancel": "underground.erp.invoice_on_cancel"}
+doc_events["UG Payment Receipt"] = {"on_submit": "underground.erp.receipt_on_submit", "on_cancel": "underground.erp.receipt_on_cancel"}
+# 2026-11-28: cancelling the ERPNext Payment Entry of a vendor payment puts the UG Vendor Payment back to Unpaid
+doc_events.setdefault("Payment Entry", {})["on_cancel"] = "underground.erp.payment_entry_on_cancel"
 
 # doc_events = {
 # 	"*": {

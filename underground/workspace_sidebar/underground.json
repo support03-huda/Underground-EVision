@@ -16,31 +16,8 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "ug-dashboard",
-   "icon": "layout-dashboard"
-  },
-  {
-   "child": 0,
-   "collapsible": 1,
-   "indent": 0,
-   "keep_closed": 0,
-   "label": "Assignments",
-   "link_type": "Workspace",
-   "show_arrow": 0,
-   "type": "Link",
-   "link_to": "Underground",
-   "icon": "list-checks"
-  },
-  {
-   "child": 0,
-   "collapsible": 1,
-   "indent": 0,
-   "keep_closed": 0,
-   "label": "PO's",
-   "link_type": "DocType",
-   "show_arrow": 0,
-   "type": "Link",
-   "link_to": "Airtel PO",
-   "icon": "file-text"
+   "icon": "layout-dashboard",
+   "idx": 1
   },
   {
    "child": 0,
@@ -52,7 +29,21 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG Site",
-   "icon": "map-pin"
+   "icon": "map-pin",
+   "idx": 2
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "PO's",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link",
+   "link_to": "Airtel PO",
+   "icon": "file-text",
+   "idx": 3
   },
   {
    "child": 0,
@@ -64,7 +55,8 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "ROW Application",
-   "icon": "file-check"
+   "icon": "file-check",
+   "idx": 4
   },
   {
    "child": 0,
@@ -76,55 +68,486 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG Daily Progress",
-   "icon": "calendar-check"
+   "icon": "calendar-check",
+   "idx": 5
   },
   {
    "child": 0,
    "collapsible": 1,
+   "indent": 1,
+   "keep_closed": 0,
+   "label": "Material",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Section Break",
+   "icon": "package",
+   "idx": 6
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
    "indent": 0,
    "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Inventory",
+   "link_type": "Page",
+   "link_to": "ug-inventory",
+   "icon": "layout-dashboard",
+   "idx": 7
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Material Control",
+   "link_type": "Page",
+   "link_to": "ug-material-control",
+   "icon": "clipboard-list",
+   "idx": 8
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
    "label": "Material Requests",
    "link_type": "DocType",
+   "link_to": "Material Request",
+   "icon": "clipboard-list",
+   "idx": 9
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "UG Material Request",
-   "icon": "clipboard-list"
+   "label": "Inward (Material Receipt)",
+   "link_type": "URL",
+   "icon": "package-check",
+   "idx": 10,
+   "url": "/app/stock-entry?stock_entry_type=Material%20Receipt"
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Outward (Challan)",
+   "link_type": "URL",
+   "icon": "truck",
+   "idx": 11,
+   "url": "/app/stock-entry?stock_entry_type=Material%20Transfer"
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Consumption / Damage",
+   "link_type": "URL",
+   "icon": "gauge",
+   "idx": 12,
+   "url": "/app/stock-entry?stock_entry_type=Material%20Issue"
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "All Stock Entries",
+   "link_type": "DocType",
+   "link_to": "Stock Entry",
+   "icon": "arrow-left-right",
+   "idx": 13
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Material Reco (Airtel)",
+   "link_type": "DocType",
+   "link_to": "UG Material Reco",
+   "icon": "scale",
+   "idx": 14
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Stock Balance",
+   "link_type": "Report",
+   "link_to": "Stock Balance",
+   "icon": "file-spreadsheet",
+   "idx": 15
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Stock Ledger",
+   "link_type": "Report",
+   "link_to": "Stock Ledger",
+   "icon": "list",
+   "idx": 16
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Material Consumption",
+   "link_type": "Report",
+   "link_to": "Material Consumption",
+   "icon": "gauge",
+   "idx": 17
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "PM Material Ledger",
+   "link_type": "Report",
+   "link_to": "PM Material Ledger",
+   "icon": "user-check",
+   "idx": 18
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Airtel Dump Reconciliation",
+   "link_type": "Report",
+   "link_to": "Airtel Material Dump Reconciliation",
+   "icon": "git-compare",
+   "idx": 19
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Monthly Material Inward",
+   "link_type": "Report",
+   "link_to": "Monthly Material Inward",
+   "icon": "calendar",
+   "idx": 20
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Consumption by Work Category",
+   "link_type": "Report",
+   "link_to": "Consumption by Work Category",
+   "icon": "layers",
+   "idx": 21
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Airtel Material Dump",
+   "link_type": "DocType",
+   "link_to": "UG Airtel Material Txn",
+   "icon": "database",
+   "idx": 22
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Material Inventory Report",
+   "link_type": "Report",
+   "link_to": "Material Inventory",
+   "icon": "file-spreadsheet",
+   "idx": 23
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Vendor Material Reconciliation",
+   "link_type": "Report",
+   "link_to": "Vendor Material Reconciliation",
+   "icon": "scale",
+   "idx": 24
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Material / Item",
+   "link_type": "DocType",
+   "link_to": "UG Material Item",
+   "icon": "box",
+   "idx": 25
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Warehouse",
+   "link_type": "DocType",
+   "link_to": "Warehouse",
+   "icon": "warehouse",
+   "idx": 26
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Cable Type",
+   "link_type": "DocType",
+   "link_to": "UG Cable Type",
+   "icon": "cable",
+   "idx": 27
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Duct Colour",
+   "link_type": "DocType",
+   "link_to": "UG Duct Colour",
+   "icon": "palette",
+   "idx": 28
   },
   {
    "child": 0,
    "collapsible": 1,
+   "indent": 1,
+   "keep_closed": 1,
+   "label": "Billing",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Section Break",
+   "icon": "receipt-indian-rupee",
+   "idx": 29
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
    "indent": 0,
    "keep_closed": 0,
-   "label": "Material Orders",
+   "label": "ATC Certificates",
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "UG Material Order",
-   "icon": "package"
+   "link_to": "UG Billing Certificate",
+   "icon": "file-badge",
+   "idx": 30
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Invoices",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link",
+   "link_to": "UG Invoice",
+   "icon": "receipt-indian-rupee",
+   "idx": 31
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Payment Receipts",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link",
+   "link_to": "UG Payment Receipt",
+   "icon": "banknote",
+   "idx": 32
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Billing & Collection",
+   "link_type": "Report",
+   "show_arrow": 0,
+   "type": "Link",
+   "link_to": "Billing and Collection",
+   "icon": "chart-column",
+   "idx": 33
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Sales Invoices (ERPNext)",
+   "link_type": "DocType",
+   "link_to": "Sales Invoice",
+   "icon": "receipt",
+   "idx": 34
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Payment Entries (ERPNext)",
+   "link_type": "DocType",
+   "link_to": "Payment Entry",
+   "icon": "banknote",
+   "idx": 35
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Accounts Receivable",
+   "link_type": "Report",
+   "link_to": "Accounts Receivable",
+   "icon": "clock",
+   "idx": 36
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "General Ledger",
+   "link_type": "Report",
+   "link_to": "General Ledger",
+   "icon": "book-open",
+   "idx": 37
   },
   {
    "child": 0,
    "collapsible": 1,
-   "indent": 0,
-   "keep_closed": 0,
-   "label": "Material Dispatch",
+   "indent": 1,
+   "keep_closed": 1,
+   "label": "Vendor Billing",
    "link_type": "DocType",
    "show_arrow": 0,
-   "type": "Link",
-   "link_to": "UG Material Dispatch",
-   "icon": "truck"
+   "type": "Section Break",
+   "icon": "hand-coins",
+   "idx": 38
   },
   {
-   "child": 0,
+   "child": 1,
    "collapsible": 1,
    "indent": 0,
    "keep_closed": 0,
-   "label": "Punch Points",
-   "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "UG Punch Point",
-   "icon": "list-todo"
+   "label": "Site Commercial",
+   "link_type": "DocType",
+   "link_to": "UG Vendor Commercial",
+   "icon": "calculator",
+   "idx": 39
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Vendor Payment Requests",
+   "link_type": "DocType",
+   "link_to": "UG Vendor Payment",
+   "icon": "wallet",
+   "idx": 40
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Vendor Cost Projection",
+   "link_type": "Report",
+   "link_to": "Vendor Cost Projection",
+   "icon": "chart-column",
+   "idx": 41
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
+   "label": "Vendors",
+   "link_type": "DocType",
+   "link_to": "UG Vendor",
+   "icon": "users",
+   "idx": 42
   },
   {
    "child": 0,
@@ -134,7 +557,8 @@
    "label": "Reports",
    "link_type": "DocType",
    "show_arrow": 0,
-   "type": "Section Break"
+   "type": "Section Break",
+   "idx": 43
   },
   {
    "child": 1,
@@ -145,7 +569,8 @@
    "link_type": "Page",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "ug-report-maker"
+   "link_to": "ug-report-maker",
+   "idx": 44
   },
   {
    "child": 1,
@@ -156,7 +581,8 @@
    "link_type": "Report",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "Site Tracker"
+   "link_to": "Site Tracker",
+   "idx": 45
   },
   {
    "child": 1,
@@ -167,7 +593,8 @@
    "link_type": "Report",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "ROW Tracker"
+   "link_to": "ROW Tracker",
+   "idx": 46
   },
   {
    "child": 1,
@@ -178,7 +605,20 @@
    "link_type": "Report",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "ATC Tracker"
+   "link_to": "ATC Tracker",
+   "idx": 47
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Site Punch Points",
+   "link_type": "Report",
+   "show_arrow": 0,
+   "type": "Link",
+   "link_to": "Site Punch Points",
+   "idx": 48
   },
   {
    "child": 1,
@@ -189,7 +629,8 @@
    "link_type": "Report",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "Daily Progress Summary"
+   "link_to": "Daily Progress Summary",
+   "idx": 49
   },
   {
    "child": 1,
@@ -200,7 +641,8 @@
    "link_type": "Report",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "Stage Ageing"
+   "link_to": "Stage Ageing",
+   "idx": 50
   },
   {
    "child": 1,
@@ -211,7 +653,8 @@
    "link_type": "Report",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "SLA Breach"
+   "link_to": "SLA Breach",
+   "idx": 51
   },
   {
    "child": 1,
@@ -222,7 +665,8 @@
    "link_type": "Report",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "Billing Pipeline"
+   "link_to": "Billing Pipeline",
+   "idx": 52
   },
   {
    "child": 1,
@@ -233,7 +677,8 @@
    "link_type": "Report",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "Recovery Status"
+   "link_to": "Recovery Status",
+   "idx": 53
   },
   {
    "child": 1,
@@ -244,7 +689,8 @@
    "link_type": "Report",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "Weekly Issue List"
+   "link_to": "Weekly Issue List",
+   "idx": 54
   },
   {
    "child": 0,
@@ -254,7 +700,8 @@
    "label": "Masters",
    "link_type": "DocType",
    "show_arrow": 0,
-   "type": "Section Break"
+   "type": "Section Break",
+   "idx": 55
   },
   {
    "child": 1,
@@ -265,7 +712,8 @@
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "UG Work Type"
+   "link_to": "UG Work Type",
+   "idx": 56
   },
   {
    "child": 1,
@@ -276,7 +724,8 @@
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "UG Zone"
+   "link_to": "UG Zone",
+   "idx": 57
   },
   {
    "child": 1,
@@ -287,7 +736,8 @@
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "UG District"
+   "link_to": "UG District",
+   "idx": 58
   },
   {
    "child": 1,
@@ -298,7 +748,8 @@
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "UG Route"
+   "link_to": "UG Route",
+   "idx": 59
   },
   {
    "child": 1,
@@ -309,7 +760,8 @@
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "Airtel SPOC"
+   "link_to": "Airtel SPOC",
+   "idx": 60
   },
   {
    "child": 1,
@@ -320,7 +772,8 @@
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "UG Employee"
+   "link_to": "UG Employee",
+   "idx": 61
   },
   {
    "child": 1,
@@ -331,7 +784,8 @@
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "UG Vendor"
+   "link_to": "UG Vendor",
+   "idx": 62
   },
   {
    "child": 1,
@@ -342,7 +796,8 @@
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "ROW Authority Type"
+   "link_to": "ROW Authority Type",
+   "idx": 63
   },
   {
    "child": 1,
@@ -353,7 +808,8 @@
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "ROW Authority"
+   "link_to": "ROW Authority",
+   "idx": 64
   },
   {
    "child": 1,
@@ -364,51 +820,8 @@
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "UG Payment Mode"
-  },
-  {
-   "child": 1,
-   "collapsible": 1,
-   "indent": 0,
-   "keep_closed": 0,
-   "label": "Material / Item",
-   "link_type": "DocType",
-   "show_arrow": 0,
-   "type": "Link",
-   "link_to": "UG Material Item"
-  },
-  {
-   "child": 1,
-   "collapsible": 1,
-   "indent": 0,
-   "keep_closed": 0,
-   "label": "Cable Type",
-   "link_type": "DocType",
-   "show_arrow": 0,
-   "type": "Link",
-   "link_to": "UG Cable Type"
-  },
-  {
-   "child": 1,
-   "collapsible": 1,
-   "indent": 0,
-   "keep_closed": 0,
-   "label": "Duct Colour",
-   "link_type": "DocType",
-   "show_arrow": 0,
-   "type": "Link",
-   "link_to": "UG Duct Colour"
-  },
-  {
-   "child": 1,
-   "collapsible": 1,
-   "indent": 0,
-   "keep_closed": 0,
-   "label": "Warehouse",
-   "link_type": "DocType",
-   "show_arrow": 0,
-   "type": "Link",
-   "link_to": "UG Warehouse"
+   "link_to": "UG Payment Mode",
+   "idx": 65
   },
   {
    "child": 1,
@@ -419,7 +832,8 @@
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "PP Category"
+   "link_to": "PP Category",
+   "idx": 66
   },
   {
    "child": 1,
@@ -430,7 +844,8 @@
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "PP Sub Category"
+   "link_to": "PP Sub Category",
+   "idx": 67
   },
   {
    "child": 1,
@@ -441,7 +856,8 @@
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "UG Stage SLA"
+   "link_to": "UG Stage SLA",
+   "idx": 68
   },
   {
    "child": 1,
@@ -452,10 +868,11 @@
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link",
-   "link_to": "UG Settings"
+   "link_to": "UG Settings",
+   "idx": 69
   }
  ],
- "modified": "2026-11-04 01:00:00.000000",
+ "modified": "2026-11-28 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "Underground",

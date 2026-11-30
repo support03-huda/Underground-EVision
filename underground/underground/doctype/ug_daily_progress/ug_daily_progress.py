@@ -1,12 +1,22 @@
+# Last edited: 2026-11-28
 # Copyright (c) 2026, huda and contributors
-"""UG Daily Progress — what the field team finished on one site in one day."""
+"""UG Daily Progress — what the field team finished on one site in one day.
+
+2026-11-28: the PM approves each DPR (UG Settings -> Who Can Do What -> Approve Daily Progress). Only approved
+progress counts in the site's T&D / Blowing totals (and so in vendor billing). An approved DPR is locked."""
 
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt, getdate
+from frappe.utils import flt, getdate, now_datetime
 
 from underground.underground.doctype.ug_site.ug_site import refresh_site
+from underground.utils import can
+
+# 2026-11-28: UG Settings -> Who Can Do What key for DPR approval
+APPROVE_KEY = "roles_dpr_approve"
+# 2026-11-28: the numbers a PM approves; a change to these sends a rejected DPR back to Pending
+WORK_FIELDS = ("ug_site", "progress_date", "td_km", "cable_blowing_km", "ibd_m", "chambers")
 
 
 class UGDailyProgress(Document):
@@ -31,9 +41,39 @@ class UGDailyProgress(Document):
 		)
 		if other:
 			frappe.throw(_("A Daily Progress for this site and date already exists: {0}.").format(other))
-		if flt(self.td_km) < 0 or flt(self.cable_blowing_km) < 0 or flt(self.ibd_m) < 0:
+		# 2026-11-28: + chambers
+		if flt(self.td_km) < 0 or flt(self.cable_blowing_km) < 0 or flt(self.ibd_m) < 0 or flt(self.get("chambers")) < 0:
 			frappe.throw(_("Progress cannot be negative."))
 		self.show_ibd = int(bool(site.ibd_included) or site.work_type in ("IBD", "FTTB"))
+		self.check_approval()  # 2026-11-28
+
+	def check_approval(self):
+		"""2026-11-28: status changes only through Approve / Reject; an approved DPR is locked; a changed
+		rejected DPR goes back to Pending."""
+		if self.flags.approval_change:
+			return
+		before = self.get_doc_before_save()
+		if not before:
+			self.update({"approval_status": "Pending", "approved_by": None, "approved_on": None, "rejection_reason": None})
+			return
+		if (self.approval_status or "Pending") != (before.approval_status or "Pending"):
+			frappe.throw(_("Use the Approve / Reject buttons."))
+		changed = any(
+			(str(self.get(f) or "") != str(before.get(f) or "")) if f in ("ug_site", "progress_date")
+			else flt(self.get(f)) != flt(before.get(f))
+			for f in WORK_FIELDS
+		)
+		if before.approval_status == "Approved" and changed:
+			frappe.throw(_("This Daily Progress is approved and locked."))
+		if before.approval_status == "Rejected" and changed:
+			self.update({"approval_status": "Pending", "approved_by": None, "approved_on": None})
+
+	def after_insert(self):
+		# 2026-11-28: the site's PM is told a DPR waits for approval (bell)
+		from underground.vendor_billing import notify
+
+		notify([self.pm_user], _("Daily Progress {0} of {1} waits for your approval").format(
+			frappe.format(self.progress_date, {"fieldtype": "Date"}), self.node_id or self.ug_site), self)
 
 	def on_update(self):
 		refresh_site(self.ug_site)
@@ -43,3 +83,41 @@ class UGDailyProgress(Document):
 
 	def after_delete(self):
 		refresh_site(self.ug_site)
+
+
+def set_approval(name, status, reason=None):
+	"""2026-11-28: approve / reject one DPR (roles from UG Settings -> Who Can Do What, on sites the user sees)."""
+	if not can(APPROVE_KEY):
+		frappe.throw(_("You cannot approve Daily Progress."), frappe.PermissionError)
+	doc = frappe.get_doc("UG Daily Progress", name)
+	doc.check_permission("read")
+	if doc.approval_status == status:
+		frappe.throw(_("Already {0}.").format(_(status)))
+	doc.flags.approval_change = True
+	doc.flags.ignore_permissions = True
+	doc.update({"approval_status": status, "approved_by": frappe.session.user, "approved_on": now_datetime(),
+	            "rejection_reason": reason if status == "Rejected" else None})
+	doc.save()
+	from underground.vendor_billing import notify
+
+	label = frappe.format(doc.progress_date, {"fieldtype": "Date"})
+	if status == "Approved":
+		subject = _("Daily Progress {0} of {1} approved").format(label, doc.node_id or doc.ug_site)
+	else:
+		subject = _("Daily Progress {0} of {1} rejected: {2}").format(label, doc.node_id or doc.ug_site, reason)
+	notify([doc.vendor_user, doc.owner], subject, doc)
+	return doc.approval_status
+
+
+@frappe.whitelist()
+def approve(name):
+	"""2026-11-28"""
+	return set_approval(name, "Approved")
+
+
+@frappe.whitelist()
+def reject(name, reason=None):
+	"""2026-11-28"""
+	if not (reason or "").strip():
+		frappe.throw(_("Give the reason for rejecting."))
+	return set_approval(name, "Rejected", reason.strip())

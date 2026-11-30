@@ -1,14 +1,22 @@
+// Last edited: 2026-11-27  (2026-11-27: map popup shows Node ID only)
 // Copyright (c) 2026, huda and contributors
-// UG Dashboard: KPI cards, money, a map of every site coloured by health, stage / ageing / work type
-// / weekly progress charts, what needs attention today and an area-wise table. Data: underground.dashboard.
+// UG Dashboard in a Frappe UI look: tabs (Overview / Map / ROW / Finance / Areas), stat cards, charts,
+// lists of what needs attention, a map of every site coloured by health and an area-wise table.
+// Data: underground.dashboard.get_data. Each tab renders the first time it is shown, so charts and
+// the map always get a real width.
 
-const UGD_COLORS = { blue: "#1d4e89", teal: "#0f9d8a", amber: "#e8a317", red: "#d64545", green: "#2f9e44", violet: "#6d5bd0", slate: "#64748b" };
-const UGD_HEALTH = {
-	on_track: { color: "#2f9e44", label: __("On track") },
-	watch: { color: "#e8a317", label: __("Stage overdue") },
-	late: { color: "#d64545", label: __("Past 150 days") },
-	done: { color: "#1d4e89", label: __("Completed / closed") },
+const UGD_COLORS = {
+	blue: "#0289F7", teal: "#0F9D8A", amber: "#E79913", red: "#E03636", green: "#30A66D",
+	violet: "#6846E3", cyan: "#32A4C7", pink: "#E34AA6", gray: "#7C7C7C",
 };
+const UGD_TABS = [
+	["overview", __("Overview"), "layout-dashboard"],
+	["map", __("Map"), "map"],
+	["row", __("ROW"), "file-check"],
+	["finance", __("Finance"), "wallet"],
+	["areas", __("Areas"), "layers"],
+];
+const UGD_TAB_KEY = "ugd_tab";
 
 frappe.pages["ug-dashboard"].on_page_load = function (wrapper) {
 	const page = frappe.ui.make_app_page({ parent: wrapper, title: __("UG Dashboard"), single_column: true });
@@ -23,12 +31,24 @@ class UGDashboard {
 	constructor(page) {
 		this.page = page;
 		this.filters = {};
-		this.charts = {};
+		this.rendered = {};
+		this.tab = this.saved_tab();
 		this.make_filters();
 		this.page.set_primary_action(__("Refresh"), () => this.refresh(), "refresh");
-		this.page.add_inner_button(__("Assignments"), () => frappe.set_route("underground"));
 		this.page.add_inner_button(__("Report Maker"), () => frappe.set_route("ug-report-maker"));
-		this.$body = $(`<div class="ugd"><div class="ugd-loading">${__("Loading dashboard...")}</div></div>`).appendTo(this.page.main);
+		this.page.add_inner_button(__("New UG Site"), () => frappe.new_doc("UG Site"));
+		this.$body = $(`<div class="ugd">
+			<div class="ugd-head">
+				<div class="ugd-greet"></div>
+				<div class="ugd-tabs">${UGD_TABS.map(([key, label, icon]) =>
+					`<button class="ugd-tab-btn" data-tab="${key}">${this.icon(icon)}<span>${label}</span></button>`).join("")}</div>
+			</div>
+			<div class="ugd-scope"></div>
+			${UGD_TABS.map(([key]) => `<div class="ugd-tab" data-tab="${key}"></div>`).join("")}
+		</div>`).appendTo(this.page.main);
+		this.$body.find(".ugd-tab-btn").on("click", (e) => this.show_tab($(e.currentTarget).data("tab")));
+		this.$body.find(`.ugd-tab[data-tab="${this.tab}"]`).html(this.skeleton());
+		this.mark_tab();
 		this.refresh();
 	}
 
@@ -42,7 +62,7 @@ class UGDashboard {
 			this.page.add_field({
 				fieldname, label, fieldtype: "Link", options,
 				get_query: designation ? () => ({ filters: { designation } }) : null,
-				change: (e) => {
+				change: () => {
 					const value = this.page.fields_dict[fieldname].get_value();
 					if ((this.filters[fieldname] || "") === (value || "")) return;
 					this.filters[fieldname] = value;
@@ -56,8 +76,43 @@ class UGDashboard {
 		return frappe.call({ method: "underground.dashboard.get_data", args: this.filters }).then(({ message }) => {
 			this.data = message;
 			this.loaded = true;
-			this.render();
+			this.rendered = {};
+			this.render_head();
+			this.show_tab(this.tab);
 		});
+	}
+
+	// ------------------------------------------------------------ tabs
+	saved_tab() {
+		try {
+			const t = localStorage.getItem(UGD_TAB_KEY);
+			if (UGD_TABS.some(([key]) => key === t)) return t;
+		} catch (e) {
+			// storage blocked: fall back to Overview
+		}
+		return "overview";
+	}
+
+	mark_tab() {
+		this.$body.find(".ugd-tab-btn").each((_i, el) => $(el).toggleClass("active", $(el).data("tab") === this.tab));
+		this.$body.find(".ugd-tab").each((_i, el) => $(el).toggle($(el).data("tab") === this.tab));
+	}
+
+	show_tab(tab) {
+		this.tab = tab;
+		try {
+			localStorage.setItem(UGD_TAB_KEY, tab);
+		} catch (e) {
+			// ignore
+		}
+		this.mark_tab();
+		if (!this.data || this.rendered[tab]) {
+			if (tab === "map" && this.map) setTimeout(() => this.map.invalidateSize(), 50);
+			return;
+		}
+		this.rendered[tab] = true;
+		const $tab = this.$body.find(`.ugd-tab[data-tab="${tab}"]`);
+		this[`render_${tab}`]($tab, this.data);
 	}
 
 	// ------------------------------------------------------------ helpers
@@ -65,12 +120,20 @@ class UGDashboard {
 		return frappe.utils.escape_html(v == null ? "" : String(v));
 	}
 
+	icon(name, size = "sm") {
+		return frappe.utils.icon(name, size, "", "", "", true);
+	}
+
 	inr(value) {
 		const v = Number(value) || 0;
 		const abs = Math.abs(v);
-		if (abs >= 1e7) return `₹ ${(v / 1e7).toFixed(2)} Cr`;
-		if (abs >= 1e5) return `₹ ${(v / 1e5).toFixed(2)} L`;
-		return `₹ ${format_number(v, null, 0)}`;
+		if (abs >= 1e7) return `₹${(v / 1e7).toFixed(2)} Cr`;
+		if (abs >= 1e5) return `₹${(v / 1e5).toFixed(2)} L`;
+		return `₹${format_number(v, null, 0)}`;
+	}
+
+	num(v, decimals = 0) {
+		return format_number(Number(v) || 0, null, decimals);
 	}
 
 	pct(part, whole) {
@@ -81,284 +144,641 @@ class UGDashboard {
 		frappe.set_route("List", "UG Site", Object.assign({}, this.data.filters, filters));
 	}
 
-	// ------------------------------------------------------------ layout
-	render() {
-		const d = this.data;
-		const scope = Object.values(d.filters).filter(Boolean).join(" · ");
-		this.$body.html(`
-			${this.hero_html(d)}
-			<div class="ugd-grid ugd-kpis"></div>
-			<div class="ugd-money"></div>
-			<div class="ugd-row wide">
-				<div class="ugd-panel"><h4>${__("Sites on the map")}<span class="ugd-muted ugd-map-note"></span></h4>
-					<div class="ugd-map"></div><div class="ugd-legend"></div></div>
-				<div class="ugd-panel"><h4>${__("Needs your action")}</h4><div class="ugd-my"></div>
-					<h4 style="margin-top:14px">${__("Work type (active sites)")}</h4><div class="ugd-chart ugd-chart-type"></div></div>
-			</div>
-			<div class="ugd-row">
-				<div class="ugd-panel"><h4>${__("Active sites by stage")}<span class="ugd-muted">${__("red = stage overdue")}</span></h4>
-					<div class="ugd-chart ugd-chart-stage"></div></div>
-				<div class="ugd-panel"><h4>${__("Site ageing (days since PO)")}<span class="ugd-muted">${__("limit {0} days", [d.limit_day])}</span></h4>
-					<div class="ugd-chart ugd-chart-ageing"></div></div>
-			</div>
-			<div class="ugd-panel"><h4>${__("Weekly progress (km), last 12 weeks")}<span class="ugd-muted">${__("from Daily Progress")}</span></h4>
-				<div class="ugd-chart ugd-chart-progress"></div></div>
-			<div class="ugd-attn"></div>
-			<div class="ugd-panel"><h4>${__("Area-wise")}<span class="ugd-muted">${__("click a row to see its sites")}</span></h4>
-				<div class="ugd-table-wrap ugd-areas"></div></div>
-			${scope ? `<div class="ugd-muted">${__("Filtered by")}: ${this.esc(scope)}</div>` : ""}
-		`);
-		this.render_kpis(d.kpis);
-		this.render_money(d.money);
-		this.render_map(d.map);
-		this.render_my_actions(d.attention);
-		this.render_charts(d);
-		this.render_attention(d.attention);
-		this.render_areas(d.areas);
+	skeleton() {
+		return `<div class="ugd-grid">${'<div class="ugd-card ugd-skel"></div>'.repeat(4)}</div>`;
 	}
 
-	hero_html(d) {
+	card(title, body, note = "", cls = "") {
+		return `<div class="ugd-card ${cls}">
+			<div class="ugd-card-head"><div class="ugd-card-title">${this.esc(title)}</div>
+				${note ? `<div class="ugd-card-note">${this.esc(note)}</div>` : ""}</div>
+			${body}</div>`;
+	}
+
+	badge(text, color = "gray") {
+		return `<span class="ugd-badge ${color}">${this.esc(text)}</span>`;
+	}
+
+	empty(text) {
+		return `<div class="ugd-empty">${this.icon("inbox", "md")}<span>${this.esc(text || __("No data yet."))}</span></div>`;
+	}
+
+	render_head() {
+		const today = moment(frappe.datetime.get_today()).format("dddd, D MMM YYYY");
+		this.$body.find(".ugd-greet").html(`
+			<span class="ugd-chip">${this.icon("calendar", "xs")}${this.esc(today)}</span>
+			<span class="ugd-chip">${this.icon("timer", "xs")}${__("PO to handover: {0} days", [this.data.limit_day])}</span>`);
+		const scope = Object.values(this.data.filters).filter(Boolean);
+		this.$body.find(".ugd-scope").html(scope.length
+			? `<span>${__("Filtered by")}</span> ${scope.map((s) => this.badge(s, "blue")).join(" ")}` : "");
+	}
+
+	// ------------------------------------------------------------ overview
+	render_overview($tab, d) {
 		const k = d.kpis;
 		const done = this.pct(k.td_done_km, k.td_scope_km);
-		const name = frappe.boot.user.first_name || frappe.session.user_fullname || "";
-		const hour = new Date().getHours();
-		const greet = hour < 12 ? __("Good morning") : hour < 17 ? __("Good afternoon") : __("Good evening");
-		return `<div class="ugd-hero">
-			<h2>${this.esc(greet)}${name ? ", " + this.esc(name) : ""}</h2>
-			<div class="ugd-sub">${__("Underground fiber sites: PO to handover in {0} days", [d.limit_day])} · ${frappe.datetime.str_to_user(frappe.datetime.get_today())}</div>
-			<div class="ugd-hero-stats">
-				<div class="ugd-hero-stat"><div class="v">${k.active}</div><div class="l">${__("Active sites")}</div></div>
-				<div class="ugd-hero-stat"><div class="v">${k.completed}</div><div class="l">${__("Completed")}</div></div>
-				<div class="ugd-hero-stat"><div class="v">${k.avg_ageing}</div><div class="l">${__("Avg. ageing (days)")}</div></div>
-				<div class="ugd-hero-stat"><div class="v">${this.inr(d.money.po_value)}</div><div class="l">${__("PO value")}</div></div>
-			</div>
-			<div class="ugd-progress">
-				<div class="t"><span>${__("T&D done")}: ${format_number(k.td_done_km, null, 2)} / ${format_number(k.td_scope_km, null, 2)} km</span><span>${done}%</span></div>
-				<div class="bar"><span style="width:${done}%"></span></div>
-			</div>
-		</div>`;
-	}
-
-	render_kpis(k) {
-		const cards = [
-			[__("In Execution"), k.in_execution, __("released to the field"), UGD_COLORS.teal, { final_ug_status: "Active", execution_release_date: ["is", "set"] }],
-			[__("Stage Overdue"), k.stage_overdue, __("past the stage SLA"), UGD_COLORS.amber, { final_ug_status: "Active", stage_overdue: 1 }],
-			[__("Past 150 Days"), k.past_overdue, __("close to the 180-day limit"), UGD_COLORS.red, { final_ug_status: "Active", site_ageing: [">", 150] }],
-			[__("Past 180 Days"), k.past_limit, __("over the limit"), "#9b1c1c", { final_ug_status: "Active", site_ageing: [">", 180] }],
-			[__("Waiting on ROW"), k.row_pending, __("permission pending / rejected"), UGD_COLORS.violet, { final_ug_status: "Active", row_overall_status: ["in", ["Pending", "Rejected"]] }],
-			[__("Open Punch Points"), k.open_pp, __("on active sites"), UGD_COLORS.red, null, () => frappe.set_route("List", "UG Punch Point", { status: ["!=", "Closed"] })],
-			[__("Billing Ready"), k.billing_ready, __("not billed yet"), UGD_COLORS.green, { billing_ready: 1, billing_status: "Pending" }],
-			[__("All Sites"), k.total, __("in this view"), UGD_COLORS.blue, {}],
+		const od = d.overdue_day || 150;
+		const lim = d.limit_day || 180;
+		const stats = [
+			[__("Total Sites"), k.total, "map-pin", "blue", {}],
+			[__("Active"), k.active, "play", "cyan", { final_ug_status: "Active" }],
+			[__("Completed"), k.completed, "circle-check-big", "green", { final_ug_status: "Completed" }],
+			[__("Avg. Ageing"), `${k.avg_ageing}<small> ${__("days")}</small>`, "hourglass", "violet", null],
 		];
-		const $grid = this.$body.find(".ugd-kpis");
-		cards.forEach(([label, value, sub, color, filters, action]) => {
-			$(`<div class="ugd-kpi" style="--accent:${color}">
-				<div class="l"><span class="dot"></span>${this.esc(label)}</div>
-				<div class="v">${format_number(value || 0, null, 0)}</div>
-				<div class="s">${this.esc(sub)}</div></div>`)
-				.on("click", () => (action ? action() : this.site_list(filters)))
-				.appendTo($grid);
-		});
-	}
-
-	render_money(m) {
-		const cards = [
-			[__("PO Value"), m.po_value, __("all sites in view"), UGD_COLORS.blue, null],
-			[__("Billed"), m.billed, __("{0}% of PO value", [this.pct(m.billed, m.po_value)]), UGD_COLORS.teal, this.pct(m.billed, m.po_value)],
-			[__("Payment Received"), m.paid, __("{0}% of billed", [this.pct(m.paid, m.billed)]), UGD_COLORS.green, this.pct(m.paid, m.billed)],
-			[__("Ready, Not Billed"), m.ready_not_billed, __("raise the invoice"), UGD_COLORS.amber, null],
-			[__("Retention Pending"), m.retention_pending, __("to recover"), UGD_COLORS.violet, null],
-			[__("SD / BG Outstanding"), m.sd_bg_outstanding, __("with authorities"), UGD_COLORS.red, null],
+		const alerts = [
+			[__("In Execution"), k.in_execution, __("released to the field"), "route", "teal",
+				{ final_ug_status: "Active", execution_release_date: ["is", "set"] }],
+			[__("Stage Overdue"), k.stage_overdue, __("past the stage SLA"), "clock", "amber",
+				{ final_ug_status: "Active", stage_overdue: 1 }],
+			[__("Past {0} Days", [od]), k.past_overdue, __("close to the limit"), "timer", "orange",
+				{ final_ug_status: "Active", site_ageing: [">", od] }],
+			[__("Past {0} Days", [lim]), k.past_limit, __("over the limit"), "triangle-alert", "red",
+				{ final_ug_status: "Active", site_ageing: [">", lim] }],
+			[__("Waiting on ROW"), k.row_pending, __("pending / rejected"), "file-check", "violet",
+				{ final_ug_status: "Active", row_overall_status: ["in", ["Pending", "Rejected"]] }],
+			[__("Open Punch Points"), k.open_pp, __("on active sites"), "list-todo", "pink", null,
+				() => frappe.set_route("List", "UG Punch Point", { status: ["!=", "Closed"] })],
+			[__("Billing Ready"), k.billing_ready, __("not billed yet"), "receipt-indian-rupee", "green",
+				{ billing_ready: 1, billing_status: "Pending" }],
 		];
-		const $grid = this.$body.find(".ugd-money");
-		cards.forEach(([label, value, sub, color, meter]) => {
-			$(`<div class="ugd-kpi" style="--accent:${color}">
-				<div class="l"><span class="dot"></span>${this.esc(label)}</div>
-				<div class="v">${this.inr(value)}</div>
-				<div class="s">${this.esc(sub)}</div>
-				${meter !== null ? `<div class="ugd-meter"><span style="width:${meter}%"></span></div>` : ""}
-			</div>`).on("click", () => frappe.set_route("query-report", "Billing Pipeline")).appendTo($grid);
+
+		$tab.html(`
+			<div class="ugd-grid ugd-stats"></div>
+			<div class="ugd-card ugd-td">
+				<div class="ugd-td-top">
+					<div><div class="ugd-card-title">${__("Trenching & Ducting progress")}</div>
+						<div class="ugd-td-val">${this.num(k.td_done_km, 2)} <span>/ ${this.num(k.td_scope_km, 2)} km</span></div></div>
+					<div class="ugd-td-pct">${done}%</div>
+				</div>
+				<div class="ugd-bar lg"><span style="width:${done}%"></span></div>
+			</div>
+			<div class="ugd-section-title">${__("Needs attention")}</div>
+			<div class="ugd-grid ugd-alerts"></div>
+			<div class="ugd-row">
+				${this.card(__("Active sites by stage"), '<div class="ugd-chart" data-c="stage"></div>', __("red = stage overdue"))}
+				${this.card(__("Site ageing"), '<div class="ugd-chart" data-c="ageing"></div>', __("days since PO"))}
+			</div>
+			<div class="ugd-row wide">
+				${this.card(__("Weekly progress (km)"), '<div class="ugd-chart" data-c="progress"></div>', __("last 12 weeks"))}
+				${this.card(__("Work type"), '<div class="ugd-chart" data-c="type"></div>', __("active sites"))}
+			</div>
+			<div class="ugd-section-title">${__("To do")}</div>
+			<div class="ugd-lists"></div>
+		`);
+
+		const $stats = $tab.find(".ugd-stats");
+		stats.forEach(([label, value, icon, color, filters]) => {
+			$(`<div class="ugd-card ugd-stat ${filters ? "link" : ""}">
+				<div class="ugd-stat-icon ${color}">${this.icon(icon, "md")}</div>
+				<div><div class="ugd-stat-label">${this.esc(label)}</div>
+				<div class="ugd-stat-value">${typeof value === "number" ? this.num(value) : value}</div></div>
+			</div>`).on("click", () => filters && this.site_list(filters)).appendTo($stats);
 		});
+
+		const $alerts = $tab.find(".ugd-alerts");
+		alerts.forEach(([label, value, sub, icon, color, filters, action]) => {
+			$(`<div class="ugd-card ugd-alert link ${value ? "" : "zero"}">
+				<div class="ugd-alert-top"><span class="ugd-alert-label">${this.esc(label)}</span>
+					<span class="ugd-dot-icon ${color}">${this.icon(icon, "sm")}</span></div>
+				<div class="ugd-alert-value">${this.num(value)}</div>
+				<div class="ugd-alert-sub">${this.esc(sub)}</div>
+			</div>`).on("click", () => (action ? action() : this.site_list(filters))).appendTo($alerts);
+		});
+
+		this.render_charts($tab, d);
+		this.render_lists($tab.find(".ugd-lists"), d.attention, od);
 	}
 
-	// ------------------------------------------------------------ map
-	render_map(map) {
-		const $map = this.$body.find(".ugd-map");
-		const counts = {};
-		map.points.forEach((p) => (counts[p.health] = (counts[p.health] || 0) + 1));
-		this.$body.find(".ugd-legend").html(Object.entries(UGD_HEALTH).map(([key, h]) =>
-			`<span><i style="background:${h.color}"></i>${this.esc(h.label)} <b>${counts[key] || 0}</b></span>`).join(""));
-		this.$body.find(".ugd-map-note").text(map.without_location
-			? __("{0} site(s) have no location yet (attach the KMZ)", [map.without_location]) : "");
-		if (this.map) {
-			this.map.remove();
-			this.map = null;
-		}
-		if (!window.L) {
-			$map.html(`<div class="ugd-empty">${__("Map is not available in this browser.")}</div>`);
-			return;
-		}
-		const tiles = frappe.utils.map_defaults.tiles;
-		const map_obj = L.map($map[0], { scrollWheelZoom: false });
-		const street = L.tileLayer(tiles.default_tile.url, tiles.default_tile.options).addTo(map_obj);
-		const satellite = L.layerGroup([
-			L.tileLayer(tiles.satellite_tile.url, tiles.satellite_tile.options),
-			L.tileLayer(tiles.labels_tail.url, tiles.labels_tail.options),
-		]);
-		L.control.layers({ [__("Street")]: street, [__("Satellite")]: satellite }).addTo(map_obj);
-		const markers = map.points.map((p) => {
-			const h = UGD_HEALTH[p.health];
-			return L.circleMarker([p.lat, p.lon], { radius: 8, color: "#fff", weight: 2, fillColor: h.color, fillOpacity: 0.95 })
-				.bindTooltip(this.esc(p.node_id), { direction: "top", offset: [0, -6] })
-				.bindPopup(`<b>${this.esc(p.node_id)}</b> ${this.esc(p.node_name || "")}<br>
-					${this.esc(p.zone || "")} · ${this.esc(p.work_type || "")}<br>
-					${this.esc(p.stage || "")} · <b>${p.ageing}</b> ${__("days")}<br>
-					<a href="/app/ug-site/${encodeURIComponent(p.name)}">${__("Open site")} →</a>`)
-				.addTo(map_obj);
-		});
-		if (markers.length) {
-			const bounds = L.featureGroup(markers).getBounds();
-			map_obj.fitBounds(bounds, { padding: [30, 30], maxZoom: 12 });
-		} else {
-			map_obj.setView([19.2, 74.5], 6); // Maharashtra
-		}
-		this.map = map_obj;
-		setTimeout(() => map_obj.invalidateSize(), 200);
-	}
-
-	// ------------------------------------------------------------ charts
-	chart(selector, options) {
-		const el = this.$body.find(selector)[0];
-		if (!el || !frappe.Chart) return;
+	chart($el, options) {
+		if (!$el.length || !frappe.Chart) return;
 		try {
-			this.charts[selector] = new frappe.Chart(el, Object.assign({ height: 250, animate: 1 }, options));
+			new frappe.Chart($el[0], Object.assign({ height: 240, animate: 1, truncateLegends: 1 }, options));
+			this.add_chart_download($el, options);
 		} catch (e) {
-			el.innerHTML = `<div class="ugd-empty">${__("No data yet.")}</div>`;
+			$el.html(this.empty());
 		}
 	}
 
-	render_charts(d) {
+	// A download menu (PNG / PDF / Excel with a chart) in the chart card's header.
+	add_chart_download($el, options) {
+		const $head = $el.closest(".ugd-card").find(".ugd-card-head").first();
+		if (!$head.length) return;
+		const title = $head.find(".ugd-card-title").text().trim();
+		const kind = { bar: options.barOptions && options.barOptions.stacked ? "stacked" : "bar", "axis-mixed": "bar",
+			line: "line", pie: "pie", donut: "donut", percentage: "pie" }[options.type] || "bar";
+		const data = options.data || {};
+		const series = (data.datasets || []).map((ds) => ({ name: ds.name || title, values: ds.values || [] }));
+		window.ug_can_download().then((allowed) => {
+			if (!allowed) return;
+			const $menu = $(`<div class="dropdown ugd-dl">
+				<button class="btn btn-xs btn-default dropdown-toggle" data-toggle="dropdown" title="${this.esc(__("Download chart"))}">
+					${this.icon("download", "xs")}</button>
+				<div class="dropdown-menu dropdown-menu-right">
+					<a class="dropdown-item" data-fmt="png">${__("Image (PNG)")}</a>
+					<a class="dropdown-item" data-fmt="pdf">${__("PDF")}</a>
+					<a class="dropdown-item" data-fmt="xlsx">${__("Excel (with chart)")}</a>
+				</div></div>`).appendTo($head);
+			$menu.on("click", "[data-fmt]", (e) => {
+				e.preventDefault();
+				const scope = Object.values(this.filters || {}).filter(Boolean).join(", ");
+				window.ug_download({ title, chart_type: kind, labels: data.labels || [], series, scope: scope || null },
+					e.currentTarget.dataset.fmt, "underground.report_maker.chart_download");
+			});
+		});
+	}
+
+	render_charts($tab, d) {
 		const short = (s) => (s || "").replace(/^\d+ - /, "");
-		const stage_has = d.stages.on_time.concat(d.stages.overdue).some(Boolean);
-		if (stage_has) {
-			this.chart(".ugd-chart-stage", {
+		const $c = (name) => $tab.find(`.ugd-chart[data-c="${name}"]`);
+		if (d.stages.on_time.concat(d.stages.overdue).some(Boolean)) {
+			this.chart($c("stage"), {
 				type: "bar",
 				data: { labels: d.stages.labels.map(short), datasets: [
 					{ name: __("On time"), values: d.stages.on_time },
 					{ name: __("Overdue"), values: d.stages.overdue },
 				] },
 				colors: [UGD_COLORS.blue, UGD_COLORS.red],
-				barOptions: { stacked: 1, spaceRatio: 0.4 },
-				axisOptions: { xIsSeries: 0 },
+				barOptions: { stacked: 1, spaceRatio: 0.45 },
+				axisOptions: { xIsSeries: 0, xAxisMode: "tick" },
 			});
-		} else {
-			this.empty(".ugd-chart-stage");
-		}
+		} else $c("stage").html(this.empty());
+
 		if (d.ageing.values.some(Boolean)) {
-			this.chart(".ugd-chart-ageing", {
+			this.chart($c("ageing"), {
 				type: "bar",
 				data: { labels: d.ageing.labels, datasets: [{ name: __("Sites"), values: d.ageing.values }] },
-				colors: [UGD_COLORS.teal],
-				barOptions: { spaceRatio: 0.35 },
+				colors: [UGD_COLORS.violet],
+				barOptions: { spaceRatio: 0.4 },
+				axisOptions: { xAxisMode: "tick" },
 			});
-		} else {
-			this.empty(".ugd-chart-ageing");
-		}
-		if (d.work_types.values.length) {
-			this.chart(".ugd-chart-type", {
-				type: "donut",
-				height: 220,
-				data: { labels: d.work_types.labels, datasets: [{ values: d.work_types.values }] },
-				colors: [UGD_COLORS.blue, UGD_COLORS.teal, UGD_COLORS.amber, UGD_COLORS.violet, UGD_COLORS.green, UGD_COLORS.slate],
-			});
-		} else {
-			this.empty(".ugd-chart-type");
-		}
+			$c("ageing").after(`<div class="ugd-chart-foot">${this.badge(__("Overdue after {0} days", [d.overdue_day || 150]), "orange")}
+				${this.badge(__("Limit {0} days", [d.limit_day || 180]), "red")}</div>`);
+		} else $c("ageing").html(this.empty());
+
 		if (d.progress.td.concat(d.progress.blowing).some(Boolean)) {
-			this.chart(".ugd-chart-progress", {
+			this.chart($c("progress"), {
 				type: "axis-mixed",
 				data: { labels: d.progress.labels, datasets: [
-					{ name: __("T&D (km)"), values: d.progress.td, chartType: "bar" },
-					{ name: __("Cable blowing (km)"), values: d.progress.blowing, chartType: "line" },
+					{ name: __("T&D"), values: d.progress.td, chartType: "bar" },
+					{ name: __("Cable blowing"), values: d.progress.blowing, chartType: "line" },
 				] },
 				colors: [UGD_COLORS.teal, UGD_COLORS.violet],
-				lineOptions: { dotSize: 5, regionFill: 1 },
+				lineOptions: { dotSize: 4, regionFill: 1 },
 				barOptions: { spaceRatio: 0.5 },
+				axisOptions: { xAxisMode: "tick" },
 			});
-		} else {
-			this.empty(".ugd-chart-progress", __("No daily progress in the last 12 weeks."));
-		}
+		} else $c("progress").html(this.empty(__("No daily progress in the last 12 weeks.")));
+
+		if (d.work_types.values.length) {
+			this.chart($c("type"), {
+				type: "donut",
+				data: { labels: d.work_types.labels, datasets: [{ values: d.work_types.values }] },
+				colors: [UGD_COLORS.blue, UGD_COLORS.teal, UGD_COLORS.amber, UGD_COLORS.violet, UGD_COLORS.green, UGD_COLORS.pink, UGD_COLORS.gray],
+			});
+		} else $c("type").html(this.empty());
 	}
 
-	empty(selector, text) {
-		this.$body.find(selector).html(`<div class="ugd-empty">${this.esc(text || __("No data yet."))}</div>`);
+	list_html(rows, right) {
+		if (!rows || !rows.length) return this.empty(__("Nothing pending."));
+		return `<div class="ugd-list">${rows.map((r, i) => `
+			<div class="ugd-list-row" data-i="${i}">
+				<div class="ugd-avatar">${this.esc((r.label || "?").slice(0, 2).toUpperCase())}</div>
+				<div class="ugd-list-main"><div class="ugd-list-title">${this.esc(r.label)}</div>
+					<div class="ugd-list-sub">${this.esc(r.detail || "")}</div></div>
+				${right(r)}
+			</div>`).join("")}</div>`;
 	}
 
-	// ------------------------------------------------------------ lists
-	list_html(rows, pill) {
-		if (!rows || !rows.length) return `<div class="ugd-empty">${__("Nothing pending.")}</div>`;
-		return `<ul class="ugd-list">${rows.map((r, i) => `
-			<li data-i="${i}"><div class="main"><div class="n">${this.esc(r.label)}</div><div class="d">${this.esc(r.detail || "")}</div></div>
-			${pill(r)}</li>`).join("")}</ul>`;
-	}
-
-	bind_list($el, rows, open) {
-		$el.find("li").on("click", (e) => open(rows[$(e.currentTarget).data("i")]));
-	}
-
-	render_my_actions(a) {
-		const rows = a.my_approvals || [];
-		const $el = this.$body.find(".ugd-my");
-		$el.html(rows.length
-			? this.list_html(rows, (r) => `<span class="ugd-pill ${r.status === "Pending" ? "amber" : "blue"}">${this.esc(__(r.status))}</span>`)
-			: `<div class="ugd-empty">${__("No approvals waiting for you.")}</div>`);
-		this.bind_list($el, rows, (r) => frappe.set_route("Form", "UG Site", r.name));
-	}
-
-	render_attention(a) {
+	render_lists($wrap, a, od) {
 		const date = (v) => (v ? frappe.datetime.str_to_user(v) : "");
 		const panels = [
-			[__("Longest-running sites"), a.late_sites, (r) => `<span class="ugd-pill ${r.days > 150 ? "red" : r.days > 90 ? "amber" : "green"}">${r.days} ${__("days")}</span>`,
+			[__("My approvals"), a.my_approvals, (r) => this.badge(__(r.status), "orange"),
 				(r) => frappe.set_route("Form", "UG Site", r.name)],
-			[__("ROW follow-ups due"), a.row_followups, (r) => `<span class="ugd-pill ${r.overdue ? "red" : "amber"}">${this.esc(date(r.date))}</span>`,
+			[__("Longest-running sites"), a.late_sites,
+				(r) => this.badge(`${r.days} ${__("days")}`, r.days > od ? "red" : r.days > 90 ? "orange" : "green"),
+				(r) => frappe.set_route("Form", "UG Site", r.name)],
+			[__("ROW follow-ups due"), a.row_followups, (r) => this.badge(date(r.date), r.overdue ? "red" : "orange"),
 				(r) => frappe.set_route("Form", "ROW Application", r.name),
-				a.row_breached ? __("{0} past the SLA", [a.row_breached]) : ""],
-			[__("Bank guarantees expiring"), a.bg_expiring, (r) => `<span class="ugd-pill red">${this.esc(date(r.date))}</span>`,
+				a.row_breached ? __("{0} past SLA", [a.row_breached]) : ""],
+			[__("Bank guarantees expiring"), a.bg_expiring, (r) => this.badge(date(r.date), "red"),
 				(r) => frappe.set_route("Form", "ROW Application", r.name)],
-			[__("Material requests waiting"), a.material_requests, (r) => `<span class="ugd-pill blue">${this.esc(date(r.date) || __("Requested"))}</span>`,
+			[__("Material requests waiting"), a.material_requests,
+				(r) => this.badge(date(r.date) || __("Requested"), "blue"),
 				(r) => frappe.set_route("Form", "UG Material Request", r.name)],
 		];
-		const $wrap = this.$body.find(".ugd-attn");
-		panels.forEach(([title, rows, pill, open, note]) => {
-			const $panel = $(`<div class="ugd-panel"><h4>${this.esc(title)}${note ? `<span class="ugd-muted">${this.esc(note)}</span>` : ""}</h4>${this.list_html(rows, pill)}</div>`)
-				.appendTo($wrap);
-			this.bind_list($panel, rows || [], open);
+		panels.forEach(([title, rows, right, open, note]) => {
+			rows = rows || [];
+			const count = rows.length ? this.badge(rows.length, "gray") : "";
+			const $card = $(`<div class="ugd-card">
+				<div class="ugd-card-head"><div class="ugd-card-title">${this.esc(title)} ${count}</div>
+					${note ? `<div class="ugd-card-note">${this.esc(note)}</div>` : ""}</div>
+				${this.list_html(rows, right)}</div>`).appendTo($wrap);
+			$card.find(".ugd-list-row").on("click", (e) => open(rows[$(e.currentTarget).data("i")]));
 		});
 	}
 
-	render_areas(areas) {
+	// ------------------------------------------------------------ map
+	render_map($tab, d) {
+		const map = d.map;
+		const od = d.overdue_day || 150;
+		const health = {
+			on_track: { color: UGD_COLORS.green, label: __("On track") },
+			watch: { color: UGD_COLORS.amber, label: __("Stage overdue") },
+			late: { color: UGD_COLORS.red, label: __("Past {0} days", [od]) },
+			done: { color: UGD_COLORS.blue, label: __("Completed / closed") },
+		};
+		const counts = {};
+		map.points.forEach((p) => (counts[p.health] = (counts[p.health] || 0) + 1));
+		$tab.html(`<div class="ugd-card ugd-map-card">
+			<div class="ugd-card-head"><div class="ugd-legend">${Object.entries(health).map(([key, h]) =>
+				`<span><i style="background:${h.color}"></i>${this.esc(h.label)} <b>${counts[key] || 0}</b></span>`).join("")}</div>
+				${map.without_location ? `<div class="ugd-card-note">${__("{0} site(s) without location (attach the KMZ)", [map.without_location])}</div>` : ""}
+			</div>
+			<div class="ugd-map"></div></div>`);
+		if (this.map) {
+			this.map.remove();
+			this.map = null;
+		}
+		const $map = $tab.find(".ugd-map");
+		if (!window.L) {
+			$map.html(this.empty(__("Map is not available in this browser.")));
+			return;
+		}
+		const tiles = frappe.utils.map_defaults.tiles;
+		const m = L.map($map[0], { scrollWheelZoom: false });
+		const street = L.tileLayer(tiles.default_tile.url, tiles.default_tile.options).addTo(m);
+		const satellite = L.layerGroup([
+			L.tileLayer(tiles.satellite_tile.url, tiles.satellite_tile.options),
+			L.tileLayer(tiles.labels_tail.url, tiles.labels_tail.options),
+		]);
+		L.control.layers({ [__("Street")]: street, [__("Satellite")]: satellite }).addTo(m);
+		const markers = map.points.map((p) => L.circleMarker([p.lat, p.lon], {
+			radius: 8, color: "#fff", weight: 2, fillColor: health[p.health].color, fillOpacity: 0.95,
+		})
+			.bindTooltip(this.esc(p.node_id), { direction: "top", offset: [0, -6] })
+			.bindPopup(`<b>${this.esc(p.node_id)}</b><br>
+				${this.esc(p.zone || "")} · ${this.esc(p.work_type || "")}<br>
+				${this.esc(p.stage || "")} · <b>${p.ageing}</b> ${__("days")}<br>
+				<a href="/app/ug-site/${encodeURIComponent(p.name)}">${__("Open site")} →</a>`)
+			.addTo(m));
+		if (markers.length) m.fitBounds(L.featureGroup(markers).getBounds(), { padding: [30, 30], maxZoom: 12 });
+		else m.setView([19.2, 74.5], 6); // Maharashtra
+		this.map = m;
+		setTimeout(() => m.invalidateSize(), 200);
+	}
+
+	// ------------------------------------------------------------ finance
+	// 2026-11-24: Finance tab redone: money from the issued invoices / payments (d.finance): billed, received,
+	// outstanding, overdue; TDS / penalty / reward / other deductions / GST; pipeline; billed vs received and
+	// penalty vs reward by month; outstanding ageing; invoice status; Project Manager-wise; top outstanding.
+	render_finance($tab, d) {
+		const m = d.money;
+		const f = d.finance || {};
+		const t = f.totals || {};
+		const inv = (filters) => () => frappe.set_route("List", "UG Invoice", filters || {});
+		const report = (name) => () => frappe.set_route("query-report", name);
+		const groups = [
+			[__("Billing & collection"), [
+				[__("Billed"), t.billed, __("{0} invoices · {1}% of PO value", [t.invoices || 0, this.pct(t.billed, m.po_value)]),
+					"receipt-indian-rupee", "blue", inv({ docstatus: 1 })],
+				[__("Received"), t.received, __("{0}% of billed", [this.pct(t.received, t.billed)]), "banknote", "green",
+					() => frappe.set_route("List", "UG Payment Receipt")],
+				[__("Outstanding"), t.outstanding, __("{0} due now · {1} retention", [this.inr(t.due_now), this.inr(t.retention)]),
+					"wallet", "amber", inv({ docstatus: 1, outstanding_amount: [">", 1] })],
+				[__("Overdue Follow-up"), t.overdue, __("past the follow-up date"), "alarm-clock", "red",
+					inv({ docstatus: 1, follow_up_date: ["<", frappe.datetime.get_today()] })],
+			]],
+			[__("Deductions & extras"), [
+				[__("Penalty"), t.penalty, __("{0} on invoice · {1} on payment", [this.inr(t.penalty_invoice), this.inr(t.penalty_payment)]),
+					"circle-minus", "red", inv({ docstatus: 1, penalty_amount: [">", 0] })],
+				[__("Reward"), t.reward, __("{0} on invoice · {1} on payment", [this.inr(t.reward_invoice), this.inr(t.reward_payment)]),
+					"award", "violet", inv({ docstatus: 1, reward_amount: [">", 0] })],
+				[__("TDS"), t.tds, __("deducted by Airtel"), "percent", "cyan", report("Billing and Collection")],
+				[__("Other Deductions"), t.other, __("on payments"), "scissors", "pink", report("Billing and Collection")],
+				[__("GST Billed"), t.gst, __("on {0} taxable", [this.inr(t.taxable)]), "landmark", "teal", report("Billing and Collection")],
+			]],
+			[__("Pipeline"), [
+				[__("Ready, Not Billed"), m.ready_not_billed, __("raise the invoice"), "clock", "amber", report("Billing Pipeline")],
+				[__("Draft Invoices"), (f.drafts || {}).amount, __("{0} not issued yet", [(f.drafts || {}).count || 0]), "file-pen", "gray",
+					inv({ docstatus: 0 })],
+				[__("Retention Held"), t.retention, __("released after the retention period"), "hourglass", "violet", report("Billing and Collection")],
+				[__("SD / BG Outstanding"), m.sd_bg_outstanding, __("with authorities"), "triangle-alert", "red", report("Recovery Status")],
+			]],
+		];
+		const funnel = [
+			[__("PO Value"), m.po_value, UGD_COLORS.blue],
+			[__("Billed"), t.billed, UGD_COLORS.teal],
+			[__("Received"), t.received, UGD_COLORS.green],
+			[__("Penalty"), t.penalty, UGD_COLORS.red],
+			[__("Reward"), t.reward, UGD_COLORS.violet],
+		];
+		const max = Math.max(m.po_value, t.billed || 0, 1);
+		const pm = f.pm || [];
+		const top = f.top || [];
+		$tab.html(`
+			${groups.map(([title], gi) => `<div class="ugd-section-title">${this.esc(title)}</div>
+				<div class="ugd-grid ugd-money" data-g="${gi}"></div>`).join("")}
+			<div class="ugd-row">
+				${this.card(__("Billed vs received"), '<div class="ugd-chart" data-c="fin-trend"></div>', __("last 12 months"))}
+				${this.card(__("Penalty vs reward"), '<div class="ugd-chart" data-c="fin-pr"></div>', __("last 12 months"))}
+			</div>
+			<div class="ugd-row">
+				${this.card(__("Outstanding ageing"), '<div class="ugd-chart" data-c="fin-ageing"></div>', __("days since invoice, without retention"))}
+				${this.card(__("Invoices by status"), '<div class="ugd-chart" data-c="fin-status"></div>')}
+			</div>
+			<div class="ugd-row">
+				${this.card(__("Project Manager-wise"), pm.length ? `<div class="ugd-table-wrap"><table class="ugd-table">
+					<thead><tr><th>${__("Project Manager")}</th><th class="num">${__("Invoices")}</th><th class="num">${__("Billed")}</th>
+						<th class="num">${__("Received")}</th><th class="num">${__("Penalty")}</th><th class="num">${__("Reward")}</th>
+						<th class="num">${__("Outstanding")}</th></tr></thead>
+					<tbody>${pm.map((r, i) => `<tr data-i="${i}"><td><b>${this.esc(r.pm_name)}</b></td><td class="num">${r.invoices}</td>
+						<td class="num">${this.inr(r.billed)}</td><td class="num">${this.inr(r.received)}</td>
+						<td class="num">${r.penalty ? this.badge(this.inr(r.penalty), "red") : "-"}</td>
+						<td class="num">${r.reward ? this.badge(this.inr(r.reward), "violet") : "-"}</td>
+						<td class="num"><b>${this.inr(r.outstanding)}</b></td></tr>`).join("")}</tbody></table></div>`
+					: this.empty(__("No invoices yet.")))}
+				${this.card(__("Biggest outstanding"), this.list_html(top.map((r) => ({
+					label: r.invoice_no, detail: `${__("Job")} ${r.job_id || r.ug_site} · ${__("{0} days", [r.age])} · ${__(r.status)}`, ...r,
+				})), (r) => `<div class="ugd-list-right"><b>${this.inr(r.outstanding)}</b>
+					${r.retention ? `<div class="ugd-list-sub">${__("retention")} ${this.inr(r.retention)}</div>` : ""}</div>`),
+					__("click to open"), "ugd-fin-top")}
+			</div>
+			<div class="ugd-row">
+				${this.card(__("PO to payment"), `<div class="ugd-funnel">${funnel.map(([label, v, color]) => `
+					<div class="ugd-funnel-row"><div class="ugd-funnel-label">${this.esc(label)}</div>
+						<div class="ugd-bar lg" style="--accent:${color}"><span style="width:${this.pct(v, max)}%"></span></div>
+						<div class="ugd-funnel-val">${this.inr(v)}</div></div>`).join("")}</div>`)}
+				${this.card(__("Billing by area"), '<div class="ugd-chart" data-c="area-money"></div>')}
+			</div>`);
+		groups.forEach(([_title, cards], gi) => {
+			const $grid = $tab.find(`.ugd-money[data-g="${gi}"]`);
+			cards.forEach(([label, value, sub, icon, color, go]) => {
+				$(`<div class="ugd-card ugd-alert link ${value ? "" : "zero"}">
+					<div class="ugd-alert-top"><span class="ugd-alert-label">${this.esc(label)}</span>
+						<span class="ugd-dot-icon ${color}">${this.icon(icon, "sm")}</span></div>
+					<div class="ugd-alert-value">${this.inr(value)}</div>
+					<div class="ugd-alert-sub">${this.esc(sub)}</div>
+				</div>`).on("click", go).appendTo($grid);
+			});
+		});
+		$tab.find(".ugd-table tr[data-i]").on("click", (e) => {
+			const r = pm[$(e.currentTarget).data("i")];
+			frappe.set_route("List", "UG Invoice", r.pm ? { docstatus: 1, project_manager: r.pm } : { docstatus: 1 });
+		});
+		$tab.find(".ugd-fin-top .ugd-list-row").on("click", (e) => frappe.set_route("Form", "UG Invoice", top[$(e.currentTarget).data("i")].name));
+
+		const $fc = (name) => $tab.find(`.ugd-chart[data-c="${name}"]`);
+		const mo = f.months || { labels: [], billed: [], received: [], penalty: [], reward: [] };
+		const money_tip = { formatTooltipY: (v) => this.inr(v) };
+		if (mo.billed.concat(mo.received).some(Boolean)) {
+			this.chart($fc("fin-trend"), {
+				type: "axis-mixed",
+				data: { labels: mo.labels, datasets: [
+					{ name: __("Billed"), values: mo.billed, chartType: "bar" },
+					{ name: __("Received"), values: mo.received, chartType: "line" },
+				] },
+				colors: [UGD_COLORS.blue, UGD_COLORS.green],
+				lineOptions: { dotSize: 4, regionFill: 1 },
+				barOptions: { spaceRatio: 0.5 },
+				axisOptions: { xAxisMode: "tick" },
+				tooltipOptions: money_tip,
+			});
+		} else $fc("fin-trend").html(this.empty(__("No invoices in the last 12 months.")));
+		if (mo.penalty.concat(mo.reward).some(Boolean)) {
+			this.chart($fc("fin-pr"), {
+				type: "bar",
+				data: { labels: mo.labels, datasets: [
+					{ name: __("Penalty"), values: mo.penalty },
+					{ name: __("Reward"), values: mo.reward },
+				] },
+				colors: [UGD_COLORS.red, UGD_COLORS.violet],
+				barOptions: { spaceRatio: 0.4 },
+				axisOptions: { xAxisMode: "tick" },
+				tooltipOptions: money_tip,
+			});
+		} else $fc("fin-pr").html(this.empty(__("No penalty or reward yet.")));
+		const ag = f.ageing || { labels: [], values: [] };
+		if (ag.values.some(Boolean)) {
+			this.chart($fc("fin-ageing"), {
+				type: "bar",
+				data: { labels: ag.labels, datasets: [{ name: __("Outstanding"), values: ag.values }] },
+				colors: [UGD_COLORS.amber],
+				barOptions: { spaceRatio: 0.4 },
+				axisOptions: { xAxisMode: "tick" },
+				tooltipOptions: money_tip,
+			});
+		} else $fc("fin-ageing").html(this.empty(__("Nothing outstanding.")));
+		const st = f.status || [];
+		if (st.length) {
+			this.chart($fc("fin-status"), {
+				type: "donut",
+				data: { labels: st.map((s) => __(s.status)), datasets: [{ values: st.map((s) => s.count) }] },
+				colors: [UGD_COLORS.blue, UGD_COLORS.green, UGD_COLORS.amber, UGD_COLORS.teal, UGD_COLORS.violet, UGD_COLORS.cyan,
+					UGD_COLORS.red, UGD_COLORS.pink, UGD_COLORS.gray],
+			});
+		} else $fc("fin-status").html(this.empty(__("No invoices yet.")));
+
+		const areas = d.areas.filter((a) => a.po_value || a.billed);
+		const $c = $tab.find('.ugd-chart[data-c="area-money"]');
+		if (areas.length) {
+			this.chart($c, {
+				type: "bar",
+				data: { labels: areas.map((a) => a.zone), datasets: [
+					{ name: __("PO Value"), values: areas.map((a) => Math.round(a.po_value)) },
+					{ name: __("Billed"), values: areas.map((a) => Math.round(a.billed)) },
+				] },
+				colors: [UGD_COLORS.blue, UGD_COLORS.teal],
+				barOptions: { spaceRatio: 0.4 },
+				axisOptions: { xAxisMode: "tick" },
+				tooltipOptions: { formatTooltipY: (v) => this.inr(v) },
+			});
+		} else $c.html(this.empty());
+	}
+
+	// ------------------------------------------------------------ ROW
+	render_row($tab, d) {
+		const r = d.row || {};
+		const row_list = (filters) => frappe.set_route("List", "ROW Application", filters);
+		// 2026-11-24: ROW stage "Fee Paid" renamed "DN Paid"
+		const colors = { "Not Applied": "gray", Applied: "blue", "Demand Note Received": "cyan", "DN Paid": "violet",
+			"Permission Received": "green", Rejected: "red" };
+		const icons = { "Not Applied": "file", Applied: "send", "Demand Note Received": "file-text", "DN Paid": "banknote",
+			"Permission Received": "circle-check-big", Rejected: "circle-x" };
+		const date = (v) => (v ? frappe.datetime.str_to_user(v) : "");
+		$tab.html(`
+			<div class="ugd-grid ugd-row-top"></div>
+			<div class="ugd-section-title">${__("Applications by stage")}</div>
+			<div class="ugd-grid ugd-row-stages"></div>
+			<div class="ugd-row">
+				${this.card(__("ROW stage"), '<div class="ugd-chart" data-c="row-stage"></div>', __("all applications"))}
+				${this.card(__("Stage by authority type"), '<div class="ugd-chart" data-c="row-type"></div>')}
+			</div>
+			<div class="ugd-row">
+				${this.card(__("Applied vs permission (monthly)"), '<div class="ugd-chart" data-c="row-month"></div>', __("last 12 months"))}
+				${this.card(__("Waiting for permission"), '<div class="ugd-chart" data-c="row-ageing"></div>', __("days since applied"))}
+			</div>
+			<div class="ugd-row-cost"></div>
+			<div class="ugd-row-types"></div>
+			<div class="ugd-section-title">${__("Needs attention")}</div>
+			<div class="ugd-lists ugd-row-lists"></div>`);
+
+		const top = [
+			[__("Sites Waiting on ROW"), this.num(r.sites_pending || 0), __("pending / rejected"), "map-pin", "violet",
+				() => this.site_list({ final_ug_status: "Active", row_overall_status: ["in", ["Pending", "Rejected"]] })],
+			[__("Past SLA"), this.num(r.breached || 0), __("permission still awaited"), "clock", "red",
+				() => row_list({ sla_breached: 1, permission_status: ["!=", "Received"] })],
+			[__("ROW Cost Paid"), this.inr(r.cost || 0), __("of which Airtel {0}", [this.inr(r.cost_airtel || 0)]), "banknote", "teal",
+				() => frappe.set_route("query-report", "ROW Tracker")],
+			[__("SD Outstanding"), this.inr(r.sd_outstanding || 0), __("with authorities"), "triangle-alert", "amber",
+				() => row_list({ sd_status: ["in", ["Deposited", "Refund Applied"]] })],
+		];
+		const $top = $tab.find(".ugd-row-top");
+		top.forEach(([label, value, sub, icon, color, open]) => {
+			$(`<div class="ugd-card ugd-alert link">
+				<div class="ugd-alert-top"><span class="ugd-alert-label">${this.esc(label)}</span>
+					<span class="ugd-dot-icon ${color}">${this.icon(icon, "sm")}</span></div>
+				<div class="ugd-alert-value">${value}</div>
+				<div class="ugd-alert-sub">${this.esc(sub)}</div>
+			</div>`).on("click", open).appendTo($top);
+		});
+
+		const $stages = $tab.find(".ugd-row-stages");
+		(r.stages || []).forEach((s) => {
+			$(`<div class="ugd-card ugd-alert link ${s.count ? "" : "zero"}">
+				<div class="ugd-alert-top"><span class="ugd-alert-label">${this.esc(__(s.stage))}</span>
+					<span class="ugd-dot-icon ${colors[s.stage] || "gray"}">${this.icon(icons[s.stage] || "file", "sm")}</span></div>
+				<div class="ugd-alert-value">${this.num(s.count)}</div>
+			</div>`).on("click", () => row_list({ row_stage: s.stage })).appendTo($stages);
+		});
+
+		const types = r.by_type || [];
+		const stages = (r.stages || []).map((s) => s.stage);
+		this.render_row_charts($tab, r, types, stages, colors);
+		const n = (v, color) => (v ? this.badge(v, color) : '<span class="ugd-zero">0</span>');
+		$tab.find(".ugd-row-types").html(this.card(__("By authority type"), types.length
+			? `<div class="ugd-table-wrap"><table class="ugd-table"><thead><tr><th>${__("Authority Type")}</th>
+				${stages.map((s) => `<th class="num">${this.esc(__(s))}</th>`).join("")}<th class="num">${__("Total")}</th></tr></thead>
+				<tbody>${types.map((t, i) => `<tr data-i="${i}"><td><b>${this.esc(t.type)}</b></td>
+					${stages.map((s) => `<td class="num">${n(t[s], colors[s])}</td>`).join("")}
+					<td class="num"><b>${t.total}</b></td></tr>`).join("")}</tbody></table></div>`
+			: this.empty(__("No ROW applications yet.")), __("click a row to open its applications")));
+		$tab.find(".ugd-row-types tr[data-i]").on("click", (e) => {
+			const t = types[$(e.currentTarget).data("i")];
+			row_list(t.type && t.type !== __("Not set") ? { authority_type: t.type } : {});
+		});
+
+		const panels = [
+			[__("Past SLA, longest first"), r.late,
+				(x) => this.badge(`${x.days} / ${x.expected} ${__("days")}`, "red")],
+			[__("Work window ending"), r.window, (x) => this.badge(date(x.date), x.over ? "red" : "orange"),
+				__("finish ROW work by")],
+			[__("Restoration pending"), r.restoration, (x) => this.badge(date(x.date), "amber"),
+				__("work done on")],
+		];
+		const $lists = $tab.find(".ugd-row-lists");
+		panels.forEach(([title, rows, right, note]) => {
+			rows = rows || [];
+			const $card = $(`<div class="ugd-card">
+				<div class="ugd-card-head"><div class="ugd-card-title">${this.esc(title)} ${rows.length ? this.badge(rows.length, "gray") : ""}</div>
+					${note ? `<div class="ugd-card-note">${this.esc(note)}</div>` : ""}</div>
+				${this.list_html(rows, right)}</div>`).appendTo($lists);
+			$card.find(".ugd-list-row").on("click", (e) => frappe.set_route("Form", "ROW Application", rows[$(e.currentTarget).data("i")].name));
+		});
+	}
+
+	render_row_charts($tab, r, types, stages, colors) {
+		const $c = (name) => $tab.find(`.ugd-chart[data-c="${name}"]`);
+		const ch = r.charts || {};
+		const used = (r.stages || []).filter((s) => s.count);
+		if (used.length) {
+			this.chart($c("row-stage"), {
+				type: "donut",
+				data: { labels: used.map((s) => __(s.stage)), datasets: [{ name: __("Applications"), values: used.map((s) => s.count) }] },
+				colors: used.map((s) => UGD_COLORS[colors[s.stage]] || UGD_COLORS.gray),
+			});
+		} else $c("row-stage").html(this.empty(__("No ROW applications yet.")));
+
+		const shown = stages.filter((s) => types.some((t) => t[s]));
+		if (types.length && shown.length) {
+			this.chart($c("row-type"), {
+				type: "bar",
+				data: { labels: types.map((t) => t.type), datasets: shown.map((s) => ({ name: __(s), values: types.map((t) => t[s] || 0) })) },
+				colors: shown.map((s) => UGD_COLORS[colors[s]] || UGD_COLORS.gray),
+				barOptions: { stacked: 1, spaceRatio: 0.45 },
+				axisOptions: { xAxisMode: "tick" },
+			});
+		} else $c("row-type").html(this.empty());
+
+		const m = ch.months || { labels: [], applied: [], permitted: [] };
+		if (m.applied.concat(m.permitted).some(Boolean)) {
+			this.chart($c("row-month"), {
+				type: "bar",
+				data: { labels: m.labels, datasets: [
+					{ name: __("Applied"), values: m.applied },
+					{ name: __("Permission Received"), values: m.permitted },
+				] },
+				colors: [UGD_COLORS.blue, UGD_COLORS.green],
+				barOptions: { spaceRatio: 0.4 },
+				axisOptions: { xAxisMode: "tick" },
+			});
+		} else $c("row-month").html(this.empty(__("No applications in the last 12 months.")));
+
+		const a = ch.ageing || { labels: [], values: [] };
+		if (a.values.some(Boolean)) {
+			this.chart($c("row-ageing"), {
+				type: "bar",
+				data: { labels: a.labels, datasets: [{ name: __("Applications"), values: a.values }] },
+				colors: [UGD_COLORS.amber],
+				barOptions: { spaceRatio: 0.4 },
+				axisOptions: { xAxisMode: "tick" },
+			});
+		} else $c("row-ageing").html(this.empty(__("Nothing waiting for permission.")));
+
+		const cost = ch.cost || { labels: [] };
+		const $cost = $tab.find(".ugd-row-cost");
+		if (cost.labels.length) {
+			$cost.html(this.card(__("ROW cost and SD by authority"), '<div class="ugd-chart" data-c="row-cost"></div>', __("top 10")));
+			this.chart($cost.find(".ugd-chart"), {
+				type: "bar",
+				data: { labels: cost.labels, datasets: [
+					{ name: __("ROW Cost Paid"), values: cost.cost },
+					{ name: __("SD Outstanding"), values: cost.sd },
+				] },
+				colors: [UGD_COLORS.teal, UGD_COLORS.amber],
+				barOptions: { spaceRatio: 0.4 },
+				axisOptions: { xAxisMode: "tick" },
+				tooltipOptions: { formatTooltipY: (v) => this.inr(v) },
+			});
+		}
+	}
+
+	// ------------------------------------------------------------ areas
+	render_areas($tab, d) {
+		const areas = d.areas;
 		if (!areas.length) {
-			this.$body.find(".ugd-areas").html(`<div class="ugd-empty">${__("No sites yet.")}</div>`);
+			$tab.html(this.card(__("Area-wise"), this.empty(__("No sites yet."))));
 			return;
 		}
 		const max = Math.max(...areas.map((a) => a.active), 1);
+		const n = (v, color) => (v ? this.badge(v, color) : '<span class="ugd-zero">0</span>');
 		const head = [__("Area"), __("Active"), __("Completed"), __("Avg. Ageing"), __("Overdue"), __("ROW Pending"),
 			__("Open PP"), __("Billing Ready"), __("PO Value"), __("Billed")];
 		const body = areas.map((a, i) => `<tr data-i="${i}">
 			<td><b>${this.esc(a.zone)}</b></td>
-			<td><div class="ugd-bar-cell"><span>${a.active}</span><div class="ugd-meter" style="--accent:${UGD_COLORS.blue}"><span style="width:${this.pct(a.active, max)}%"></span></div></div></td>
+			<td><div class="ugd-bar-cell"><span>${a.active}</span><div class="ugd-bar"><span style="width:${this.pct(a.active, max)}%"></span></div></div></td>
 			<td class="num">${a.completed}</td>
 			<td class="num">${a.avg_ageing}</td>
-			<td class="num">${a.overdue ? `<span class="ugd-pill red">${a.overdue}</span>` : 0}</td>
-			<td class="num">${a.row_pending ? `<span class="ugd-pill amber">${a.row_pending}</span>` : 0}</td>
-			<td class="num">${a.open_pp}</td>
-			<td class="num">${a.billing_ready ? `<span class="ugd-pill green">${a.billing_ready}</span>` : 0}</td>
+			<td class="num">${n(a.overdue, "red")}</td>
+			<td class="num">${n(a.row_pending, "orange")}</td>
+			<td class="num">${n(a.open_pp, "pink")}</td>
+			<td class="num">${n(a.billing_ready, "green")}</td>
 			<td class="num">${this.inr(a.po_value)}</td>
 			<td class="num">${this.inr(a.billed)}</td>
 		</tr>`).join("");
-		const $el = this.$body.find(".ugd-areas");
-		$el.html(`<table class="ugd-table"><thead><tr>${head.map((h, i) => `<th class="${i ? "num" : ""}">${this.esc(h)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>`);
-		$el.find("tr[data-i]").on("click", (e) => {
+		$tab.html(this.card(__("Area-wise"), `<div class="ugd-table-wrap"><table class="ugd-table">
+			<thead><tr>${head.map((h, i) => `<th class="${i ? "num" : ""}">${this.esc(h)}</th>`).join("")}</tr></thead>
+			<tbody>${body}</tbody></table></div>`, __("click a row to see its sites")));
+		$tab.find("tr[data-i]").on("click", (e) => {
 			const area = areas[$(e.currentTarget).data("i")];
 			this.site_list(area.zone && area.zone !== __("Not set") ? { zone: area.zone } : {});
 		});

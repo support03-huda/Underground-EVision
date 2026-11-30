@@ -1,0 +1,556 @@
+{
+ "actions": [],
+ "creation": "2026-11-25 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "site",
+  "job_id",
+  "node_name",
+  "cb1",
+  "vendor",
+  "approval_status",
+  "approved_rate",
+  "project_manager",
+  "pm_user",
+  "cb2",
+  "work_type",
+  "zone",
+  "district",
+  "sec_cost",
+  "survey_length",
+  "extn_length",
+  "total_length",
+  "cb3",
+  "vendor_rate",
+  "projected_cost",
+  "cb4",
+  "mobilisation_amount",
+  "payable_after_mobilisation",
+  "sec_slabs",
+  "slabs",
+  "execution_eligible",
+  "route_offer_eligible",
+  "atc_eligible",
+  "sec_totals",
+  "total_requested",
+  "cb5",
+  "total_paid",
+  "cb6",
+  "balance_amount",
+  "cb7",
+  "can_request_now",
+  "sec_approval",
+  "sent_by",
+  "sent_on",
+  "cb_appr",
+  "approved_by",
+  "approved_on",
+  "cb_appr2",
+  "rejection_reason",
+  "sec_row",
+  "row_rate",
+  "row_cost",
+  "cb8",
+  "row_paid",
+  "row_balance",
+  "sec_pnl",
+  "po_number",
+  "po_unit",
+  "po_qty",
+  "po_rate",
+  "cb9",
+  "po_amount",
+  "billing_amount",
+  "pnl",
+  "cb10",
+  "ff1_status",
+  "civil_length"
+ ],
+ "fields": [
+  {
+   "fieldname": "site",
+   "fieldtype": "Link",
+   "label": "Project ID",
+   "options": "UG Site",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "job_id",
+   "fieldtype": "Data",
+   "label": "Job ID",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "node_name",
+   "fieldtype": "Data",
+   "label": "Site Name",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "vendor",
+   "fieldtype": "Link",
+   "label": "Vendor",
+   "options": "UG Vendor",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only_depends_on": "eval:['Pending Approval','Approved'].includes(doc.approval_status)"
+  },
+  {
+   "fieldname": "approval_status",
+   "fieldtype": "Select",
+   "label": "Rate Approval",
+   "options": "Draft\nPending Approval\nApproved\nRejected",
+   "default": "Draft",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "approved_rate",
+   "fieldtype": "Currency",
+   "label": "Approved Rate (per m)",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "project_manager",
+   "fieldtype": "Link",
+   "label": "Project Manager",
+   "options": "UG Employee",
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "pm_user",
+   "fieldtype": "Link",
+   "label": "PM User",
+   "options": "User",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "work_type",
+   "fieldtype": "Link",
+   "label": "Work Type",
+   "options": "UG Work Type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "zone",
+   "fieldtype": "Link",
+   "label": "Area",
+   "options": "UG Zone",
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "district",
+   "fieldtype": "Link",
+   "label": "Location",
+   "options": "UG District",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_cost",
+   "fieldtype": "Section Break",
+   "label": "Vendor Cost"
+  },
+  {
+   "fieldname": "survey_length",
+   "fieldtype": "Float",
+   "label": "Survey Length (m)",
+   "read_only": 1,
+   "fetch_from": "site.survey_length",
+   "fetch_if_empty": 0
+  },
+  {
+   "fieldname": "extn_length",
+   "fieldtype": "Float",
+   "label": "Extn Length (m)",
+   "read_only_depends_on": "eval:['Pending Approval','Approved'].includes(doc.approval_status)"
+  },
+  {
+   "fieldname": "total_length",
+   "fieldtype": "Float",
+   "label": "Total Length (m)",
+   "bold": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "vendor_rate",
+   "fieldtype": "Currency",
+   "label": "Vendor Rate (per m)",
+   "options": "INR",
+   "read_only_depends_on": "eval:['Pending Approval','Approved'].includes(doc.approval_status)"
+  },
+  {
+   "fieldname": "projected_cost",
+   "fieldtype": "Currency",
+   "label": "Projected Cost",
+   "options": "INR",
+   "read_only": 1,
+   "bold": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "mobilisation_amount",
+   "fieldtype": "Currency",
+   "label": "Mobilisation",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payable_after_mobilisation",
+   "fieldtype": "Currency",
+   "label": "Payable After Mobilisation",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_slabs",
+   "fieldtype": "Section Break",
+   "label": "Slabs"
+  },
+  {
+   "fieldname": "slabs",
+   "fieldtype": "Table",
+   "label": "Slabs",
+   "options": "UG Commercial Slab",
+   "read_only": 1
+  },
+  {
+   "fieldname": "execution_eligible",
+   "fieldtype": "Currency",
+   "label": "Execution Eligible",
+   "options": "INR",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "route_offer_eligible",
+   "fieldtype": "Currency",
+   "label": "Route Offer Eligible",
+   "options": "INR",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "atc_eligible",
+   "fieldtype": "Currency",
+   "label": "ATC Eligible",
+   "options": "INR",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_totals",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "total_requested",
+   "fieldtype": "Currency",
+   "label": "Total Requested",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb5",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_paid",
+   "fieldtype": "Currency",
+   "label": "Total Paid",
+   "options": "INR",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb6",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "balance_amount",
+   "fieldtype": "Currency",
+   "label": "Balance Amount",
+   "options": "INR",
+   "read_only": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "cb7",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "can_request_now",
+   "fieldtype": "Currency",
+   "label": "Can Request Now",
+   "options": "INR",
+   "read_only": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "sec_approval",
+   "fieldtype": "Section Break",
+   "label": "Finance Approval",
+   "collapsible": 0
+  },
+  {
+   "fieldname": "sent_by",
+   "fieldtype": "Link",
+   "label": "Sent By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sent_on",
+   "fieldtype": "Datetime",
+   "label": "Sent On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_appr",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved / Rejected By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved / Rejected On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_appr2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "rejection_reason",
+   "fieldtype": "Small Text",
+   "label": "Rejection Reason",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_row",
+   "fieldtype": "Section Break",
+   "label": "ROW",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "row_rate",
+   "fieldtype": "Currency",
+   "label": "ROW Rate (per m)",
+   "options": "INR",
+   "read_only_depends_on": "eval:['Pending Approval','Approved'].includes(doc.approval_status)"
+  },
+  {
+   "fieldname": "row_cost",
+   "fieldtype": "Currency",
+   "label": "ROW Cost",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb8",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "row_paid",
+   "fieldtype": "Currency",
+   "label": "ROW Paid",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "row_balance",
+   "fieldtype": "Currency",
+   "label": "Balance ROW Amount",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_pnl",
+   "fieldtype": "Section Break",
+   "label": "PO and P&L",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "po_number",
+   "fieldtype": "Data",
+   "label": "PO No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "po_unit",
+   "fieldtype": "Data",
+   "label": "Unit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "po_qty",
+   "fieldtype": "Float",
+   "label": "Qty",
+   "read_only": 1
+  },
+  {
+   "fieldname": "po_rate",
+   "fieldtype": "Currency",
+   "label": "Rate",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb9",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "po_amount",
+   "fieldtype": "Currency",
+   "label": "PO Amount",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "billing_amount",
+   "fieldtype": "Currency",
+   "label": "100% Billing Amount",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pnl",
+   "fieldtype": "Currency",
+   "label": "P&L",
+   "options": "INR",
+   "read_only": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "cb10",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "ff1_status",
+   "fieldtype": "Data",
+   "label": "FF1 Status",
+   "read_only": 1
+  },
+  {
+   "fieldname": "civil_length",
+   "fieldtype": "Float",
+   "label": "Civil Length (m)",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-28 16:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "name": "UG Vendor Commercial",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "UG Admin",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "UG Project Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "UG Billing",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "UG Back Office",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "UG Management",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "field:site",
+ "title_field": "job_id",
+ "show_title_field_in_link": 0,
+ "track_changes": 1,
+ "search_fields": "job_id,vendor"
+}

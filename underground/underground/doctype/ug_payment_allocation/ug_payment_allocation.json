@@ -1,0 +1,129 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-21 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "invoice",
+  "invoice_no",
+  "job_id",
+  "ug_site",
+  "outstanding",
+  "amount",
+  "tds",
+  "penalty",
+  "reward",
+  "other_deduction",
+  "against_retention",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "invoice",
+   "fieldtype": "Link",
+   "label": "Invoice",
+   "options": "UG Invoice",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "invoice_no",
+   "fieldtype": "Data",
+   "label": "Invoice No",
+   "fetch_from": "invoice.invoice_no",
+   "read_only": 1
+  },
+  {
+   "fieldname": "job_id",
+   "fieldtype": "Data",
+   "label": "Job ID",
+   "fetch_from": "invoice.job_id",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ug_site",
+   "fieldtype": "Link",
+   "label": "Project ID",
+   "options": "UG Site",
+   "fetch_from": "invoice.ug_site",
+   "read_only": 1
+  },
+  {
+   "fieldname": "outstanding",
+   "fieldtype": "Currency",
+   "label": "Outstanding",
+   "options": "INR",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Received",
+   "options": "INR",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "tds",
+   "fieldtype": "Currency",
+   "label": "TDS",
+   "options": "INR",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "penalty",
+   "fieldtype": "Currency",
+   "label": "Penalty",
+   "options": "INR",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "reward",
+   "fieldtype": "Currency",
+   "label": "Reward",
+   "options": "INR",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "other_deduction",
+   "fieldtype": "Currency",
+   "label": "Other Deduction",
+   "options": "INR",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "against_retention",
+   "fieldtype": "Check",
+   "label": "Retention Release",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Data",
+   "label": "Remarks"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-23 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "name": "UG Payment Allocation",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

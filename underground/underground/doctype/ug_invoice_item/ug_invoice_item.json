@@ -1,0 +1,151 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-20 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "po_line",
+  "item_code",
+  "description",
+  "hsn_sac",
+  "uom",
+  "qty",
+  "rate",
+  "amount",
+  "sec_po",
+  "line_item",
+  "airtel_po",
+  "po_number",
+  "po_qty",
+  "cb_po",
+  "po_amount",
+  "billed_before"
+ ],
+ "fields": [
+  {
+   "fieldname": "po_line",
+   "fieldtype": "Data",
+   "label": "PO Line Ref",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "item_code",
+   "fieldtype": "Data",
+   "label": "Item Code",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description of Goods & Services",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 4
+  },
+  {
+   "fieldname": "hsn_sac",
+   "fieldtype": "Data",
+   "label": "HSN / SAC",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Data",
+   "label": "UOM",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "label": "Qty",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "rate",
+   "fieldtype": "Currency",
+   "label": "Unit Price",
+   "options": "INR",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Total Amount",
+   "options": "INR",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "sec_po",
+   "fieldtype": "Section Break",
+   "label": "Against the PO"
+  },
+  {
+   "fieldname": "line_item",
+   "fieldtype": "Data",
+   "label": "PO Line No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "airtel_po",
+   "fieldtype": "Link",
+   "label": "PO",
+   "options": "Airtel PO",
+   "read_only": 1
+  },
+  {
+   "fieldname": "po_number",
+   "fieldtype": "Data",
+   "label": "PO No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "po_qty",
+   "fieldtype": "Float",
+   "label": "PO Qty",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_po",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "po_amount",
+   "fieldtype": "Currency",
+   "label": "PO Line Amount",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "billed_before",
+   "fieldtype": "Currency",
+   "label": "Billed Before",
+   "options": "INR",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-21 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "name": "UG Invoice Item",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

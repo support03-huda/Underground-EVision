@@ -1,3 +1,4 @@
+// Last edited: 2026-11-28  (2026-11-28: Survey and ROW one tab; ROW reason next to ROW Required)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -18,10 +19,18 @@ frappe.ui.form.on("UG Site", {
 	},
 
 	refresh(frm) {
+		// 2026-11-27: Route Name again from the KMZ (nearest named places along the route)
+		if (!frm.is_new() && frm.doc.kmz_map && frm.perm[0] && frm.perm[0].write) {
+			frm.add_custom_button(__("Fetch Route Name from KMZ"), () =>
+				frappe.call({ method: "underground.route_namer.refresh_route", args: { site: frm.doc.name }, freeze: true,
+					freeze_message: __("Finding the places along the route...") }).then(() => frm.reload_doc()), __("KMZ"));
+		}
 		render_stage_journey(frm);
 		show_indicators(frm);
 		color_final_length(frm);
 		render_kmz_map(frm);
+		render_pp_list(frm);
+		render_finance(frm);
 		add_approval_buttons(frm);
 		if (frm.is_new() || frm.doc.is_mobilization) return;
 
@@ -45,11 +54,29 @@ frappe.ui.form.on("UG Site", {
 				frappe.new_doc("UG Daily Progress", { ug_site: frm.doc.name });
 			}, __("Create"));
 		}
-		if (["In Progress", "Closed"].includes(frm.doc.pm_approval_status)) {
+		// 2026-11-23: on ERPNext Stock the site's material moves through ERPNext's Material Request and Stock Entry
+		if (frappe.boot.ug_erp_stock) {
+			if (frm.doc.site_feasibility === "Feasible") {
+				frm.add_custom_button(__("Material Request"), () =>
+					frappe.new_doc("Material Request", { material_request_type: "Material Transfer", ug_site: frm.doc.name }), __("Create"));
+			}
+			if (frm.doc.vlc_code) {
+				frm.add_custom_button(__("Outward (Challan)"), () =>
+					frappe.new_doc("Stock Entry", { stock_entry_type: "Material Transfer", ug_site: frm.doc.name }), __("Create"));
+				frm.add_custom_button(__("Consumption"), () =>
+					frappe.new_doc("Stock Entry", { stock_entry_type: "Material Issue", ug_site: frm.doc.name, ug_purpose: "Consumption" }),
+				__("Create"));
+				frm.add_custom_button(__("Return to Store"), () =>
+					frappe.new_doc("Stock Entry", { stock_entry_type: "Material Transfer", from_warehouse: frm.doc.erp_warehouse }),
+				__("Create"));
+				// 2026-11-24: site done -> usable left-over to the Project Manager's stock, the rest as wastage
+				if (frm.doc.project_manager) frm.add_custom_button(__("Release Balance to PM"), () => ug_release_to_pm(frm), __("Create"));
+			}
+		} else if (["In Progress", "Closed"].includes(frm.doc.pm_approval_status)) {
 			frm.add_custom_button(__("Material Request"), () =>
 				frappe.new_doc("UG Material Request", { ug_site: frm.doc.name }), __("Create"));
 		}
-		if (frm.doc.vlc_code) {
+		if (frm.doc.vlc_code && !frappe.boot.ug_erp_stock) {
 			frm.add_custom_button(__("Material Order"), () => {
 				frappe.model.with_doctype("UG Material Order", () => {
 					const order = frappe.model.get_new_doc("UG Material Order");
@@ -61,6 +88,15 @@ frappe.ui.form.on("UG Site", {
 			}, __("Create"));
 		}
 		frm.add_custom_button(__("Punch Points from List"), () => add_punch_points(frm), __("Create"));
+		// 2026-11-28: roles from UG Settings -> Who Can Do What
+		if (!frm.doc.is_mobilization && frappe.user.has_role((frappe.boot.ug_roles || {}).roles_invoice_create || ["UG Billing", "UG Admin", "System Manager"])) {
+			// an invoice starts from the job's ATC certificate not billed yet
+			frm.add_custom_button(__("Invoice"), () => frappe.db.get_list("UG Billing Certificate", {
+				filters: { ug_site: frm.doc.name }, fields: ["name"], order_by: "certificate_date desc", limit: 1,
+			}).then((rows) => rows.length
+				? frappe.new_doc("UG Invoice", { billing_certificate: rows[0].name })
+				: frappe.msgprint(__("Upload the job's ATC certificate first (Create → ATC Certificate)."))), __("Create"));
+		}
 	},
 
 	final_optical_length: color_final_length,
@@ -357,7 +393,7 @@ function fill_from_po(frm) {
 				Object.assign(frm.add_child("po_lines"), line, { amount: flt(line.qty) * flt(line.rate) })
 			);
 			frm.refresh_field("po_lines");
-			const missing = ["work_type", "zone"].filter((f) => !frm.doc[f]).map((f) => __(frappe.meta.get_label(frm.doctype, f)));
+			const missing = ["work_type"].filter((f) => !frm.doc[f]).map((f) => __(frappe.meta.get_label(frm.doctype, f)));
 			frappe.show_alert({
 				message: __("Filled from PO {0} ({1}): {2} line(s), node {3}.", [
 					po.po_number, po.po_type, po.po_lines.length, po.node_id || "?",
@@ -426,15 +462,18 @@ const APPROVALS = [
 function add_approval_buttons(frm) {
 	if (frm.is_new()) return;
 	APPROVALS.forEach(({ kind, prefix, user_field }) => {
+		if (kind === "Vendor") return; // 2026-11-25: the vendor approves / closes nothing; the assigned vendor is fixed
 		const status = frm.doc[`${prefix}_approval_status`];
 		const group = __(kind);
 		// Only the assigned person approves, rejects or closes; Admin / Back Office follow the board.
 		const assignee = frm.doc[user_field] === frappe.session.user;
+		// 2026-11-24: Admin may approve / reject / close on behalf of the assigned person
+		const admin = frappe.user.has_role(["UG Admin", "System Manager"]);
 		const act = (action) => () => window.ug_assignment_action(frm.doc.name, kind, action, () => frm.reload_doc());
-		if (status === "In Progress" && assignee) frm.add_custom_button(__("Close"), act("close"), group);
+		if (status === "In Progress" && (assignee || admin)) frm.add_custom_button(__("Close"), act("close"), group);
 		if (status !== "Pending") return;
-		if (assignee) {
-			frm.add_custom_button(__("Approve"), act("approve"), group);
+		if (assignee || admin) {
+			frm.add_custom_button(assignee ? __("Approve") : __("Approve (as Admin)"), act("approve"), group);
 			frm.add_custom_button(__("Reject"), act("reject"), group);
 		}
 		if (frm.doc[user_field] !== frappe.session.user && frm.perm[0] && frm.perm[0].write) {
@@ -449,7 +488,31 @@ function add_approval_buttons(frm) {
 
 const KMZ_COLORS = {
 	proposed: "#dc2626", existing: "#2563eb", site: "#16a34a", tapping: "#f59e0b", point: "#6b7280", post: "#7c3aed",
+	survey: "#0891b2",  // 2026-11-28: survey route from the survey lat / long and geo-tagged survey photos
 };
+
+// 2026-11-28: the survey as walked: Survey Start -> geo-tagged survey photos (nearest the start first) -> Survey End
+function survey_track(doc) {
+	const ok = (lat, lon) => flt(lat) && flt(lon);
+	const start = ok(doc.survey_start_latitude, doc.survey_start_longitude)
+		? { lat: flt(doc.survey_start_latitude), lon: flt(doc.survey_start_longitude), label: __("Survey Start"), kind: "start" } : null;
+	const end = ok(doc.survey_latitude, doc.survey_longitude)
+		? { lat: flt(doc.survey_latitude), lon: flt(doc.survey_longitude), label: __("Survey End"), kind: "end" } : null;
+	const photos = (doc.survey_photos || []).filter((p) => ok(p.latitude, p.longitude))
+		.map((p, i) => ({ lat: flt(p.latitude), lon: flt(p.longitude), label: p.caption || __("Survey Photo {0}", [i + 1]), kind: "photo" }));
+	const metres = (a, b) => {
+		const r = Math.PI / 180, R = 6371000;
+		const x = (b.lon - a.lon) * r * Math.cos(((a.lat + b.lat) / 2) * r), y = (b.lat - a.lat) * r;
+		return Math.sqrt(x * x + y * y) * R;
+	};
+	const from = start || end || photos[0];
+	if (from) photos.sort((a, b) => metres(from, a) - metres(from, b));
+	const points = [start, ...photos, end].filter(Boolean);
+	let length = 0;
+	for (let i = 1; i < points.length; i++) length += metres(points[i - 1], points[i]);
+	return { points, length };
+}
+
 
 function render_kmz_map(frm) {
 	const field = frm.get_field("kmz_map_html");
@@ -468,7 +531,8 @@ function render_kmz_map(frm) {
 	};
 	const pre = parse(frm.doc.kmz_map);
 	const post = parse(frm.doc.post_survey_kmz_map);
-	if (!(pre || post) || !window.L) {
+	const survey = survey_track(frm.doc);  // 2026-11-28
+	if (!(pre || post || survey.points.length) || !window.L) {
 		field.$wrapper.html(`<div class="text-muted small">${__("Attach the KMZ file above to see the route on the map.")}</div>`);
 		return;
 	}
@@ -483,12 +547,17 @@ function render_kmz_map(frm) {
 			<span>${swatch(KMZ_COLORS.proposed)}${__("Proposed route")} <b>${format_number(frm.doc.kmz_route_length || 0, null, 0)} m</b></span>
 			<span>${swatch(KMZ_COLORS.existing, true)}${__("Existing route")} <b>${format_number(frm.doc.kmz_existing_route_length || 0, null, 0)} m</b></span>
 			${post ? `<span>${swatch(KMZ_COLORS.post)}${__("Post-Survey route")} <b>${format_number(frm.doc.survey_length || 0, null, 0)} m</b></span>` : ""}
+			${survey.points.length ? `<span>${swatch(KMZ_COLORS.survey, true)}${__("Survey (lat / long, photos)")} <b>${format_number(survey.length, null, 0)} m</b></span>` : ""}
 			<span>${dot(KMZ_COLORS.site)}${__("Tower (End)")}</span>
 			<span>${dot(KMZ_COLORS.tapping)}${__("Tapping (Start)")}</span>
 		</div>`);
 	const el = field.$wrapper.find(".ug-kmz-map")[0];
 
-	const map = L.map(el, { scrollWheelZoom: false });
+	// Mouse-wheel zoom once the map is clicked (so scrolling the form does not zoom it), off again
+	// when the mouse leaves; the + / - buttons and double-click always zoom.
+	const map = L.map(el, { scrollWheelZoom: false, zoomControl: true, doubleClickZoom: true, maxZoom: 20 });
+	map.on("click focus", () => map.scrollWheelZoom.enable());
+	map.on("mouseout", () => map.scrollWheelZoom.disable());
 	const tiles = frappe.utils.map_defaults.tiles;
 	const street = L.tileLayer(tiles.default_tile.url, tiles.default_tile.options).addTo(map);
 	const satellite = L.layerGroup([
@@ -502,7 +571,9 @@ function render_kmz_map(frm) {
 		style: (f) =>
 			f.properties.route === "Existing"
 				? { color: KMZ_COLORS.existing, weight: 4, dashArray: "8 6" }
-				: { color: is_post ? KMZ_COLORS.post : KMZ_COLORS.proposed, weight: 5 },
+				: f.properties.route === "Other"
+					? { color: "#9a9a93", weight: 3, dashArray: "4 6" }
+					: { color: is_post ? KMZ_COLORS.post : KMZ_COLORS.proposed, weight: 5 },
 		pointToLayer: (f, latlng) =>
 			L.circleMarker(latlng, {
 				radius: is_post ? 9 : 8,
@@ -524,8 +595,43 @@ function render_kmz_map(frm) {
 	const overlays = {};
 	if (pre) overlays[__("Pre-Survey KMZ")] = kmz_layer(pre, false).addTo(map);
 	if (post) overlays[__("Post-Survey KMZ")] = kmz_layer(post, true).addTo(map);
-	L.control.layers({ [__("Street")]: street, [__("Satellite")]: satellite }, overlays, { collapsed: false }).addTo(map);
+	// 2026-11-28: survey lat / long and geo-tagged photos, own colour
+	if (survey.points.length) {
+		const g = L.featureGroup();
+		if (survey.points.length > 1) {
+			L.polyline(survey.points.map((p) => [p.lat, p.lon]), { color: KMZ_COLORS.survey, weight: 4, dashArray: "2 8", lineCap: "round" }).addTo(g);
+		}
+		survey.points.forEach((p) => {
+			const big = p.kind !== "photo";
+			L.circleMarker([p.lat, p.lon], {
+				radius: big ? 8 : 5, color: "#ffffff", weight: 2, fillOpacity: 1,
+				fillColor: p.kind === "end" ? KMZ_COLORS.site : p.kind === "start" ? KMZ_COLORS.tapping : KMZ_COLORS.survey,
+			}).bindTooltip(frappe.utils.escape_html(p.label), { permanent: big, direction: "right", offset: [8, 0] }).addTo(g);
+		});
+		overlays[__("Survey (lat / long)")] = g.addTo(map);
+	}
+	const layers_control = L.control.layers({ [__("Street")]: street, [__("Satellite")]: satellite }, overlays,
+		{ collapsed: false }).addTo(map);
+	add_row_stretches(frm, map, layers_control);
 	const route = L.featureGroup(Object.values(overlays));
+	const fit_route = () => route.getBounds().isValid()
+		&& map.fitBounds(route.getBounds(), { padding: [40, 40], maxZoom: 18 });
+	const FitControl = L.Control.extend({
+		options: { position: "topleft" },
+		onAdd() {
+			const btn = L.DomUtil.create("a", "leaflet-bar");
+			btn.href = "#";
+			btn.title = __("Show whole route");
+			btn.innerHTML = "&#x2922;";
+			btn.style.cssText = "display:block;width:30px;height:30px;line-height:30px;text-align:center;background:#fff;font-size:16px;color:#333";
+			L.DomEvent.on(btn, "click", (e) => {
+				L.DomEvent.stop(e);
+				fit_route();
+			});
+			return btn;
+		},
+	});
+	new FitControl().addTo(map);
 
 	// The map is drawn while its tab may be hidden: fit it once it gets a size.
 	let fitted = false;
@@ -533,12 +639,83 @@ function render_kmz_map(frm) {
 		if (!el.offsetWidth) return;
 		map.invalidateSize();
 		if (!fitted && route.getBounds().isValid()) {
-			map.fitBounds(route.getBounds(), { padding: [40, 40], maxZoom: 18 });
+			fit_route();
 			fitted = true;
 		}
 	});
 	frm._kmz_observer.observe(el);
 	frm._kmz_map = map;
+}
+
+// FF1 / Punch Points tab: this site's punch points, with Add buttons (the punch points live on the site).
+function render_pp_list(frm) {
+	const field = frm.get_field("pp_list_html");
+	if (!field) return;
+	const $w = field.$wrapper.empty();
+	if (frm.is_new()) {
+		$w.html(`<div class="text-muted">${__("Save the site first, then add its punch points.")}</div>`);
+		return;
+	}
+	const esc = frappe.utils.escape_html;
+	const $bar = $(`<div style="display:flex;gap:8px;margin-bottom:10px">
+		<button class="btn btn-xs btn-primary ug-pp-list">${__("Add Punch Points from List")}</button>
+		<button class="btn btn-xs btn-default ug-pp-new">${__("New Punch Point")}</button>
+		<button class="btn btn-xs btn-default ug-pp-report">${__("Punch Point Report")}</button></div>`).appendTo($w);
+	$bar.find(".ug-pp-list").on("click", () => add_punch_points(frm));
+	$bar.find(".ug-pp-report").on("click", () =>
+		frappe.set_route("query-report", "Site Punch Points", { view: "All Punch Points", ug_site: frm.doc.name, only_open: 0 }));
+	$bar.find(".ug-pp-new").on("click", () => frappe.new_doc("UG Punch Point", { ug_site: frm.doc.name }));
+	const $list = $(`<div class="text-muted">${__("Loading...")}</div>`).appendTo($w);
+	frappe.db.get_list("UG Punch Point", {
+		filters: { ug_site: frm.doc.name },
+		fields: ["name", "pp_round", "pp_category", "sub_category", "issue_description", "responsible_party", "status", "current_ageing"],
+		order_by: "pp_round asc, creation asc",
+		limit: 500,
+	}).then((rows) => {
+		if (!rows.length) {
+			$list.html(__("No punch points yet."));
+			return;
+		}
+		const pill = { Open: "red", "In Progress": "orange", Closed: "green" };
+		const body = rows.map((r) => `<tr data-name="${esc(r.name)}" style="cursor:pointer">
+			<td>${esc(r.name)}</td><td class="text-center">${r.pp_round || ""}</td>
+			<td>${esc(r.pp_category || "")}${r.sub_category ? `<br><small class="text-muted">${esc(r.sub_category)}</small>` : ""}</td>
+			<td>${esc(r.issue_description || "")}</td><td>${esc(r.responsible_party || "")}</td>
+			<td><span class="indicator-pill ${pill[r.status] || "gray"}">${esc(__(r.status || ""))}</span></td>
+			<td class="text-right">${r.status === "Closed" ? "" : cint(r.current_ageing) + " " + __("days")}</td></tr>`).join("");
+		$list.removeClass("text-muted").html(`<table class="table table-bordered table-hover" style="font-size:12px;margin:0">
+			<thead><tr><th>${__("ID")}</th><th>${__("Round")}</th><th>${__("Category")}</th><th>${__("Issue")}</th>
+			<th>${__("Responsible")}</th><th>${__("Status")}</th><th class="text-right">${__("Ageing")}</th></tr></thead>
+			<tbody>${body}</tbody></table>`);
+		$list.find("tr[data-name]").on("click", (e) => frappe.set_route("Form", "UG Punch Point", e.currentTarget.dataset.name));
+	});
+}
+
+// Each ROW Application's stretch (portal Start -> End lat / long) on the KMZ map, orange dashed.
+function add_row_stretches(frm, map, layers_control) {
+	if (frm.is_new()) return;
+	frappe.db.get_list("ROW Application", {
+		filters: { ug_site: frm.doc.name, start_latitude: ["!=", 0], end_latitude: ["!=", 0] },
+		fields: ["name", "row_authority", "ulb_name", "permission_status", "duct_length_m",
+			"start_latitude", "start_longitude", "end_latitude", "end_longitude"],
+		limit: 100,
+	}).then((rows) => {
+		if (!rows.length || frm._kmz_map !== map) return;
+		const esc = frappe.utils.escape_html;
+		const group = L.layerGroup();
+		rows.forEach((r) => {
+			const a = [r.start_latitude, r.start_longitude], b = [r.end_latitude, r.end_longitude];
+			const label = `${esc(r.row_authority || r.ulb_name || r.name)} · ${esc(__(r.permission_status || ""))}`
+				+ (r.duct_length_m ? ` · ${format_number(r.duct_length_m, null, 0)} m` : "");
+			L.polyline([a, b], { color: "#ea580c", weight: 6, opacity: 0.85, dashArray: "2 10", lineCap: "round" })
+				.bindTooltip(label, { sticky: true }).on("click", () => frappe.set_route("Form", "ROW Application", r.name))
+				.addTo(group);
+			[a, b].forEach((p, i) => L.circleMarker(p, { radius: 6, color: "#ea580c", weight: 2, fillColor: "#fff", fillOpacity: 1 })
+				.bindTooltip(`${__("ROW")} ${i ? __("End") : __("Start")}: ${label}`).addTo(group));
+		});
+		group.addTo(map);
+		layers_control.addOverlay(group, __("ROW Stretches"));
+	});
 }
 
 function add_punch_points(frm) {
@@ -609,20 +786,47 @@ frappe.ui.form.on("UG Site Cable", {
 });
 
 // ---------------------------------------------------------------- Stage Journey
-// The nine stages across the top of the form: done, current (red when past its SLA) and to come,
+// The journey steps (UG_STEPS) across the top of the form: done, current (red when past its SLA) and to come,
 // each with its SLA days and owner, and the site's 180-day clock below. A stage opens its tab.
 const UG_STAGES = [
 	{ name: "1 - PO Receipt", short: __("PO"), tab: "tab_po" },
 	{ name: "2 - KMZ and Team", short: __("KMZ & Team"), tab: "tab_kmz" },
 	{ name: "3 - Survey and Feasibility", short: __("Survey"), tab: "tab_survey" },
-	{ name: "4 - SLD and Exceptions", short: __("SLD"), tab: "tab_survey" },
-	{ name: "5 - CWIP, ROW, Job ID, VLC", short: __("CWIP · ROW · VLC"), tab: "tab_row" },
+	{ name: "4 - SLD and Exceptions", short: __("SLD"), tab: "tab_sld" },
+	{ name: "5 - CWIP, ROW, Job ID, VLC", short: __("CWIP · ROW · VLC"), tab: "tab_cwip" },
 	{ name: "6 - Material", short: __("Material"), tab: "tab_material" },
 	{ name: "7 - Execution", short: __("Execution"), tab: "tab_execution" },
 	{ name: "8 - FF1, PP, ATC", short: __("FF1 · PP · ATC"), tab: "tab_ff1" },
 	{ name: "9 - Closure and Billing", short: __("Billing"), tab: "tab_closure" },
 ];
 const UG_SITE_DAYS = 180;
+
+// The steps shown on the Stage Journey, in the order of the form's tabs. Each step is done when its
+// own work is done; `stage` is the backend stage whose SLA days it shows. The backend stages
+// (UG_STAGES, current_stage, the SLA and the 180-day clock) are not changed by this list.
+const UG_ROW_DONE = ["All Received", "Not Required"];
+const UG_STEPS = [
+	{ short: __("PO"), tab: "tab_po", stage: "1 - PO Receipt", done: (d) => (d.po_lines || []).length > 0 || !!d.po_number },
+	{ short: __("KMZ"), tab: "tab_kmz", stage: "2 - KMZ and Team", done: (d) => !!cint(d.kmz_received) },
+	// 2026-11-27: steps in the process order of the tabs (PO, KMZ, Survey, SLD, CWIP / VLC, ROW, Job ID ...)
+	{ short: __("Survey"), tab: "tab_survey", stage: "3 - Survey and Feasibility",
+		done: (d) => d.survey_status === "Done" && d.survey_photos_received === "Yes" },
+	{ short: __("SLD"), tab: "tab_sld", stage: "4 - SLD and Exceptions", done: (d) => !!cint(d.sld_prepared) },
+	{ short: __("CWIP / VLC"), tab: "tab_cwip", stage: "5 - CWIP, ROW, Job ID, VLC", done: (d) => !!d.cwip_id && !!d.vlc_code },
+	// 2026-11-28: ROW sits in the Survey / ROW tab now
+	{ short: __("ROW"), tab: "tab_survey", stage: "5 - CWIP, ROW, Job ID, VLC",
+		done: (d) => d.row_required === "No" || UG_ROW_DONE.includes(d.row_overall_status) },
+	{ short: __("Job ID"), tab: "tab_job", stage: "5 - CWIP, ROW, Job ID, VLC",
+		done: (d) => !!d.job_id && d.job_id_approval_status === "Approved" },
+	{ short: __("Material"), tab: "tab_material", stage: "6 - Material", done: (d) => !!cint(d.material_dispatched) },
+	{ short: __("Execution"), tab: "tab_execution", stage: "7 - Execution",
+		done: (d) => d.otdr_status === "Passed" || !["", null, undefined, "Pending"].includes(d.ff1_submission_status) },
+	{ short: __("FF1 / PP"), tab: "tab_ff1", stage: "8 - FF1, PP, ATC",
+		done: (d) => d.ff1_submission_status === "Accepted" && ["No PP", "All Closed", "", null, undefined].includes(d.pp_closure_status) },
+	{ short: __("ATC"), tab: "tab_atc", stage: "8 - FF1, PP, ATC", done: (d) => d.atc_status === "Approved" },
+	{ short: __("Closure"), tab: "tab_closure", stage: "9 - Closure and Billing", done: (d) => d.handover_status === "Handed Over" },
+	{ short: __("Billing"), tab: "tab_billing", stage: "9 - Closure and Billing", done: (d) => d.billing_status === "Paid" },
+];
 
 function ug_stage_slas() {
 	if (!frappe._ug_stage_slas) {
@@ -642,24 +846,25 @@ function render_stage_journey(frm) {
 		wrapper.find(".ug-journey").remove();
 		const d = frm.doc;
 		const stages = d.is_mobilization ? [UG_STAGES[0], UG_STAGES[8]] : UG_STAGES;
+		const flow = d.is_mobilization ? [UG_STEPS[0], UG_STEPS[UG_STEPS.length - 1]] : UG_STEPS;
 		const ended = { Completed: "done", Truncated: "stopped", "MO - Billing Only": "done" }[d.current_stage];
-		let current = stages.findIndex((s) => s.name === d.current_stage);
-		if (ended) current = ended === "done" ? stages.length : -1;
 		const ageing = cint(d.site_ageing);
 		const overdue = cint(d.stage_overdue) === 1;
 
+		// Done = its own work is done; the first step not done is "now" (red when the site's stage is overdue).
+		const done = flow.map((s) => ended === "done" || !!s.done(d));
+		const current = ended ? -1 : done.indexOf(false);
 		const states = {};
-		const steps = stages.map((s, i) => {
-			const sla = slas[s.name] || {};
-			const state = ended === "stopped" ? "todo" : i < current ? "done" : i === current ? (overdue ? "late" : "now") : "todo";
-			states[s.name] = state;
+		const steps = flow.map((s, i) => {
+			const sla = slas[s.stage] || {};
+			const state = ended === "stopped" ? "todo" : done[i] ? "done" : i === current ? (overdue ? "late" : "now") : "todo";
+			states[s.tab] = state;
 			const days = sla.end_day != null ? __("Day {0}–{1}", [cint(sla.start_day), cint(sla.end_day)]) : "";
-			const tip = [s.name, days, sla.owner_role].filter(Boolean).join(" · ");
+			const tip = [s.short, s.stage, days, sla.owner_role].filter(Boolean).join(" · ");
 			const dot = state === "done" ? frappe.utils.icon("check", "xs") : i + 1;
 			return `<button type="button" class="ug-step ${state}" data-tab="${s.tab}" title="${frappe.utils.escape_html(tip)}">
 				<span class="ug-dot">${dot}</span>
 				<span class="ug-step-label">${frappe.utils.escape_html(s.short)}</span>
-				<span class="ug-step-sub">${days}</span>
 			</button>`;
 		});
 
@@ -710,30 +915,15 @@ function render_stage_journey(frm) {
 	});
 }
 
-// Each tab gets the colour of its stage: green done, blue now, red late, grey to come.
-const UG_TAB_STAGES = {
-	tab_po: ["1 - PO Receipt"],
-	tab_kmz: ["2 - KMZ and Team"],
-	tab_cwip: ["5 - CWIP, ROW, Job ID, VLC"],
-	tab_survey: ["3 - Survey and Feasibility", "4 - SLD and Exceptions"],
-	tab_row: ["5 - CWIP, ROW, Job ID, VLC"],
-	tab_job: ["5 - CWIP, ROW, Job ID, VLC"],
-	tab_material: ["6 - Material"],
-	tab_execution: ["7 - Execution"],
-	tab_ff1: ["8 - FF1, PP, ATC"],
-	tab_closure: ["9 - Closure and Billing"],
-};
-
+// Each tab gets the colour of its journey step: green done, blue now, red late, grey to come.
 function color_stage_tabs(frm, states) {
 	$(frm.layout.wrapper).addClass("ug-site-form");
 	for (const tab of frm.layout.tabs || []) {
 		const link = tab.tab_link && tab.tab_link.find(".nav-link");
 		if (!link || !link.length) continue;
 		link.removeClass("ug-tab-done ug-tab-now ug-tab-late ug-tab-todo");
-		const own = (UG_TAB_STAGES[tab.df.fieldname] || []).map((name) => states[name]).filter(Boolean);
-		if (!own.length) continue;
-		const state = own.includes("late") ? "late" : own.includes("now") ? "now" : own.every((s) => s === "done") ? "done" : "todo";
-		link.addClass(`ug-tab-${state}`);
+		const state = states[tab.df.fieldname];
+		if (state) link.addClass(`ug-tab-${state}`);
 	}
 }
 
@@ -758,7 +948,7 @@ frappe.dom.set_style(`
 .ug-journey-facts { color: var(--text-muted); font-size: var(--text-sm); }
 .ug-late { color: var(--red-600); }
 .ug-steps { display: flex; overflow-x: auto; padding-bottom: 4px; }
-.ug-step { flex: 1 0 92px; position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
+.ug-step { flex: 1 0 70px; position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
 	background: none; border: 0; padding: 0 4px; cursor: pointer; color: var(--text-muted); }
 .ug-step::before { content: ""; position: absolute; top: 14px; left: -50%; width: 100%; height: 2px; background: var(--gray-300); z-index: 0; }
 .ug-step:first-child::before { display: none; }
@@ -787,3 +977,100 @@ frappe.dom.set_style(`
 @keyframes ug-pulse { 50% { box-shadow: 0 0 0 7px transparent; } }
 @media (prefers-reduced-motion: reduce) { .ug-step .ug-dot { animation: none !important; } }
 `);
+
+
+// Billing tab: physical progress and financial progress of the job, side by side, and financial closure.
+function render_finance(frm) {
+	const field = frm.get_field("finance_html");
+	if (!field || frm.is_new() || frm.doc.is_mobilization) return;
+	const $w = field.$wrapper;
+	const esc = frappe.utils.escape_html;
+	const money = (v) => format_currency(v || 0, "INR", 0);
+	frappe.call({ method: "underground.underground.doctype.ug_invoice.ug_invoice.job_finance", args: { site: frm.doc.name } })
+		.then(({ message: f }) => {
+			const bar = (p) => `<div style="background:var(--gray-200);border-radius:4px;height:8px;margin-top:3px">
+				<div style="width:${Math.min(p, 100)}%;height:8px;border-radius:4px;background:${p >= 100 ? "var(--green-500)" : "var(--blue-500)"}"></div></div>`;
+			const fin = [
+				[__("Total Approved PO Value"), money(f.po_value)],
+				[__("ATC Billing"), money(f.atc_billed)],  // 2026-11-28: ATC only
+				[__("Total Invoiced (excl. GST)"), money(f.invoiced_basic)],
+				[__("Total Invoiced (incl. GST)"), money(f.invoiced_total)],
+				[__("Actual Payment Received"), money(f.received)],
+				[__("Retention Outstanding"), money(f.retention)],
+				[__("Penalties / Deductions"), money(f.deductions)],
+				[__("Rewards"), money(f.rewards)],
+				[__("Outstanding Receivables"), `<b>${money(f.outstanding)}</b>`],
+				[__("Payment Realization"), `<b>${f.realization}%</b>`],
+			];
+			const pill = (text, color) => `<span class="indicator-pill ${color}">${esc(__(text || ""))}</span>`;
+			$w.html(`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
+				<div class="frappe-card" style="padding:12px">
+					<div style="display:flex;justify-content:space-between"><b>${__("A. Physical Site Progress")}</b>
+						${pill(f.operational_status, f.operational_status === "Completed" ? "green" : "blue")}</div>
+					${f.physical.map((p) => `<div style="margin-top:8px;font-size:12px">${esc(p.label)}<span style="float:right">${p.percent}%</span>${bar(p.percent)}</div>`).join("")}
+					<div style="margin-top:10px"><b>${__("Overall Completion")}: ${f.overall}%</b>${bar(f.overall)}</div>
+				</div>
+				<div class="frappe-card" style="padding:12px">
+					<div style="display:flex;justify-content:space-between"><b>${__("B. Financial Progress")}</b>
+						${pill(f.financial_status, f.financial_status === "Financially Closed" ? "green" : "orange")}</div>
+					<table class="table table-sm" style="font-size:12px;margin-top:6px">${fin.map(([l, v]) =>
+						`<tr><td>${l}</td><td class="text-right">${v}</td></tr>`).join("")}</table>
+				</div></div>`);
+		});
+	if (frappe.user.has_role(["UG Billing Approver", "UG Admin", "System Manager"])) {
+		const reopen = frm.doc.financial_status === "Financially Closed";
+		frm.add_custom_button(reopen ? __("Reopen Financially") : __("Close Financially"), () =>
+			frappe.confirm(reopen ? __("Reopen this job financially?") : __("Close this job financially? All stages must be billed and every invoice settled, retention included."),
+				() => frappe.call({ method: "underground.underground.doctype.ug_invoice.ug_invoice.close_financially",
+					args: { site: frm.doc.name, reopen: reopen ? 1 : 0 }, freeze: true }).then(() => frm.reload_doc())), __("Billing"));
+	}
+	if (frappe.user.has_role(["UG ATC Manager", "UG Admin", "System Manager"])) {
+		frm.add_custom_button(__("ATC Certificate"), () => frappe.new_doc("UG Billing Certificate", { ug_site: frm.doc.name }), __("Create"));
+	}
+	// 2026-11-21: Airtel Material Reco of this job, filled by the system from the stock records
+	// 2026-11-28: roles from UG Settings -> Who Can Do What
+	if (frappe.user.has_role((frappe.boot.ug_roles || {}).roles_material_reco || ["UG Material Team", "UG Warehouse", "UG Billing", "UG Admin", "System Manager"])) {
+		frm.add_custom_button(__("Material Reco (Airtel)"), () => frappe.new_doc("UG Material Reco", { ug_site: frm.doc.name }), __("Create"));
+	}
+}
+
+// 2026-11-24: "Release Balance to PM": what is left in the site's warehouse; the usable part goes to the
+// Project Manager's own stock (for his next site), the difference is booked as wastage (Damage / Scrap).
+function ug_release_to_pm(frm) {
+	frappe.call({ method: "underground.pm_stock.release_preview", args: { site: frm.doc.name } }).then(({ message: p }) => {
+		const rows = (p && p.rows) || [];
+		if (!rows.length) {
+			frappe.msgprint(__("Nothing is left in the site's warehouse."));
+			return;
+		}
+		const d = new frappe.ui.Dialog({
+			title: __("Release Balance to {0}", [p.project_manager]),
+			size: "large",
+			fields: [{
+				fieldname: "rows", fieldtype: "Table", cannot_add_rows: 1, cannot_delete_rows: 1, in_place_edit: 1, data: rows,
+				fields: [
+					{ fieldname: "item", fieldtype: "Link", options: "UG Material Item", label: __("Item"), in_list_view: 1, read_only: 1, columns: 3 },
+					{ fieldname: "uom", fieldtype: "Data", label: __("UOM"), in_list_view: 1, read_only: 1, columns: 1 },
+					{ fieldname: "balance", fieldtype: "Float", label: __("Left at Site"), in_list_view: 1, read_only: 1, columns: 2 },
+					{ fieldname: "norm", fieldtype: "Percent", label: __("Wastage Norm"), in_list_view: 1, read_only: 1, columns: 2 },
+					{ fieldname: "usable", fieldtype: "Float", label: __("Usable (to PM)"), in_list_view: 1, columns: 2 },
+				],
+			}],
+			primary_action_label: __("Release"),
+			primary_action(values) {
+				const data = (values.rows || []).map((r) => ({ item: r.item, usable: r.usable }));
+				const waste = (values.rows || []).filter((r) => (r.balance || 0) - (r.usable || 0) > 0.001)
+					.map((r) => `${r.item}: ${format_number(r.balance - r.usable, null, 2)}`);
+				frappe.confirm(__("Usable material goes to {0}'s stock.", [p.project_manager])
+					+ (waste.length ? "<br>" + __("Booked as wastage") + ": " + waste.join(", ") : ""), () =>
+					frappe.call({ method: "underground.pm_stock.release_to_pm", args: { site: frm.doc.name, rows: data }, freeze: true })
+						.then(({ message }) => {
+							d.hide();
+							frappe.show_alert({ message: __("Done: {0}", [message.join(", ")]), indicator: "green" });
+							frm.reload_doc();
+						}));
+			},
+		});
+		d.show();
+	});
+}

@@ -10,7 +10,13 @@
   "material_code",
   "cb1",
   "item_group",
-  "uom"
+  "uom",
+  "sec_stock",
+  "rate",
+  "cb_stock",
+  "min_stock",
+  "reco_column",
+  "wastage_norm_percent"
  ],
  "fields": [
   {
@@ -45,11 +51,44 @@
    "label": "Unit",
    "default": "Nos",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "sec_stock",
+   "fieldtype": "Section Break",
+   "label": "Rate and Stock Level"
+  },
+  {
+   "fieldname": "rate",
+   "fieldtype": "Currency",
+   "label": "Rate per Unit",
+   "options": "INR",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb_stock",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "min_stock",
+   "fieldtype": "Float",
+   "label": "Minimum Stock",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "reco_column",
+   "fieldtype": "Select",
+   "label": "Column on Airtel Material Reco",
+   "options": "\nNormal DUCT\n96 Fiber\n48 Fiber\n24 Fiber\nADSS 48F\n96FMS\n48FMS\n24FMS\nJ/C-96F\nJ/C-48F\nJ/C-24F\nEnd Plug\nSimple Plug\nPush Fit Coupler"
+  },
+  {
+   "fieldname": "wastage_norm_percent",
+   "fieldtype": "Percent",
+   "label": "Wastage Norm %"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-05 13:00:00.000000",
+ "modified": "2026-11-21 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Material Item",

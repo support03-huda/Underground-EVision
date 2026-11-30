@@ -1,3 +1,4 @@
+# Last edited: 2026-11-05
 """KMZ Type for sites whose KMZ was read before the field existed, from the saved route map:
 a tapping point in it means Both Points, the site alone Single Point."""
 

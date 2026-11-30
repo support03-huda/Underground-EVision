@@ -1,3 +1,4 @@
+# Last edited: 2026-11-27  (2026-11-27: Node Name column dropped - Node ID is the name)
 # Copyright (c) 2026, huda and contributors
 """SLA Breach — active sites past their current stage's day window (UG Stage SLA)."""
 
@@ -36,7 +37,6 @@ def get_columns():
 	return [
 		{"fieldname": "name", "label": _("Site"), "fieldtype": "Link", "options": "UG Site", "width": 130},
 		{"fieldname": "node_id", "label": _("Node ID"), "fieldtype": "Data", "width": 100},
-		{"fieldname": "node_name", "label": _("Node Name"), "fieldtype": "Data", "width": 150},
 		{"fieldname": "project_manager", "label": _("Project Manager"), "fieldtype": "Link", "options": "UG Employee", "width": 140},
 		{"fieldname": "current_stage", "label": _("Stage"), "fieldtype": "Data", "width": 190},
 		{"fieldname": "stage_sla_end_day", "label": _("SLA End Day"), "fieldtype": "Int", "width": 90},

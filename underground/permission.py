@@ -1,3 +1,4 @@
+# Last edited: 2026-11-25
 # Copyright (c) 2026, huda and contributors
 """Record-level access: a Project Manager, Supervisor or Vendor sees only the sites assigned to
 them (and those sites' ROW Applications, Daily Progress, Punch Points and Material Requests, where
@@ -58,3 +59,12 @@ def punch_point_conditions(user=None, doctype=None):
 def material_request_conditions(user=None, doctype=None):
 	return get_conditions("UG Material Request", user)
 
+
+
+# 2026-11-25: Vendor Billing - a PM sees only the commercials / payment requests of his own sites (pm_user).
+def vendor_commercial_conditions(user=None, doctype=None):
+	return get_conditions("UG Vendor Commercial", user)
+
+
+def vendor_payment_conditions(user=None, doctype=None):
+	return get_conditions("UG Vendor Payment", user)

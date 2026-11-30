@@ -1,0 +1,400 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-21 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "ug_site",
+  "job_id",
+  "node_id",
+  "cb1",
+  "certificate_type",
+  "certificate_no",
+  "certificate_date",
+  "cb2",
+  "attachment",
+  "po_number_on_certificate",
+  "sec_cert",
+  "job_type",
+  "connectivity_from",
+  "connectivity_to",
+  "cb_c1",
+  "civil_length",
+  "optical_length",
+  "aerial_length",
+  "ibd_length",
+  "additional_blowing",
+  "cb_c2",
+  "po_start_date",
+  "at_offer_acceptance_date",
+  "at_clearance_date",
+  "rnp_days",
+  "tat_achieved",
+  "tat_waiver",
+  "sec_penalty",
+  "at_instances",
+  "quality_penalty",
+  "quality_penalty_reason",
+  "cb_p1",
+  "performance_reward",
+  "performance_penalty",
+  "performance_penalty_reason",
+  "partner_rating",
+  "sec_check",
+  "po_check",
+  "po_check_note",
+  "cb3",
+  "invoice",
+  "invoice_status",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "CERT-.YYYY.-",
+   "default": "CERT-.YYYY.-",
+   "reqd": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "ug_site",
+   "fieldtype": "Link",
+   "label": "Project ID",
+   "options": "UG Site",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "job_id",
+   "fieldtype": "Data",
+   "label": "Job ID",
+   "fetch_from": "ug_site.job_id",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "node_id",
+   "fieldtype": "Data",
+   "label": "Node ID",
+   "fetch_from": "ug_site.node_id",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "certificate_type",
+   "fieldtype": "Select",
+   "label": "Certificate",
+   "options": "ATC",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "default": "ATC",
+   "read_only": 1
+  },
+  {
+   "fieldname": "certificate_no",
+   "fieldtype": "Data",
+   "label": "Certificate No",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "certificate_date",
+   "fieldtype": "Date",
+   "label": "Certificate Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "attachment",
+   "fieldtype": "Attach",
+   "label": "Certificate Copy",
+   "reqd": 1
+  },
+  {
+   "fieldname": "po_number_on_certificate",
+   "fieldtype": "Data",
+   "label": "PO No on the Certificate",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sec_cert",
+   "fieldtype": "Section Break",
+   "label": "As on the Certificate"
+  },
+  {
+   "fieldname": "job_type",
+   "fieldtype": "Data",
+   "label": "Job Type"
+  },
+  {
+   "fieldname": "connectivity_from",
+   "fieldtype": "Data",
+   "label": "OFC Connectivity From"
+  },
+  {
+   "fieldname": "connectivity_to",
+   "fieldtype": "Data",
+   "label": "OFC Connectivity To"
+  },
+  {
+   "fieldname": "cb_c1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "civil_length",
+   "fieldtype": "Float",
+   "label": "Civil Length (m)"
+  },
+  {
+   "fieldname": "optical_length",
+   "fieldtype": "Float",
+   "label": "Optical Length (m)"
+  },
+  {
+   "fieldname": "aerial_length",
+   "fieldtype": "Float",
+   "label": "Aerial Cabling (m)"
+  },
+  {
+   "fieldname": "ibd_length",
+   "fieldtype": "Float",
+   "label": "IBD Length (m)"
+  },
+  {
+   "fieldname": "additional_blowing",
+   "fieldtype": "Float",
+   "label": "Additional Cable Blowing (m)"
+  },
+  {
+   "fieldname": "cb_c2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "po_start_date",
+   "fieldtype": "Date",
+   "label": "PO Start Date (A)"
+  },
+  {
+   "fieldname": "at_offer_acceptance_date",
+   "fieldtype": "Date",
+   "label": "AT Offer Acceptance Date (B)"
+  },
+  {
+   "fieldname": "at_clearance_date",
+   "fieldtype": "Date",
+   "label": "AT Clearance Date (C)",
+   "depends_on": "eval:doc.certificate_type=='ATC'"
+  },
+  {
+   "fieldname": "rnp_days",
+   "fieldtype": "Int",
+   "label": "RNP Days"
+  },
+  {
+   "fieldname": "tat_achieved",
+   "fieldtype": "Data",
+   "label": "TAT Achieved"
+  },
+  {
+   "fieldname": "tat_waiver",
+   "fieldtype": "Data",
+   "label": "TAT Waiver / Reason",
+   "depends_on": "eval:doc.certificate_type=='ATC'"
+  },
+  {
+   "fieldname": "sec_penalty",
+   "fieldtype": "Section Break",
+   "label": "Penalty and Reward (ATC)",
+   "depends_on": "eval:doc.certificate_type=='ATC'"
+  },
+  {
+   "fieldname": "at_instances",
+   "fieldtype": "Int",
+   "label": "Instances for AT Clearance"
+  },
+  {
+   "fieldname": "quality_penalty",
+   "fieldtype": "Currency",
+   "label": "Quality Penalty Rs",
+   "options": "INR"
+  },
+  {
+   "fieldname": "quality_penalty_reason",
+   "fieldtype": "Small Text",
+   "label": "Reason of Quality Penalty"
+  },
+  {
+   "fieldname": "cb_p1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "performance_reward",
+   "fieldtype": "Currency",
+   "label": "Performance Reward",
+   "options": "INR"
+  },
+  {
+   "fieldname": "performance_penalty",
+   "fieldtype": "Currency",
+   "label": "Performance Penalty",
+   "options": "INR"
+  },
+  {
+   "fieldname": "performance_penalty_reason",
+   "fieldtype": "Small Text",
+   "label": "Reason of Performance Penalty"
+  },
+  {
+   "fieldname": "partner_rating",
+   "fieldtype": "Data",
+   "label": "Partner Rating"
+  },
+  {
+   "fieldname": "sec_check",
+   "fieldtype": "Section Break",
+   "label": "PO Verification"
+  },
+  {
+   "fieldname": "po_check",
+   "fieldtype": "Select",
+   "label": "PO Check",
+   "options": "Not Checked\nMatches\nMismatch",
+   "default": "Not Checked",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "po_check_note",
+   "fieldtype": "Small Text",
+   "label": "PO Check Note",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "invoice",
+   "fieldtype": "Link",
+   "label": "Invoice",
+   "options": "UG Invoice",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "invoice_status",
+   "fieldtype": "Data",
+   "label": "Invoice Status",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-28 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "name": "UG Billing Certificate",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "UG Admin",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "UG ATC Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0
+  },
+  {
+   "role": "UG Billing",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "UG Billing Approver",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "UG Back Office",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "UG Management",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field",
+ "track_changes": 1,
+ "title_field": "certificate_no",
+ "search_fields": "certificate_no,job_id,ug_site"
+}

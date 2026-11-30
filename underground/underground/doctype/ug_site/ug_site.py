@@ -1,3 +1,4 @@
+# Last edited: 2026-11-28
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -45,14 +46,39 @@ ASSIGNMENTS = {
 }
 
 
+def make_project_id(on_date=None, work_type=None):
+	"""STATE-SERVICE-YYYY-MM-#### (e.g. MH-UG-2026-11-0001); the counter runs per month prefix. SERVICE is the
+	Work Type's Project ID Code (e.g. TL for transmission), else the one in UG Settings."""
+	from frappe.model.naming import getseries
+
+	state = (get_setting("state_code") or "MH").strip().upper()
+	service = ((work_type and frappe.db.get_value("UG Work Type", work_type, "service_code"))
+	           or get_setting("service_code") or "UG").strip().upper()
+	prefix = f"{state}-{service}-{getdate(on_date or today()).strftime('%Y-%m')}-"
+	return prefix + getseries(prefix, 4)
+
+
 class UGSite(Document):
+	def autoname(self):
+		# The site's ID is its Project ID, e.g. MH-UG-2026-11-0001.
+		self.name = make_project_id(work_type=self.work_type)
+
 	def validate(self):
+		# 2026-11-27: a removed KMZ / PO takes the details read from it (underground.cleanup)
+		from underground.cleanup import site_attachments
+
+		site_attachments(self)
 		self.fill_from_kmz()
 		self.fill_from_post_survey_kmz()
 		self.assign_zone()
 		self.request_approvals()
 		self.check_cable_ids()
 		self.node_id = (self.node_id or "").strip() or None
+		# 2026-11-27: Node ID is the site's only name; Node Name (kept for old records / reports) follows it
+		self.node_name = self.node_id
+		# 2026-11-27: a Route picked by hand is no longer the KMZ one
+		if self.has_value_changed("route") and not self.flags.route_from_kmz:
+			self.route_from_kmz = 0
 		self.validate_node_id()
 		self.po_number = short_po_no(self.po_number)
 		self.track_po_revision()
@@ -63,7 +89,14 @@ class UGSite(Document):
 		self.check_length_extension()
 		self.sync_row_authorities()
 
+	def on_trash(self):
+		# 2026-11-27: the site's own records (Airtel PO, ROW, progress, drafts ...) go with it
+		from underground.cleanup import site_on_trash
+
+		site_on_trash(self)
+
 	def on_update(self):
+		self.make_material_request()
 		self.register_airtel_po()
 		self.push_row_details()
 		for kind in self.flags.approval_requests or []:
@@ -72,6 +105,17 @@ class UGSite(Document):
 		if changed and not self.flags.in_insert:
 			for doctype in LINKED_DOCTYPES:
 				frappe.db.set_value(doctype, {"ug_site": self.name}, changed, update_modified=False)
+
+	def make_material_request(self):
+		"""Draft Material Request from the PO lengths once the site may ask for material."""
+		if self.flags.in_insert or self.is_mobilization:
+			return
+		try:
+			from underground.underground.doctype.ug_material_request.ug_material_request import auto_material_request
+
+			auto_material_request(self.name)
+		except Exception:
+			frappe.log_error(title=f"Auto material request failed for {self.name}")
 
 	def fill_from_kmz(self):
 		"""Read a newly attached KMZ here: the Attach field saves the form right after upload,
@@ -102,7 +146,9 @@ class UGSite(Document):
 		notes = list(data["warnings"])
 		if data["node_id"] and not self.node_id:
 			self.node_id = data["node_id"]
-		elif data["node_id"] and data["node_id"] != (self.node_id or "").strip():
+		# 2026-11-23: a node that is one part of the site's node ("PATAS" of "PATAS/KHADKIGAON") is the same site
+		elif data["node_id"] and data["node_id"] != (self.node_id or "").strip() \
+				and data["node_id"].upper() not in re.split(r"[/,\s]+", (self.node_id or "").upper()):
 			notes.append(_("This KMZ is for node {0}, but the site is node {1}. Check the file.").format(
 				data["node_id"], self.node_id))
 		if flt(self.po_civil_length) and data["proposed_length"] > flt(self.po_civil_length):
@@ -114,6 +160,13 @@ class UGSite(Document):
 			indicator="orange" if notes else "green",
 			alert=True,
 		)
+		# 2026-11-27: Route Name from the places along the KMZ route (underground.route_namer)
+		try:
+			from underground.route_namer import site_route
+
+			site_route(self)
+		except Exception:
+			frappe.log_error(title=f"Route name from KMZ failed for {self.name}")
 
 	def fill_from_post_survey_kmz(self):
 		"""The revised KMZ after the survey: START (tapping) and END (tower) points, and the survey
@@ -193,14 +246,25 @@ class UGSite(Document):
 		ids = {(row.cable_id or "").strip() for row in self.cable_logs} - {""}
 		if not ids or self.is_new():
 			return
-		dispatch_item = frappe.qb.DocType("UG Material Dispatch Item")
-		dispatched = (
-			frappe.qb.from_(dispatch_item)
-			.select(dispatch_item.cable_id)
-			.distinct()
-			.where((dispatch_item.ug_site == self.name) & dispatch_item.cable_id.isnotnull())
-			.run(pluck=True)
-		)
+		from underground.erp_stock import stock_enabled
+
+		if stock_enabled():
+			# 2026-11-23: drums sent into the site's ERPNext warehouse
+			dispatched = frappe.db.sql_list(
+				"""select distinct d.ug_cable_id from `tabStock Entry Detail` d join `tabStock Entry` e on e.name = d.parent
+				where e.docstatus = 1 and e.purpose = 'Material Transfer' and d.t_warehouse = %s and ifnull(d.ug_cable_id, '') != ''""",
+				self.get("erp_warehouse") or "",
+			)
+			dispatched = [p for c in dispatched for p in re.split(r"[,;\n]+", c or "")]
+		else:
+			dispatch_item = frappe.qb.DocType("UG Material Dispatch Item")
+			dispatched = (
+				frappe.qb.from_(dispatch_item)
+				.select(dispatch_item.cable_id)
+				.distinct()
+				.where((dispatch_item.ug_site == self.name) & dispatch_item.cable_id.isnotnull())
+				.run(pluck=True)
+			)
 		unknown = sorted(ids - {(c or "").strip() for c in dispatched})
 		if unknown:
 			frappe.msgprint(
@@ -219,6 +283,12 @@ class UGSite(Document):
 			if not self.get(a["field"]):
 				self.update({f"{p}_approval_status": None, f"{p}_request_date": None, f"{p}_approved_on": None,
 				             f"{p}_closed_on": None, f"{p}_approval_remarks": None})
+				continue
+			# 2026-11-25: the vendor approves nothing - the vendor the PM assigns is fixed at once (In Progress)
+			if kind == "Vendor":
+				if self.has_value_changed(a["field"]) or self.get(f"{p}_approval_status") == "Pending":
+					self.update({f"{p}_approval_status": "In Progress", f"{p}_request_date": self.get(f"{p}_request_date") or today(),
+					             f"{p}_approved_on": today(), f"{p}_closed_on": None, f"{p}_approval_remarks": None})
 				continue
 			open_ = self.get(f"{p}_approval_status") in ("Pending", "In Progress")
 			new_kmz = self.kmz_file and self.has_value_changed("kmz_file") and open_
@@ -498,9 +568,16 @@ class UGSite(Document):
 					"bg_required",
 					"bg_amount",
 					"bg_released_date",
+					"row_cost",
+					"paid_by",
+					"sd_outstanding",
 				],
 			)
 		self.row_count = len(apps)
+		self.row_cost_total = sum(flt(a.row_cost) for a in apps)
+		self.row_cost_airtel = sum(flt(a.row_cost) for a in apps if a.paid_by == "Airtel")
+		self.row_cost_rkbg = self.row_cost_total - self.row_cost_airtel
+		self.row_sd_outstanding = sum(flt(a.sd_outstanding) for a in apps)
 		self.flags.row_submitted = any(a.application_status in ROW_SUBMITTED for a in apps)
 		if self.row_required == "No":
 			status = "Not Required"
@@ -540,7 +617,8 @@ class UGSite(Document):
 			td, blowing, ibd = (
 				frappe.qb.from_(dpr)
 				.select(Sum(dpr.td_km), Sum(dpr.cable_blowing_km), Sum(dpr.ibd_m))
-				.where(dpr.ug_site == self.name)
+				# 2026-11-28: only PM-approved Daily Progress counts (and so feeds vendor billing)
+				.where((dpr.ug_site == self.name) & (dpr.approval_status == "Approved"))
 				.run()[0]
 			)
 		self.td_cumulative_km = flt(td, 3)
@@ -549,8 +627,12 @@ class UGSite(Document):
 		self.ibd_done_m = flt(ibd)
 
 	def set_material_rollup(self):
+		from underground.erp_stock import stock_enabled
+
+		# 2026-11-23: on ERPNext Stock the totals come from its ledger (below), not from the app's own documents
+		erp = stock_enabled()
 		received, dispatched = {}, {}
-		if not self.is_new():
+		if not self.is_new() and not erp:
 			order_item = frappe.qb.DocType("UG Material Order Item")
 			received = dict(
 				frappe.qb.from_(order_item)
@@ -575,20 +657,54 @@ class UGSite(Document):
 				.run()
 			)
 		# Fibre cable laid: the length between the start and end meter readings of each drum.
+		from underground.inventory import KM_UOMS
+
 		laid = {}
 		for row in self.cable_logs:
 			row.length_m = abs(flt(row.end_reading) - flt(row.start_reading)) if flt(row.end_reading) else 0
-			laid[row.item] = laid.get(row.item, 0) + row.length_m
+			# readings are metres; a cable kept in km counts in km
+			uom = (frappe.db.get_value("UG Material Item", row.item, "uom") or "").strip().lower() if row.item else ""
+			laid[row.item] = laid.get(row.item, 0) + (row.length_m / 1000 if uom in KM_UOMS else row.length_m)
+		# UG Stock Entry: returned to the warehouse (less at the site), consumed / damaged at the site.
+		returned, used = {}, {}
+		if not self.is_new() and erp:
+			# 2026-11-23: ERPNext: sent into the site's warehouse, sent back, and used there (cable laid is counted
+			# from the Cable Laid rows above, so its own Material Issues are left out here)
+			from underground.inventory import movements
+
+			for r in movements():
+				if r.ug_site != self.name or r.warehouse:
+					continue
+				if r.kind in ("Dispatched", "Transfer") and r.qty_in:
+					received[r.item] = received.get(r.item, 0) + r.qty_in
+					dispatched[r.item] = dispatched.get(r.item, 0) + r.qty_in
+				elif r.kind in ("Returned", "Transfer") and r.qty_out:
+					returned[r.item] = returned.get(r.item, 0) + r.qty_out
+				elif r.kind in ("Consumed", "Damaged") and not r.from_cable:
+					used[r.item] = used.get(r.item, 0) + r.qty_out - r.qty_in
+		elif not self.is_new() and frappe.db.table_exists("UG Stock Entry"):
+			for r in frappe.db.sql(
+				"""select e.entry_type, e.from_warehouse, i.item, sum(i.qty) as qty
+				from `tabUG Stock Entry Item` i join `tabUG Stock Entry` e on e.name = i.parent
+				where i.parenttype = 'UG Stock Entry' and i.ug_site = %s
+				group by e.entry_type, e.from_warehouse, i.item""",
+				self.name,
+				as_dict=True,
+			):
+				if r.entry_type == "Return to Warehouse":
+					returned[r.item] = returned.get(r.item, 0) + flt(r.qty)
+				elif r.entry_type == "Site Consumption" or (r.entry_type == "Damage / Scrap" and not r.from_warehouse):
+					used[r.item] = used.get(r.item, 0) + flt(r.qty)
 		existing = {row.item for row in self.site_materials}
-		for item in list(received) + list(dispatched) + list(laid):
+		for item in list(received) + list(dispatched) + list(laid) + list(returned) + list(used):
 			if item not in existing:
 				self.append("site_materials", {"item": item, "uom": frappe.db.get_value("UG Material Item", item, "uom")})
 				existing.add(item)
 		for row in self.site_materials:
 			row.received_qty = flt(received.get(row.item))
-			row.dispatched_qty = flt(dispatched.get(row.item))
-			if row.item in laid:
-				row.consumed_qty = flt(laid[row.item], 1)
+			row.dispatched_qty = flt(dispatched.get(row.item)) - flt(returned.get(row.item))
+			if row.item in laid or row.item in used:
+				row.consumed_qty = flt(flt(laid.get(row.item)) + flt(used.get(row.item)), 3)
 			row.balance_qty = row.received_qty - flt(row.consumed_qty)
 		self.material_dispatched = int(any(flt(qty) > 0 for qty in dispatched.values()))
 		self.material_received_qty = sum(flt(row.received_qty) for row in self.site_materials)
@@ -644,7 +760,13 @@ class UGSite(Document):
 			and self.state_approval_status == "Approved"
 		)
 		self.set_billing_40()
-		if flt(self.invoice_amount) and not flt(self.retention_amount):
+		# physical completion; financial closure is separate (UG Invoice close_financially)
+		self.operational_status = "Completed" if (self.final_ug_status == "Completed" or self.atc_status == "Approved"
+		                                          or self.handover_status == "Handed Over") else "In Progress"
+		self.financial_status = self.financial_status or "Open"
+		# 2026-11-21: retention comes from the UG Invoices (only their ATC retention stage); the old 10%-of-invoice
+		# guess is kept only for sites billed before UG Invoice
+		if flt(self.invoice_amount) and not flt(self.retention_amount) and not self.is_new() 				and not frappe.db.exists("UG Invoice", {"ug_site": self.name, "docstatus": 1}):
 			self.retention_amount = flt(self.invoice_amount) * flt(get_setting("retention_percent")) / 100
 
 		if self.is_mobilization:
@@ -657,10 +779,11 @@ class UGSite(Document):
 			self.final_ug_status = "Active"
 
 	def set_billing_40(self):
-		"""40% billing: 180 days after clock-off (the ATC), once trenching is done, retention and
+		"""40% billing: N days (UG Settings, 180) after clock-off (the ATC), once trenching is done, retention and
 		SD / BG are cleared and FTV is done. FTTB sites get their own rules later."""
 		self.clock_off_date = self.clock_off_date or self.atc_date
-		self.billing_40_due_date = add_days(self.clock_off_date, 180) if self.clock_off_date else None
+		# 2026-11-28: the wait after clock-off from UG Settings (was 180 in code)
+		self.billing_40_due_date = add_days(self.clock_off_date, cint(get_setting("billing_40_after_days"))) if self.clock_off_date else None
 		self.b40_trenching = int(flt(self.td_scope_km) > 0 and flt(self.td_balance_km) <= 0)
 		self.b40_retention = int(self.retention_recovery_status == "Recovered")
 		self.b40_sd_bg = int(self.sd_bg_recovery_status in ("Recovered", "NA") or not flt(self.sd_bg_outstanding))
@@ -685,15 +808,19 @@ class UGSite(Document):
 			return "MO - Billing Only"
 		if self.final_ug_status in ("Truncated", "Completed"):
 			return self.final_ug_status
-		if self.atc_status in ("Ready", "Approved") or self.handover_status == "Handed Over":
+		if self.atc_status in ("Ready", "Approved"):
 			return STAGES[8]
 		if self.ff1_submission_status not in (None, "", "Pending") or self.total_pp:
 			return STAGES[7]
 		if self.execution_release_date:
 			return STAGES[6]
-		if self.vlc_code:
+		# Until the survey finds it Feasible the site stays at KMZ / survey, even if a CWIP ID came with the PO.
+		if self.site_feasibility != "Feasible":
+			return STAGES[2] if self.kmz_received else STAGES[1] if self.po_lines else STAGES[0]
+		# VLC comes early (with CWIP, before the survey); material starts once Airtel approves the Job ID.
+		if self.material_dispatched or (self.job_id and self.job_id_approval_status == "Approved"):
 			return STAGES[5]
-		if self.cwip_id or self.row_count or self.job_id or self.airtel_works_upload_status == "Accepted":
+		if self.cwip_id or self.vlc_code or self.row_count or self.job_id or self.airtel_works_upload_status == "Accepted":
 			return STAGES[4]
 		if self.site_feasibility == "Feasible":
 			return STAGES[3]
@@ -726,7 +853,9 @@ class UGSite(Document):
 		previous = self.get_doc_before_save()
 		if not previous:
 			return bool(self.get(fieldname))
-		return self.get(fieldname) != previous.get(fieldname)
+		# 2026-11-21: compared as text, so a date sent by the form ("2026-11-21") equals the stored date
+		norm = lambda v: "" if v in (None, "", 0, 0.0) else str(v)
+		return norm(self.get(fieldname)) != norm(previous.get(fieldname))
 
 	def validate_gates(self):
 		if self.site_feasibility == "Not Feasible" and not (self.non_feasibility_reason or "").strip():
@@ -742,8 +871,6 @@ class UGSite(Document):
 			frappe.throw(
 				_("Job ID can be entered only after at least one ROW Application is submitted, or ROW is marked not required.")
 			)
-		if self.vlc_code and self.changed("vlc_code") and not (self.job_id and self.job_id_approval_status == "Approved"):
-			frappe.throw(_("VLC Code can be entered only after the Job ID is approved by Airtel."))
 		if self.execution_release_date and self.changed("execution_release_date"):
 			self.validate_release()
 		self.validate_depth_deviations()
@@ -757,13 +884,10 @@ class UGSite(Document):
 				frappe.throw(_("State Approval follows Central Approval: get the central approval first."))
 		b40_fields = ("billing_40_status", "billing_40_invoice_no", "billing_40_amount")
 		if not self.billing_40_ready and self.billing_40_status != "Pending" and any(self.changed(f) for f in b40_fields):
-			frappe.throw(_("40% billing opens 180 days after clock-off, once trenching, retention, SD / BG and FTV are clear."))
-		invoice_fields = ("billing_status", "invoice_number", "invoice_date", "invoice_amount")
-		if not self.billing_ready and any(self.changed(f) for f in invoice_fields):
-			if self.billing_status != "Pending" or self.invoice_number or self.invoice_date or flt(self.invoice_amount):
-				frappe.throw(
-					_("Invoice details can be entered only when the site is Billing Ready: all punch points closed, ATC ready, reconciliation approved, and zonal, central and state approvals received.")
-				)
+			frappe.throw(_("40% billing opens {0} days after clock-off, once trenching, retention, SD / BG and FTV are clear.").format(
+				cint(get_setting("billing_40_after_days"))))
+		# 2026-11-21: invoice no / date / amount / status now come from the UG Invoices of the site (read-only here,
+		# set by underground.underground.doctype.ug_invoice.ug_invoice.update_site_billing), so no gate on them
 
 	def validate_release(self):
 		missing = []
@@ -815,7 +939,7 @@ def refresh_site(site):
 	"""Recalculate a site's rollups and ageing without running the gates.
 
 	Called when a linked record changes and by the nightly job."""
-	if not site or not frappe.db.exists("UG Site", site):
+	if not site or not frappe.db.exists("UG Site", site) or frappe.flags.ug_deleting_site == site:  # 2026-11-27
 		return
 	doc = frappe.get_doc("UG Site", site)
 	doc.update_rollups()
@@ -916,7 +1040,10 @@ def attach_revised_po(site, file_url, received_on=None, po_type=None):
 	if not doc.po_history:
 		doc.track_po_revision()
 	new_mo = any(is_mobilization_line(line) for line in data["po_lines"])
+	incremental = is_incremental(po_type, doc.po_lines, data["po_lines"])
 	for line in doc.po_lines:
+		if incremental and not is_mobilization_line(line):
+			continue  # an LA extension adds its quantity to the job; the earlier lines stay billable
 		if new_mo or not is_mobilization_line(line):
 			line.superseded = 1
 	for row in doc.po_history:
@@ -947,6 +1074,16 @@ def attach_revised_po(site, file_url, received_on=None, po_type=None):
 	doc.save()
 	return {"po_number": number, "rev_no": rev_no, "po_type": po_type, "lines": len(lines), "replaces": replaces,
 	        **other_nodes(data["nodes"], doc, number, rev_no)}
+
+
+def is_incremental(po_type, old_lines, new_lines):
+	"""A Length Amendment (LA Extn) PO that carries only the extra length (e.g. 8 m on a 300 m job) adds to the
+	job; one that restates the whole length (as much as or more than before) replaces the earlier lines."""
+	if po_type != "Length Amendment":
+		return False
+	old = sum(flt(l.qty) for l in old_lines if not l.superseded and not is_mobilization_line(l))
+	new = sum(flt(l.get("qty")) for l in new_lines if not is_mobilization_line(l))
+	return bool(old) and new < old
 
 
 def is_mobilization_line(line):
@@ -1091,6 +1228,8 @@ def create_sites_from_po(file_url, po_receipt_date=None, work_type=None):
 	frappe.has_permission("UG Site", "create", throw=True)
 	data = parse_file(file_url)
 	nodes = list(dict.fromkeys(line["node_id"] for line in data["lines"] if line.get("node_id")))
+	if not nodes:
+		frappe.throw(_("No Node ID found in PO {0}: make its site by hand.").format(data.get("po_no") or file_url))
 	created, existing = [], []
 	for node_id in nodes:
 		if find_site(node_id):
@@ -1254,7 +1393,9 @@ def get_assignment(site, kind):
 		frappe.throw(_("Unknown assignment {0}.").format(kind))
 	a = ASSIGNMENTS[kind]
 	doc = frappe.get_doc("UG Site", site)
-	if frappe.session.user != doc.get(a["user_field"]):
+	# 2026-11-24: UG Admin / System Manager may also act on behalf of the assigned person (noted in the comment)
+	on_behalf = {"UG Admin", "System Manager"} & set(frappe.get_roles())
+	if frappe.session.user != doc.get(a["user_field"]) and not on_behalf:
 		frappe.throw(_("Only the {0} of this site can do this.").format(_(kind)), frappe.PermissionError)
 	return doc, a
 

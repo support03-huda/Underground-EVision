@@ -15,6 +15,7 @@
   "supervisor_user",
   "vendor_user",
   "zone",
+  "site_stage",
   "cb1",
   "request_date",
   "required_by",
@@ -23,13 +24,15 @@
   "status",
   "requested_by",
   "requested_on",
+  "auto_created",
   "sec_items",
   "items",
   "remarks",
   "sec_result",
   "material_order",
   "cb3",
-  "rejection_reason"
+  "rejection_reason",
+  "stock_check"
  ],
  "fields": [
   {
@@ -64,7 +67,8 @@
    "fieldtype": "Data",
    "label": "Node Name",
    "fetch_from": "ug_site.node_name",
-   "read_only": 1
+   "read_only": 1,
+   "hidden": 1
   },
   {
    "fieldname": "pm_user",
@@ -101,6 +105,13 @@
    "fetch_from": "ug_site.zone",
    "read_only": 1,
    "in_standard_filter": 1
+  },
+  {
+   "fieldname": "site_stage",
+   "fieldtype": "Data",
+   "label": "Site Stage",
+   "read_only": 1,
+   "fetch_from": "ug_site.current_stage"
   },
   {
    "fieldname": "cb1",
@@ -158,6 +169,13 @@
    "no_copy": 1
   },
   {
+   "fieldname": "auto_created",
+   "fieldtype": "Check",
+   "label": "Made from the PO",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
    "fieldname": "sec_items",
    "fieldtype": "Section Break",
    "label": "Material Needed",
@@ -199,11 +217,18 @@
    "read_only": 1,
    "no_copy": 1,
    "depends_on": "eval:doc.status=='Rejected'"
+  },
+  {
+   "fieldname": "stock_check",
+   "fieldtype": "Small Text",
+   "label": "Stock Check",
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-05 13:00:00.000000",
+ "modified": "2026-11-27 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Material Request",

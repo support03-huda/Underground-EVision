@@ -14,7 +14,8 @@
   "cb1",
   "cable_id",
   "start_reading",
-  "end_reading"
+  "end_reading",
+  "material_request"
  ],
  "fields": [
   {
@@ -68,26 +69,32 @@
   {
    "fieldname": "cable_id",
    "fieldtype": "Data",
-   "label": "Cable ID / Drum No",
+   "label": "Fiber ID / Drum No",
    "description": "For fibre cable: the ID printed on the drum."
   },
   {
    "fieldname": "start_reading",
    "fieldtype": "Float",
-   "label": "Cable Start Reading (m)",
+   "label": "Fiber Start Reading (m)",
    "description": "Meter marking on the cable at its start."
   },
   {
    "fieldname": "end_reading",
    "fieldtype": "Float",
-   "label": "Cable End Reading (m)",
+   "label": "Fiber End Reading (m)",
    "description": "Meter marking at its end. With both readings, Qty = the difference."
+  },
+  {
+   "fieldname": "material_request",
+   "fieldtype": "Link",
+   "label": "Material Request",
+   "options": "UG Material Request"
   }
  ],
  "index_web_pages_for_search": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-11-05 13:00:00.000000",
+ "modified": "2026-11-20 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Material Dispatch Item",

@@ -12,7 +12,8 @@
   "cb1",
   "needs_td",
   "is_mobilization",
-  "scope"
+  "scope",
+  "service_code"
  ],
  "fields": [
   {
@@ -52,11 +53,17 @@
    "options": "T&D\nIBD\nFTTB\nNone",
    "in_list_view": 1,
    "default": "T&D"
+  },
+  {
+   "fieldname": "service_code",
+   "fieldtype": "Data",
+   "label": "Project ID Code",
+   "in_list_view": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-05 13:00:00.000000",
+ "modified": "2026-11-17 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Work Type",

@@ -22,6 +22,7 @@
   "permission_status",
   "row_ageing",
   "sla_breached",
+  "row_stage",
   "sec_authority",
   "row_authority",
   "authority_type",
@@ -40,6 +41,47 @@
   "application_pdf",
   "demand_note_pdf",
   "sd_bg_pdf",
+  "sec_portal",
+  "portal_check",
+  "sec_portal_a",
+  "applied_for",
+  "state_name",
+  "ulb_type",
+  "ulb_name",
+  "portal_district",
+  "cb_portal1",
+  "infra_type",
+  "land_type",
+  "area_type",
+  "nature_of_land",
+  "mode_of_execution",
+  "restoration",
+  "cb_portal2",
+  "duct_length_m",
+  "duct_diameter_mm",
+  "duct_count",
+  "depth_m",
+  "row_width_m",
+  "land_length_km",
+  "execution_timeline_days",
+  "sec_portal_loc",
+  "start_latitude",
+  "start_longitude",
+  "cb_portal3",
+  "end_latitude",
+  "end_longitude",
+  "sec_portal_fee",
+  "fee_length_km",
+  "fee_rate_per_km",
+  "total_fee",
+  "cb_fee1",
+  "initial_fee_percent",
+  "initial_fee",
+  "initial_fee_paid_date",
+  "cb_fee2",
+  "balance_fee_percent",
+  "balance_fee",
+  "balance_fee_paid_date",
   "sec_demand",
   "demand_note_no",
   "demand_note_date",
@@ -94,6 +136,22 @@
   "permission_date",
   "cb_perm1",
   "permission_letter",
+  "sec_work_window",
+  "work_due_date",
+  "cb_ww1",
+  "work_completed_date",
+  "sec_restoration",
+  "restoration_by",
+  "restoration_status",
+  "cb_rest1",
+  "restoration_date",
+  "restoration_photo",
+  "cb_rest2",
+  "restoration_remarks",
+  "sec_row_cost",
+  "row_cost",
+  "cb_cost1",
+  "sd_outstanding",
   "sec_rejection",
   "rejection_reason",
   "rejection_date",
@@ -140,7 +198,8 @@
    "fieldtype": "Data",
    "label": "Node Name",
    "fetch_from": "ug_site.node_name",
-   "read_only": 1
+   "read_only": 1,
+   "hidden": 1
   },
   {
    "fieldname": "pm_user",
@@ -228,6 +287,17 @@
    "in_standard_filter": 1
   },
   {
+   "fieldname": "row_stage",
+   "fieldtype": "Select",
+   "label": "ROW Stage",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "bold": 1,
+   "options": "Not Applied\nApplied\nDemand Note Received\nDN Paid\nPermission Received\nRejected",
+   "default": "Not Applied"
+  },
+  {
    "fieldname": "sec_authority",
    "fieldtype": "Section Break",
    "label": "Authority"
@@ -287,8 +357,9 @@
   {
    "fieldname": "application_no",
    "fieldtype": "Data",
-   "label": "Application No / Ref",
-   "in_global_search": 1
+   "label": "Portal Application ID / Ref",
+   "in_global_search": 1,
+   "mandatory_depends_on": "eval:doc.application_mode=='Online' && ['Submitted','Acknowledged'].includes(doc.application_status)"
   },
   {
    "fieldname": "ticket_no",
@@ -333,6 +404,213 @@
    "fieldname": "sd_bg_pdf",
    "fieldtype": "Attach",
    "label": "SD / BG PDF"
+  },
+  {
+   "fieldname": "sec_portal",
+   "fieldtype": "Section Break",
+   "label": "Portal Application",
+   "collapsible": 0
+  },
+  {
+   "fieldname": "portal_check",
+   "fieldtype": "Small Text",
+   "label": "Check Before Use",
+   "read_only": 1,
+   "depends_on": "portal_check",
+   "bold": 1
+  },
+  {
+   "fieldname": "sec_portal_a",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "applied_for",
+   "fieldtype": "Data",
+   "label": "Applied For"
+  },
+  {
+   "fieldname": "state_name",
+   "fieldtype": "Data",
+   "label": "State"
+  },
+  {
+   "fieldname": "ulb_type",
+   "fieldtype": "Data",
+   "label": "ULB Type"
+  },
+  {
+   "fieldname": "ulb_name",
+   "fieldtype": "Data",
+   "label": "ULB Name"
+  },
+  {
+   "fieldname": "portal_district",
+   "fieldtype": "Data",
+   "label": "District"
+  },
+  {
+   "fieldname": "cb_portal1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "infra_type",
+   "fieldtype": "Data",
+   "label": "Infrastructure Type"
+  },
+  {
+   "fieldname": "land_type",
+   "fieldtype": "Data",
+   "label": "Land Type"
+  },
+  {
+   "fieldname": "area_type",
+   "fieldtype": "Data",
+   "label": "Area Type"
+  },
+  {
+   "fieldname": "nature_of_land",
+   "fieldtype": "Data",
+   "label": "Nature of Land"
+  },
+  {
+   "fieldname": "mode_of_execution",
+   "fieldtype": "Data",
+   "label": "Mode of Execution"
+  },
+  {
+   "fieldname": "restoration",
+   "fieldtype": "Data",
+   "label": "Restoration / Compensation"
+  },
+  {
+   "fieldname": "cb_portal2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "duct_length_m",
+   "fieldtype": "Float",
+   "label": "Duct Length (m)"
+  },
+  {
+   "fieldname": "duct_diameter_mm",
+   "fieldtype": "Float",
+   "label": "Duct Diameter (mm)"
+  },
+  {
+   "fieldname": "duct_count",
+   "fieldtype": "Int",
+   "label": "No. of Ducts"
+  },
+  {
+   "fieldname": "depth_m",
+   "fieldtype": "Float",
+   "label": "Depth (m)"
+  },
+  {
+   "fieldname": "row_width_m",
+   "fieldtype": "Float",
+   "label": "ROW Width (m)"
+  },
+  {
+   "fieldname": "land_length_km",
+   "fieldtype": "Float",
+   "label": "Length of Land (km)"
+  },
+  {
+   "fieldname": "execution_timeline_days",
+   "fieldtype": "Int",
+   "label": "Execution Timeline (days)"
+  },
+  {
+   "fieldname": "sec_portal_loc",
+   "fieldtype": "Section Break",
+   "label": "ROW Stretch"
+  },
+  {
+   "fieldname": "start_latitude",
+   "fieldtype": "Float",
+   "label": "Start Latitude",
+   "precision": "6"
+  },
+  {
+   "fieldname": "start_longitude",
+   "fieldtype": "Float",
+   "label": "Start Longitude",
+   "precision": "6"
+  },
+  {
+   "fieldname": "cb_portal3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "end_latitude",
+   "fieldtype": "Float",
+   "label": "End Latitude",
+   "precision": "6"
+  },
+  {
+   "fieldname": "end_longitude",
+   "fieldtype": "Float",
+   "label": "End Longitude",
+   "precision": "6"
+  },
+  {
+   "fieldname": "sec_portal_fee",
+   "fieldtype": "Section Break",
+   "label": "Portal Fee"
+  },
+  {
+   "fieldname": "fee_length_km",
+   "fieldtype": "Float",
+   "label": "Fee Length (km)"
+  },
+  {
+   "fieldname": "fee_rate_per_km",
+   "fieldtype": "Currency",
+   "label": "Rate per km"
+  },
+  {
+   "fieldname": "total_fee",
+   "fieldtype": "Currency",
+   "label": "Total Fee"
+  },
+  {
+   "fieldname": "cb_fee1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "initial_fee_percent",
+   "fieldtype": "Percent",
+   "label": "Initial Fee %"
+  },
+  {
+   "fieldname": "initial_fee",
+   "fieldtype": "Currency",
+   "label": "Initial Fee (Non-refundable)"
+  },
+  {
+   "fieldname": "initial_fee_paid_date",
+   "fieldtype": "Date",
+   "label": "Initial Fee Paid On"
+  },
+  {
+   "fieldname": "cb_fee2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "balance_fee_percent",
+   "fieldtype": "Percent",
+   "label": "Balance Fee %"
+  },
+  {
+   "fieldname": "balance_fee",
+   "fieldtype": "Currency",
+   "label": "Balance Fee (on Approval)"
+  },
+  {
+   "fieldname": "balance_fee_paid_date",
+   "fieldtype": "Date",
+   "label": "Balance Fee Paid On"
   },
   {
    "fieldname": "sec_demand",
@@ -646,6 +924,89 @@
    "label": "Permission Letter"
   },
   {
+   "fieldname": "sec_work_window",
+   "fieldtype": "Section Break",
+   "label": "Work Window"
+  },
+  {
+   "fieldname": "work_due_date",
+   "fieldtype": "Date",
+   "label": "Work to Finish By",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_ww1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "work_completed_date",
+   "fieldtype": "Date",
+   "label": "ROW Work Completed On"
+  },
+  {
+   "fieldname": "sec_restoration",
+   "fieldtype": "Section Break",
+   "label": "Restoration"
+  },
+  {
+   "fieldname": "restoration_by",
+   "fieldtype": "Select",
+   "label": "Restoration By",
+   "options": "\nApplicant\nAuthority"
+  },
+  {
+   "fieldname": "restoration_status",
+   "fieldtype": "Select",
+   "label": "Restoration Status",
+   "options": "\nPending\nDone\nNot Required",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb_rest1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "restoration_date",
+   "fieldtype": "Date",
+   "label": "Restoration Done On",
+   "mandatory_depends_on": "eval:doc.restoration_status=='Done'"
+  },
+  {
+   "fieldname": "restoration_photo",
+   "fieldtype": "Attach Image",
+   "label": "Restoration Photo"
+  },
+  {
+   "fieldname": "cb_rest2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "restoration_remarks",
+   "fieldtype": "Small Text",
+   "label": "Restoration Remarks"
+  },
+  {
+   "fieldname": "sec_row_cost",
+   "fieldtype": "Section Break",
+   "label": "ROW Cost"
+  },
+  {
+   "fieldname": "row_cost",
+   "fieldtype": "Currency",
+   "label": "ROW Cost (Fees Paid)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_cost1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sd_outstanding",
+   "fieldtype": "Currency",
+   "label": "SD Outstanding",
+   "read_only": 1
+  },
+  {
    "fieldname": "sec_rejection",
    "fieldtype": "Section Break",
    "label": "Rejection / Reapply",
@@ -714,7 +1075,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-05 13:00:00.000000",
+ "modified": "2026-11-27 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "ROW Application",

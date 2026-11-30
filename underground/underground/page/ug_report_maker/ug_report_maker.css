@@ -22,3 +22,5 @@
 @media (max-width: 640px) {
 	.ugrm-head .ugrm-col-search { max-width: none; margin-left: 0; flex: 1 1 100%; }
 }
+.ugrm-chart { margin-bottom: 10px; }
+.ugrm-chart img { display: block; width: 100%; max-width: 800px; height: auto; }

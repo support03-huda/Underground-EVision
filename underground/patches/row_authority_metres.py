@@ -1,3 +1,4 @@
+# Last edited: 2026-11-05
 """ROW table rows keep their length in metres now (Length (m)); the old column was in km."""
 
 import frappe

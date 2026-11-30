@@ -1,3 +1,4 @@
+// Last edited: 2026-11-19
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Material Order", {
@@ -12,12 +13,20 @@ frappe.ui.form.on("UG Material Order", {
 	},
 
 	refresh(frm) {
-		if (!frm.is_new() && frm.doc.status !== "Ordered") {
+		if (frm.doc.auto_draft && !frm.is_new()) {
+			frm.set_intro(__("Made by the system for the shortfall of a Material Request. Check it, mail it to Airtel, then press Sent to Airtel."), "orange");
+			frm.add_custom_button(__("Sent to Airtel"), () =>
+				frappe.call({ method: "underground.underground.doctype.ug_material_order.ug_material_order.sent_to_airtel",
+					args: { name: frm.doc.name }, freeze: true }).then(() => frm.reload_doc())).addClass("btn-primary");
+		}
+		if (!frm.is_new() && ["Partly Received", "Received"].includes(frm.doc.status)) {
 			frm.add_custom_button(__("Dispatch"), () => {
 				frappe.model.with_doctype("UG Material Dispatch", () => {
 					const dispatch = frappe.model.get_new_doc("UG Material Dispatch");
 					dispatch.material_order = frm.doc.name;
-					dispatch.warehouse = frm.doc.warehouse;
+					// Stock was received into the row's warehouse (else the order's).
+					const received = (frm.doc.items || []).filter((i) => i.received_qty);
+					dispatch.warehouse = (received.find((i) => i.warehouse) || {}).warehouse || frm.doc.warehouse;
 					(frm.doc.items || []).forEach((item) => {
 						if (!item.received_qty) return;
 						// A line with several drums dispatches a row per drum (its qty split evenly; adjust it).
@@ -31,6 +40,7 @@ frappe.ui.form.on("UG Material Order", {
 								qty: flt(item.received_qty / (drums.length || 1), 3),
 								uom: item.uom,
 								cable_id: drum,
+								material_request: item.material_request,
 							});
 						});
 					});

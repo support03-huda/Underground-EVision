@@ -1,0 +1,949 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-20 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "invoice_kind",
+  "billing_certificate",
+  "certificate_type",
+  "ug_site",
+  "job_id",
+  "node_id",
+  "site_label",
+  "cb1",
+  "invoice_no",
+  "invoice_date",
+  "bill_type",
+  "bill_percent",
+  "status",
+  "cb2",
+  "airtel_po",
+  "po_number",
+  "po_revision",
+  "po_date",
+  "po_dates",
+  "po_value",
+  "zone",
+  "project_manager",
+  "sec_milestones",
+  "milestones",
+  "sec_items",
+  "items",
+  "sec_totals",
+  "basic_amount",
+  "penalty_amount",
+  "penalty_reason",
+  "reward_amount",
+  "taxable_amount",
+  "cb_tot",
+  "tax_type",
+  "cgst_amount",
+  "sgst_amount",
+  "igst_amount",
+  "cb_tot2",
+  "total_amount",
+  "rounding_adjustment",
+  "grand_total",
+  "amount_in_words",
+  "sec_parties",
+  "supplier_gstin",
+  "supplier_pan",
+  "supplier_state_code",
+  "cb_par",
+  "billed_to_gstin",
+  "billed_to_state_code",
+  "gst_check",
+  "tab_approval",
+  "sec_approval",
+  "sent_for_approval_by",
+  "sent_for_approval_on",
+  "cb_app",
+  "approved_by",
+  "approved_on",
+  "return_reason",
+  "sec_einv",
+  "irn",
+  "ack_no",
+  "ack_date",
+  "cb_einv",
+  "qr_code",
+  "signed_invoice",
+  "einvoice_log",
+  "tab_portal",
+  "sec_docs",
+  "documents",
+  "documents_complete",
+  "document_pack",
+  "sec_portal",
+  "portal_status",
+  "portal_ref_no",
+  "portal_state",
+  "cb_portal",
+  "portal_submitted_on",
+  "portal_accepted_on",
+  "rejection_reason",
+  "resubmission_count",
+  "portal_log",
+  "tab_payment",
+  "sec_pay",
+  "payment_status",
+  "received_total",
+  "tds_total",
+  "cb_pay1",
+  "penalty_deducted",
+  "reward_total",
+  "other_deduction_total",
+  "cb_pay2",
+  "outstanding_amount",
+  "last_payment_date",
+  "follow_up_date",
+  "sec_ret",
+  "retention_amount",
+  "retention_due_date",
+  "cb_ret",
+  "retention_released",
+  "retention_balance",
+  "sec_receipts",
+  "payments",
+  "cancel_reason",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "UG-INV-.YYYY.-",
+   "default": "UG-INV-.YYYY.-",
+   "reqd": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "invoice_kind",
+   "fieldtype": "Select",
+   "label": "Bill Kind",
+   "options": "Stage Bill\nMobilization\nRate Difference",
+   "default": "Stage Bill",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "billing_certificate",
+   "fieldtype": "Link",
+   "label": "ATC Certificate",
+   "options": "UG Billing Certificate",
+   "in_standard_filter": 1,
+   "mandatory_depends_on": "eval:doc.invoice_kind=='Stage Bill'",
+   "depends_on": "eval:doc.invoice_kind!='Mobilization'"
+  },
+  {
+   "fieldname": "certificate_type",
+   "fieldtype": "Data",
+   "label": "Certificate",
+   "fetch_from": "billing_certificate.certificate_type",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "ug_site",
+   "fieldtype": "Link",
+   "label": "Project ID",
+   "options": "UG Site",
+   "fetch_from": "billing_certificate.ug_site",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only_depends_on": "eval:doc.invoice_kind=='Stage Bill'"
+  },
+  {
+   "fieldname": "job_id",
+   "fieldtype": "Data",
+   "label": "Job ID",
+   "fetch_from": "ug_site.job_id",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "node_id",
+   "fieldtype": "Data",
+   "label": "Node ID",
+   "fetch_from": "ug_site.node_id",
+   "read_only": 1
+  },
+  {
+   "fieldname": "site_label",
+   "fieldtype": "Small Text",
+   "label": "Site ID (as printed)"
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "invoice_no",
+   "fieldtype": "Data",
+   "label": "Invoice No",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "bold": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "invoice_date",
+   "fieldtype": "Date",
+   "label": "Invoice Date",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "bill_type",
+   "fieldtype": "Data",
+   "label": "Bill",
+   "read_only": 1
+  },
+  {
+   "fieldname": "bill_percent",
+   "fieldtype": "Percent",
+   "label": "Bill %",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nPending Approval\nReturned\nApproved\nE-Invoiced\nOn Portal\nAccepted\nRejected\nPartly Paid\nPaid\nCancelled",
+   "default": "Draft",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "airtel_po",
+   "fieldtype": "Link",
+   "label": "Main PO",
+   "options": "Airtel PO"
+  },
+  {
+   "fieldname": "po_number",
+   "fieldtype": "Small Text",
+   "label": "PO No(s)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "po_revision",
+   "fieldtype": "Data",
+   "label": "PO Revision",
+   "read_only": 1
+  },
+  {
+   "fieldname": "po_date",
+   "fieldtype": "Date",
+   "label": "PO Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "po_dates",
+   "fieldtype": "Small Text",
+   "label": "PO Dates",
+   "read_only": 1
+  },
+  {
+   "fieldname": "po_value",
+   "fieldtype": "Currency",
+   "label": "PO Value (excl. GST)",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "zone",
+   "fieldtype": "Link",
+   "label": "Zone / Area",
+   "options": "UG Zone",
+   "fetch_from": "ug_site.zone",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "project_manager",
+   "fieldtype": "Link",
+   "label": "Project Manager",
+   "options": "UG Employee",
+   "fetch_from": "ug_site.project_manager",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "sec_milestones",
+   "fieldtype": "Section Break",
+   "label": "Billing Stages"
+  },
+  {
+   "fieldname": "milestones",
+   "fieldtype": "Table",
+   "label": "Billing Stages",
+   "options": "UG Invoice Milestone"
+  },
+  {
+   "fieldname": "sec_items",
+   "fieldtype": "Section Break",
+   "label": "PO Lines"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Items",
+   "options": "UG Invoice Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sec_totals",
+   "fieldtype": "Section Break",
+   "label": "Amount"
+  },
+  {
+   "fieldname": "basic_amount",
+   "fieldtype": "Currency",
+   "label": "Total Basic Amount",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "penalty_amount",
+   "fieldtype": "Currency",
+   "label": "Less: Penalty",
+   "options": "INR"
+  },
+  {
+   "fieldname": "penalty_reason",
+   "fieldtype": "Small Text",
+   "label": "Penalty Reason",
+   "depends_on": "eval:doc.penalty_amount",
+   "mandatory_depends_on": "eval:doc.penalty_amount"
+  },
+  {
+   "fieldname": "reward_amount",
+   "fieldtype": "Currency",
+   "label": "Performance Reward (ATC)",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "taxable_amount",
+   "fieldtype": "Currency",
+   "label": "Taxable Amount",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_tot",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tax_type",
+   "fieldtype": "Select",
+   "label": "Tax",
+   "options": "CGST + SGST\nIGST",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cgst_amount",
+   "fieldtype": "Currency",
+   "label": "CGST",
+   "options": "INR",
+   "read_only": 1,
+   "depends_on": "eval:doc.tax_type!='IGST'"
+  },
+  {
+   "fieldname": "sgst_amount",
+   "fieldtype": "Currency",
+   "label": "SGST",
+   "options": "INR",
+   "read_only": 1,
+   "depends_on": "eval:doc.tax_type!='IGST'"
+  },
+  {
+   "fieldname": "igst_amount",
+   "fieldtype": "Currency",
+   "label": "IGST",
+   "options": "INR",
+   "read_only": 1,
+   "depends_on": "eval:doc.tax_type=='IGST'"
+  },
+  {
+   "fieldname": "cb_tot2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_amount",
+   "fieldtype": "Currency",
+   "label": "Total Invoice Value",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rounding_adjustment",
+   "fieldtype": "Currency",
+   "label": "Rounding",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "grand_total",
+   "fieldtype": "Currency",
+   "label": "Round Total Invoice Value",
+   "options": "INR",
+   "read_only": 1,
+   "bold": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "amount_in_words",
+   "fieldtype": "Small Text",
+   "label": "Amount in Words",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_parties",
+   "fieldtype": "Section Break",
+   "label": "GST / PAN Check",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "supplier_gstin",
+   "fieldtype": "Data",
+   "label": "Supplier GSTIN",
+   "read_only": 1
+  },
+  {
+   "fieldname": "supplier_pan",
+   "fieldtype": "Data",
+   "label": "Supplier PAN",
+   "read_only": 1
+  },
+  {
+   "fieldname": "supplier_state_code",
+   "fieldtype": "Data",
+   "label": "Supplier State Code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_par",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "billed_to_gstin",
+   "fieldtype": "Data",
+   "label": "Billed To GSTIN"
+  },
+  {
+   "fieldname": "billed_to_state_code",
+   "fieldtype": "Data",
+   "label": "Billed To State Code"
+  },
+  {
+   "fieldname": "gst_check",
+   "fieldtype": "Small Text",
+   "label": "GST / PAN Check",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tab_approval",
+   "fieldtype": "Tab Break",
+   "label": "Approval & E-Invoice"
+  },
+  {
+   "fieldname": "sec_approval",
+   "fieldtype": "Section Break",
+   "label": "Approval"
+  },
+  {
+   "fieldname": "sent_for_approval_by",
+   "fieldtype": "Link",
+   "label": "Sent for Approval By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sent_for_approval_on",
+   "fieldtype": "Datetime",
+   "label": "Sent On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_app",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "approved_by",
+   "fieldtype": "Link",
+   "label": "Approved By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "return_reason",
+   "fieldtype": "Small Text",
+   "label": "Returned for Correction",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.return_reason"
+  },
+  {
+   "fieldname": "sec_einv",
+   "fieldtype": "Section Break",
+   "label": "E-Invoice (Tally)"
+  },
+  {
+   "fieldname": "irn",
+   "fieldtype": "Data",
+   "label": "IRN",
+   "no_copy": 1,
+   "search_index": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "ack_no",
+   "fieldtype": "Data",
+   "label": "Ack No",
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "ack_date",
+   "fieldtype": "Datetime",
+   "label": "Ack Date",
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "cb_einv",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "qr_code",
+   "fieldtype": "Attach Image",
+   "label": "E-Invoice QR Code",
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "signed_invoice",
+   "fieldtype": "Attach",
+   "label": "Signed E-Invoice PDF",
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "einvoice_log",
+   "fieldtype": "Small Text",
+   "label": "E-Invoice Log",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "tab_portal",
+   "fieldtype": "Tab Break",
+   "label": "Documents & Portal"
+  },
+  {
+   "fieldname": "sec_docs",
+   "fieldtype": "Section Break",
+   "label": "Document Pack"
+  },
+  {
+   "fieldname": "documents",
+   "fieldtype": "Table",
+   "label": "Documents",
+   "options": "UG Invoice Document",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "documents_complete",
+   "fieldtype": "Check",
+   "label": "Document Pack Complete",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "document_pack",
+   "fieldtype": "Attach",
+   "label": "Consolidated PDF (for the portal)",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "sec_portal",
+   "fieldtype": "Section Break",
+   "label": "Airtel Portal"
+  },
+  {
+   "fieldname": "portal_status",
+   "fieldtype": "Select",
+   "label": "Portal Status",
+   "options": "Pending\nSubmitted\nAccepted\nRejected",
+   "default": "Pending",
+   "no_copy": 1,
+   "in_standard_filter": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "portal_ref_no",
+   "fieldtype": "Data",
+   "label": "Portal Reference No",
+   "no_copy": 1,
+   "mandatory_depends_on": "eval:doc.portal_status!='Pending'",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "portal_state",
+   "fieldtype": "Data",
+   "label": "Portal State / Circle",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "cb_portal",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "portal_submitted_on",
+   "fieldtype": "Date",
+   "label": "Submitted On",
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "portal_accepted_on",
+   "fieldtype": "Date",
+   "label": "Accepted On",
+   "no_copy": 1,
+   "depends_on": "eval:doc.portal_status=='Accepted'",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "rejection_reason",
+   "fieldtype": "Small Text",
+   "label": "Rejection Reason",
+   "no_copy": 1,
+   "depends_on": "eval:doc.portal_status=='Rejected'",
+   "mandatory_depends_on": "eval:doc.portal_status=='Rejected'",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "resubmission_count",
+   "fieldtype": "Int",
+   "label": "Resubmissions",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "portal_log",
+   "fieldtype": "Table",
+   "label": "Portal History",
+   "options": "UG Invoice Portal Log",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "tab_payment",
+   "fieldtype": "Tab Break",
+   "label": "Payments"
+  },
+  {
+   "fieldname": "sec_pay",
+   "fieldtype": "Section Break",
+   "label": "Payment Status"
+  },
+  {
+   "fieldname": "payment_status",
+   "fieldtype": "Select",
+   "label": "Payment Status",
+   "options": "Unpaid\nPartly Paid\nPaid",
+   "default": "Unpaid",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "received_total",
+   "fieldtype": "Currency",
+   "label": "Amount Received",
+   "options": "INR",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "tds_total",
+   "fieldtype": "Currency",
+   "label": "TDS",
+   "options": "INR",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "cb_pay1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "penalty_deducted",
+   "fieldtype": "Currency",
+   "label": "Penalty Deducted (on payment)",
+   "options": "INR",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "reward_total",
+   "fieldtype": "Currency",
+   "label": "Reward",
+   "options": "INR",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "other_deduction_total",
+   "fieldtype": "Currency",
+   "label": "Other Deductions",
+   "options": "INR",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "cb_pay2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "outstanding_amount",
+   "fieldtype": "Currency",
+   "label": "Outstanding (incl. retention)",
+   "options": "INR",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "last_payment_date",
+   "fieldtype": "Date",
+   "label": "Last Payment",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "follow_up_date",
+   "fieldtype": "Date",
+   "label": "Payment Follow-up Due",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "sec_ret",
+   "fieldtype": "Section Break",
+   "label": "Retention"
+  },
+  {
+   "fieldname": "retention_amount",
+   "fieldtype": "Currency",
+   "label": "Retention Amount",
+   "options": "INR",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "retention_due_date",
+   "fieldtype": "Date",
+   "label": "Retention Due",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "cb_ret",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "retention_released",
+   "fieldtype": "Currency",
+   "label": "Retention Released",
+   "options": "INR",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "retention_balance",
+   "fieldtype": "Currency",
+   "label": "Retention Balance",
+   "options": "INR",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "sec_receipts",
+   "fieldtype": "Section Break",
+   "label": "Receipts"
+  },
+  {
+   "fieldname": "payments",
+   "fieldtype": "Table",
+   "label": "Receipts",
+   "options": "UG Invoice Payment",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "cancel_reason",
+   "fieldtype": "Small Text",
+   "label": "Cancellation Reason (statutory correction)",
+   "no_copy": 1,
+   "allow_on_submit": 1,
+   "depends_on": "eval:doc.docstatus==1"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "UG Invoice",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-28 22:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "name": "UG Invoice",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1
+  },
+  {
+   "role": "UG Admin",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1
+  },
+  {
+   "role": "UG Billing Approver",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1
+  },
+  {
+   "role": "UG Billing",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "submit": 1,
+   "amend": 1
+  },
+  {
+   "role": "UG Back Office",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "UG Management",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "title_field": "invoice_no",
+ "show_title_field_in_link": 1,
+ "search_fields": "invoice_no,job_id,ug_site,node_id,po_number",
+ "default_print_format": "UG Invoice - Client"
+}

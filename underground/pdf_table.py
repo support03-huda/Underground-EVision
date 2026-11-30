@@ -1,3 +1,4 @@
+# Last edited: 2026-10-27
 # Copyright (c) 2026, huda and contributors
 """A small PDF table writer in plain Python (Helvetica, A4), so report PDFs work on a server
 without wkhtmltopdf or system libraries: title, sub-title lines, a table whose header repeats on

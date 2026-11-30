@@ -1,8 +1,11 @@
+# Last edited: 2026-11-28
 # Copyright (c) 2026, huda and contributors
 """ROW Application — one record per authority on a site's route (the ROW Tracker).
 
 Steps: application submitted → demand note → payment / SD / BG → permission received or
 rejected. A rejected application is reapplied on the same record, not closed."""
+
+import re
 
 import frappe
 from frappe import _
@@ -15,11 +18,50 @@ from underground.utils import get_setting
 
 class ROWApplication(Document):
 	def validate(self):
+		# 2026-11-27: portal PDF removed -> the portal details read from it are cleared
+		from underground.cleanup import row_application_pdf
+
+		row_application_pdf(self)
+		self.read_application_pdf()
+		self.validate_authority()
 		self.validate_site()
 		self.validate_duplicate()
 		self.validate_route_length()
 		self.track_attempts()
 		self.set_calculated()
+
+	def read_application_pdf(self):
+		"""A newly attached portal application PDF fills the Portal Application fields."""
+		if not self.application_pdf or not self.has_value_changed("application_pdf"):
+			return
+		# A new form already read it in the browser (and may have been corrected since).
+		if self.is_new() and (self.ulb_type or self.duct_length_m):
+			return
+		if not self.application_pdf.lower().endswith(".pdf"):
+			return
+		data = read_row_pdf_values(self.application_pdf, self.ug_site)
+		if not data.get("values"):
+			frappe.msgprint(_("Could not read the portal details from this PDF; fill them in by hand."),
+			                indicator="orange", alert=True)
+			return
+		if flt(self.row_length_km):
+			data["values"].pop("row_length_km", None)
+		portal_type = data["values"].get("authority_type")
+		if self.authority_type and portal_type and portal_type != self.authority_type:
+			data["values"].pop("row_authority", None)
+			data["notes"].append(_("The portal authority is {0} but this application is for {1}: Authority not changed.").format(
+				portal_type, self.authority_type))
+		for field in ("row_authority", "authority_type"):
+			if self.get(field):
+				data["values"].pop(field, None)
+		self.update(data["values"])
+		self.portal_check = "\n".join(data["notes"]) or None
+		frappe.msgprint(
+			_("Read the portal application: {0} values filled.").format(len(data["values"]))
+			+ ("<br>" + "<br>".join(data["notes"]) if data["notes"] else ""),
+			indicator="orange" if data["notes"] else "green",
+			alert=not data["notes"],
+		)
 
 	def on_update(self):
 		self.pull_to_site_row()
@@ -71,19 +113,47 @@ class ROWApplication(Document):
 				)
 			)
 
+	def validate_authority(self):
+		if self.row_authority and self.authority_type:
+			office_type = frappe.db.get_value("ROW Authority", self.row_authority, "authority_type")
+			if office_type and office_type != self.authority_type:
+				frappe.throw(_("ROW Authority {0} is a {1} office, but the Authority Type is {2}.").format(
+					self.row_authority, office_type, self.authority_type), title=_("Authority Mismatch"))
+
 	def track_attempts(self):
 		previous = self.get_doc_before_save()
 		if previous and previous.permission_status == "Rejected" and self.permission_status == "Reapplied":
 			self.attempt_no = cint(self.attempt_no or 1) + 1
 
 	def set_calculated(self):
-		if self.bg_renewals:
-			self.bg_end_date = max(getdate(r.new_end_date) for r in self.bg_renewals if r.new_end_date)
+		ends = [getdate(r.new_end_date) for r in self.bg_renewals if r.new_end_date]
+		if ends:
+			self.bg_end_date = max(ends)
 		end = self.permission_date if self.permission_status == "Received" and self.permission_date else today()
 		self.row_ageing = date_diff(end, self.application_date) if self.application_date else 0
-		self.sla_breached = int(bool(self.application_date) and self.row_ageing > cint(self.expected_days or 40))
+		self.sla_breached = int(bool(self.application_date) and self.row_ageing > cint(self.expected_days or get_setting("row_default_sla_days")))  # 2026-11-28: default SLA from UG Settings
 		self.sd_status = self.get_sd_status()
 		self.bg_status = self.get_bg_status()
+		self.row_stage = get_row_stage(self)
+		# Work window: the portal's execution timeline counts from the permission.
+		days = cint(self.execution_timeline_days)
+		self.work_due_date = add_days(self.permission_date, days) if self.permission_date and days else None
+		self.set_restoration()
+		self.row_cost = get_row_cost(self)
+		self.sd_outstanding = (
+			0 if self.sd_refund_received_date else flt(self.sd_amount)
+		) if self.sd_required and self.sd_deposit_date else 0
+
+	def set_restoration(self):
+		if not self.restoration_by and re.search(r"applicant", self.restoration or "", re.I):
+			self.restoration_by = "Applicant"
+		if self.restoration_by == "Authority":
+			self.restoration_status = "Not Required"
+		elif self.restoration_by == "Applicant" and not self.restoration_status:
+			self.restoration_status = "Pending"
+		if self.restoration_status != "Done" and self.sd_refund_applied_date and self.restoration_by == "Applicant" \
+				and self.has_value_changed("sd_refund_applied_date"):
+			frappe.msgprint(_("SD refund applied, but the restoration is not marked Done."), indicator="orange", alert=True)
 
 	def get_sd_status(self):
 		if not self.sd_required:
@@ -108,6 +178,30 @@ class ROWApplication(Document):
 		return "Active"
 
 
+def get_row_stage(app):
+	"""Not Applied -> Applied -> Demand Note Received -> DN Paid -> Permission Received (or Rejected)."""
+	if app.permission_status == "Received":
+		return "Permission Received"
+	if app.permission_status == "Rejected":
+		return "Rejected"
+	if app.demand_note_status == "Paid" or app.payment_date or app.balance_fee_paid_date:
+		return "DN Paid"  # 2026-11-24: was "Fee Paid"
+	if app.demand_note_status == "Received" or app.demand_note_no or app.demand_note_date:
+		return "Demand Note Received"
+	if app.application_status in ("Submitted", "Acknowledged") or app.application_date or app.initial_fee_paid_date:
+		return "Applied"
+	return "Not Applied"
+
+
+def get_row_cost(app):
+	"""Fees actually paid: the portal's initial fee, plus the demand note payment or the balance fee
+	(the same money when both are entered, so the bigger one counts). SD / BG are refundable: not cost."""
+	initial = flt(app.initial_fee) if app.initial_fee_paid_date else 0
+	payment = flt(app.payment_amount) if app.payment_date else 0
+	balance = flt(app.balance_fee) if app.balance_fee_paid_date else 0
+	return initial + max(payment, balance)
+
+
 def refresh_ageing(name):
 	"""Nightly: ageing, SLA flag and BG status change with the date, without anyone saving."""
 	doc = frappe.get_doc("ROW Application", name)
@@ -116,3 +210,123 @@ def refresh_ageing(name):
 		{"row_ageing": doc.row_ageing, "sla_breached": doc.sla_breached, "bg_status": doc.bg_status},
 		update_modified=False,
 	)
+
+
+def site_route_length(site):
+	route = site and frappe.db.get_value("UG Site", site, ["survey_length", "kmz_route_length", "po_civil_length"],
+	                                     as_dict=True)
+	return route and (flt(route.survey_length) or flt(route.kmz_route_length) or flt(route.po_civil_length))
+
+
+def read_row_pdf_values(file_url, site=None, create_authority=True):
+	"""{values, notes} from a portal ROW application PDF."""
+	from underground.row_reader import check, parse_row_text, read_text
+
+	try:
+		file_doc = frappe.get_doc("File", {"file_url": file_url})
+		file_doc.check_permission("read")
+		values = parse_row_text(read_text(file_doc.get_content()))
+	except frappe.PermissionError:
+		raise
+	except Exception:
+		frappe.log_error(title="ROW application PDF not read")
+		return {"values": {}, "notes": []}
+	route = site_route_length(site)
+	notes = check(values, route)
+	values.update(authority_from_portal(values, create=create_authority))
+	# ROW length from the duct, when blank and it fits the site's route
+	duct = flt(values.get("duct_length_m"))
+	if duct and (not route or duct <= route + 0.5):
+		values["row_length_km"] = round(duct / 1000, 3)
+	return {"values": values, "notes": notes}
+
+
+@frappe.whitelist()
+def read_row_pdf(file_url, site=None):
+	"""For a new (unsaved) ROW Application: the values of the attached portal PDF."""
+	frappe.has_permission("ROW Application", "create", throw=True)
+	# a preview only: a new ROW Authority is made when the application is saved
+	return read_row_pdf_values(file_url, site, create_authority=False)
+
+
+# Portal ULB Type -> ROW Authority Type
+ULB_TYPES = [
+	(r"zilla|\bz\.?\s*p\b", "ZP"),
+	(r"nagar\s*parishad|nagar\s*panchayat|municipal\s*council", "Nagarparishad"),
+	(r"gram|panchayat", "GP"),
+	(r"\bpwd\b|public\s*works", "PWD"),
+	(r"national\s*highway|\bnhai?\b", "NH"),
+	(r"state\s*highway", "SH"),
+	(r"\bmidc\b", "MIDC"),
+	(r"\bmsrdc\b", "MSRDC"),
+	(r"rail", "Railway"),
+	(r"forest", "Forest"),
+]
+
+
+def authority_from_portal(values, create=True):
+	"""Authority Type from the portal's ULB Type, and the Authority (e.g. "ZP Raigad") from the ULB
+	Name: an existing one of that type, else made new."""
+	import re
+
+	ulb_type, ulb_name = values.get("ulb_type") or "", (values.get("ulb_name") or "").strip()
+	authority_type = next((t for pattern, t in ULB_TYPES if re.search(pattern, ulb_type, re.I)), None)
+	if not authority_type and ulb_type:
+		authority_type = "Other"
+	if not authority_type or not frappe.db.exists("ROW Authority Type", authority_type):
+		return {}
+	out = {"authority_type": authority_type}
+	if not ulb_name:
+		return out
+	name = frappe.db.get_value("ROW Authority", {"authority_type": authority_type, "authority_name": ["like", f"%{ulb_name}%"]})
+	if not name:
+		new_name = f"{authority_type} {ulb_name}" if authority_type != "Other" else f"{ulb_type} {ulb_name}"
+		name = frappe.db.exists("ROW Authority", new_name)
+		if not name and create and frappe.has_permission("ROW Authority", "create"):
+			district = values.get("portal_district")
+			doc = frappe.get_doc({
+				"doctype": "ROW Authority",
+				"authority_name": new_name,
+				"authority_type": authority_type,
+				"district": district if district and frappe.db.exists("UG District", district) else None,
+			}).insert()
+			name = doc.name
+	if name:
+		out["row_authority"] = name
+	return out
+
+
+# 2026-11-24: stage "Fee Paid" renamed "DN Paid" (demand note paid)
+ROW_STAGES = ["Not Applied", "Applied", "Demand Note Received", "DN Paid", "Permission Received", "Rejected"]
+
+
+@frappe.whitelist()
+def list_summary(filters=None):
+	"""Numbers for the dashboard above the ROW Applications list, under the list's own filters."""
+	import json
+
+	filters = json.loads(filters) if isinstance(filters, str) else (filters or [])
+	apps = frappe.get_list(
+		"ROW Application",
+		filters=filters,
+		fields=["row_stage", "sla_breached", "permission_status", "next_followup_date", "work_due_date",
+		        "work_completed_date", "restoration_status", "bg_status", "row_cost", "paid_by", "sd_outstanding"],
+		limit_page_length=0,
+	)
+	day = getdate(today())
+	soon = getdate(add_days(day, 15))
+	counts = {s: 0 for s in ROW_STAGES}
+	for a in apps:
+		counts[a.row_stage or "Not Applied"] = counts.get(a.row_stage or "Not Applied", 0) + 1
+	waiting = [a for a in apps if a.permission_status != "Received"]
+	return {
+		"stages": [{"stage": s, "count": counts[s]} for s in ROW_STAGES],
+		"breached": sum(1 for a in waiting if a.sla_breached),
+		"followup_due": sum(1 for a in waiting if a.next_followup_date and getdate(a.next_followup_date) <= day),
+		"window_due": sum(1 for a in apps if a.work_due_date and not a.work_completed_date and getdate(a.work_due_date) <= soon),
+		"restoration_pending": sum(1 for a in apps if a.restoration_status == "Pending"),
+		"bg_expiring": sum(1 for a in apps if a.bg_status in ("Expiring", "Expired")),
+		"cost": sum(flt(a.row_cost) for a in apps),
+		"cost_airtel": sum(flt(a.row_cost) for a in apps if a.paid_by == "Airtel"),
+		"sd_outstanding": sum(flt(a.sd_outstanding) for a in apps),
+	}

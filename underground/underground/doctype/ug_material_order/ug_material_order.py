@@ -1,3 +1,4 @@
+# Last edited: 2026-11-19
 # Copyright (c) 2026, huda and contributors
 """UG Material Order — material ordered from Airtel by email, split by site, and its receipt
 at the zone warehouse. The MRN No is the record name. Lines made from a Material Request keep
@@ -12,6 +13,13 @@ from underground.underground.doctype.ug_site.ug_site import refresh_site
 
 
 class UGMaterialOrder(Document):
+	def before_validate(self):
+		if self.auto_draft and self.order_email_date and not self.is_new():
+			# the team filled the email date: it has gone to Airtel
+			previous = self.get_doc_before_save()
+			if previous and not previous.order_email_date:
+				self.auto_draft = 0
+
 	def validate(self):
 		validate_sites_have_vlc(self.items)
 		validate_requests(self.items)
@@ -36,6 +44,10 @@ class UGMaterialOrder(Document):
 			self.status = "Partly Received"
 		if received and not self.material_received_date:
 			frappe.throw(_("Enter the Material Received Date for the quantities received."))
+		if self.auto_draft:
+			if received:
+				frappe.throw(_("Send this order to Airtel (Sent to Airtel) before receiving material against it."))
+			self.status = "Draft"
 
 	def on_update(self):
 		refresh_item_sites(self)
@@ -44,6 +56,17 @@ class UGMaterialOrder(Document):
 	def after_delete(self):
 		refresh_item_sites(self)
 		update_requests(self)
+
+
+@frappe.whitelist()
+def sent_to_airtel(name):
+	"""A Draft order made by the system has been mailed to Airtel."""
+	doc = frappe.get_doc("UG Material Order", name)
+	doc.check_permission("write")
+	doc.auto_draft = 0
+	doc.order_email_date = doc.order_email_date or frappe.utils.today()
+	doc.save()
+	return doc.status
 
 
 def validate_requests(items):

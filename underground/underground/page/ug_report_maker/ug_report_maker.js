@@ -1,6 +1,7 @@
+// Last edited: 2026-11-19
 // Copyright (c) 2026, huda and contributors
-// Report Maker: pick any Underground list or ready report, its columns, filters, sorting, grouping
-// and totals; preview it and download it as Excel, PDF, Word or CSV. Saved reports keep the choices.
+// Report Maker: pick any Underground list or ready report, its columns, filters, sorting, grouping,
+// totals and a chart; preview it and download it as Excel, PDF, Word or CSV. Saved reports keep the choices.
 
 const RM_METHOD = "underground.report_maker";
 const RM_FORMATS = [["xlsx", "Excel (.xlsx)"], ["pdf", "PDF"], ["doc", "Word (.doc)"], ["csv", "CSV"]];
@@ -76,17 +77,41 @@ class UGReportMaker {
 							</select></label>
 						<label class="ugrm-field"><span>${esc(__("Group by: one row per value, with count and totals"))}</span>
 							<select class="form-control ugrm-group"></select></label>
+						<label class="ugrm-field"><span>${esc(__("Pivot: one column per value of"))}</span>
+							<select class="form-control ugrm-pivot"></select></label>
+						<label class="ugrm-field"><span>${esc(__("Pivot cells show"))}</span>
+							<select class="form-control ugrm-pivot-value"></select></label>
 						<label class="ugrm-check"><input type="checkbox" class="ugrm-total"> ${esc(__("Add total row"))}</label>
 					</div>
 				</div>
 				<div class="ugrm-card">
-					<div class="ugrm-head"><b>${esc(__("5. Preview"))}</b> <span class="ugrm-muted ugrm-count"></span></div>
+					<div class="ugrm-head"><b>${esc(__("5. Chart"))}</b></div>
+					<div class="ugrm-row">
+						<label class="ugrm-field"><span>${esc(__("Chart"))}</span>
+							<select class="form-control ugrm-chart-type">
+								<option value="">${esc(__("No chart"))}</option>
+								<option value="bar">${esc(__("Bar"))}</option>
+								<option value="hbar">${esc(__("Horizontal Bar"))}</option>
+								<option value="stacked">${esc(__("Stacked Bar"))}</option>
+								<option value="line">${esc(__("Line"))}</option>
+								<option value="pie">${esc(__("Pie"))}</option>
+								<option value="donut">${esc(__("Donut"))}</option>
+							</select></label>
+						<label class="ugrm-field"><span>${esc(__("Chart shows"))}</span>
+							<select class="form-control ugrm-chart-value"></select></label>
+					</div>
+				</div>
+				<div class="ugrm-card">
+					<div class="ugrm-head"><b>${esc(__("6. Preview"))}</b> <span class="ugrm-muted ugrm-count"></span></div>
+					<div class="ugrm-chart"></div>
 					<div class="ugrm-preview"><div class="ugrm-muted">${esc(__("Press Preview to see the rows; Download gives the full file."))}</div></div>
 				</div>
 			</div>`).appendTo(this.page.main);
 
 		this.page.set_primary_action(__("Preview"), () => this.preview(), "view");
-		RM_FORMATS.forEach(([fmt, label]) => this.page.add_inner_button(__(label), () => this.download(fmt), __("Download")));
+		window.ug_can_download().then((allowed) => {
+			if (allowed) RM_FORMATS.forEach(([fmt, label]) => this.page.add_inner_button(__(label), () => this.download(fmt), __("Download")));
+		});
 		this.page.add_inner_button(__("Save Report"), () => this.save_template());
 		this.page.add_menu_item(__("Delete Saved Report"), () => this.delete_template());
 		this.page.add_menu_item(__("New Report"), () => this.apply({ source: "" }));
@@ -147,6 +172,7 @@ class UGReportMaker {
 		this.$("source").val(source);
 		this.$("filters").empty();
 		this.$("preview").html("");
+		this.$("chart").html("");
 		this.$("count").text("");
 		if (!source) {
 			this.render_columns();
@@ -179,7 +205,11 @@ class UGReportMaker {
 			this.$("order").val(config.order_by || "");
 			this.$("sort").val(config.sort_order || "asc");
 			this.$("group").val(config.group_by || "");
+			this.$("pivot").val(config.pivot_by || "");
+			this.$("pivot-value").val(config.pivot_value || "");
 			this.$("total").prop("checked", Boolean(config.total_row));
+			this.$("chart-type").val(config.chart_type || "");
+			this.$("chart-value").val(config.chart_value || "");
 			if (config.source) this.preview();
 		});
 	}
@@ -218,12 +248,25 @@ class UGReportMaker {
 		const chosen = this.selected.length ? this.selected : this.fields.map((f) => f.fieldname);
 		const options = chosen.map((name) => this.fields.find((f) => f.fieldname === name)).filter(Boolean)
 			.map((f) => `<option value="${esc(f.fieldname)}">${esc(f.label)}</option>`).join("");
-		["order", "group"].forEach((name) => {
+		const empty = { order: __("Default"), group: __("No grouping"), pivot: __("No pivot (needs Group by)") };
+		["order", "group", "pivot"].forEach((name) => {
 			const $select = this.$(name);
 			const value = $select.val();
-			$select.html(`<option value="">${esc(name === "order" ? __("Default") : __("No grouping"))}</option>${options}`);
+			$select.html(`<option value="">${esc(empty[name])}</option>${options}`);
 			if (value && chosen.includes(value)) $select.val(value);
 		});
+		const numeric = chosen.map((name) => this.fields.find((f) => f.fieldname === name))
+			.filter((f) => f && ["Int", "Float", "Currency", "Percent"].includes(f.fieldtype));
+		const $value = this.$("pivot-value");
+		const current = $value.val();
+		$value.html(`<option value="">${esc(__("Count of rows"))}</option>`
+			+ numeric.map((f) => `<option value="${esc(f.fieldname)}">${esc(__("Sum of {0}", [f.label]))}</option>`).join(""));
+		if (current && numeric.some((f) => f.fieldname === current)) $value.val(current);
+		const $chart_value = this.$("chart-value");
+		const chart_current = $chart_value.val();
+		$chart_value.html(`<option value="">${esc(__("Count (with Group by) / all numbers"))}</option>`
+			+ numeric.map((f) => `<option value="${esc(f.fieldname)}">${esc(f.label)}</option>`).join(""));
+		if (chart_current && numeric.some((f) => f.fieldname === chart_current)) $chart_value.val(chart_current);
 	}
 
 	// ------------------------------------------------------------ filters
@@ -289,7 +332,11 @@ class UGReportMaker {
 			order_by: this.$("order").val() || null,
 			sort_order: this.$("sort").val(),
 			group_by: this.$("group").val() || null,
+			pivot_by: this.$("pivot").val() || null,
+			pivot_value: this.$("pivot-value").val() || null,
 			total_row: this.$("total").is(":checked") ? 1 : 0,
+			chart_type: this.$("chart-type").val() || null,
+			chart_value: this.$("chart-value").val() || null,
 			title: this.$("title").val() || null,
 		};
 	}
@@ -305,10 +352,13 @@ class UGReportMaker {
 		const esc = frappe.utils.escape_html;
 		frappe.call({ method: `${RM_METHOD}.preview`, args: this.args(), freeze: true, freeze_message: __("Fetching rows...") })
 			.then(({ message }) => {
-				const { columns, rows, total, numeric, available } = message;
+				const { columns, rows, total, numeric, available, chart, chart_error } = message;
+				this.$("chart").html(chart
+					? `<img src="${chart}" alt="${esc(__("Chart"))}">`
+					: chart_error ? `<div class="ugrm-muted">${esc(chart_error)}</div>` : "");
 				// A ready report lists its columns only once it has run.
 				if (this.is_report() && available) {
-					this.fields = available.map((c) => ({ fieldname: c.fieldname, label: c.label, default: 1 }));
+					this.fields = available.map((c) => ({ fieldname: c.fieldname, label: c.label, fieldtype: c.fieldtype, default: 1 }));
 					if (!this.selected.length) this.selected = this.fields.map((f) => f.fieldname);
 					this.render_columns();
 				}
