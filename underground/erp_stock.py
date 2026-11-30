@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-11-30
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -697,6 +697,13 @@ def ensure_site_links():
 		frappe.get_doc({"doctype": "DocType Link", "parent": "UG Site", "parenttype": "DocType", "parentfield": "links",
 		                "link_doctype": doctype, "link_fieldname": "ug_site", "group": "Material", "custom": 1}).db_insert()
 	frappe.clear_cache(doctype="UG Site")
+
+
+def after_migrate():
+	"""2026-11-30: hooks after_migrate - the site's Material Request / Stock Entry connections are made on every
+	migrate when ERPNext is installed (a fresh / cloud site never ran setup_stock from the bench)."""
+	if "erpnext" in frappe.get_installed_apps():
+		ensure_site_links()
 
 
 def migrate_legacy(stores):

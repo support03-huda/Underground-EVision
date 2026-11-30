@@ -12,7 +12,7 @@ before_migrate = ["underground.install.create_roles", "underground.install.setup
 after_install = "underground.install.after_install"
 # 2026-11-24: challan / opening / Airtel dump custom fields on ERPNext Stock Entry kept after every migrate
 # 2026-11-28: + role lists (Who Can Do What)
-after_migrate = ["underground.install.setup_defaults", "underground.challan.after_migrate", "underground.vendor_billing.setup_defaults", "underground.utils.setup_role_settings", "underground.utils.setup_print_options"]  # 2026-11-28: + Signature tick box in print view  # 2026-11-25: + vendor billing slab percents
+after_migrate = ["underground.install.setup_defaults", "underground.challan.after_migrate", "underground.vendor_billing.setup_defaults", "underground.utils.setup_role_settings", "underground.utils.setup_print_options", "underground.erp_stock.after_migrate"]  # 2026-11-30: + UG Site Material connections  # 2026-11-28: + Signature tick box in print view  # 2026-11-25: + vendor billing slab percents
 
 permission_query_conditions = {
 	"UG Site": "underground.permission.ug_site_conditions",
