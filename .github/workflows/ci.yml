@@ -1,3 +1,4 @@
+# Last edited: 2026-11-30
 name: CI
 
 on:
@@ -83,11 +84,14 @@ jobs:
       - name: Setup
         run: |
           pip install frappe-bench
-          bench init --skip-redis-config-generation --skip-assets --python "$(which python)" ~/frappe-bench
+          # 2026-11-30: Frappe v16 (the app and ERPNext are v16)
+          bench init --skip-redis-config-generation --skip-assets --frappe-branch version-16 --python "$(which python)" ~/frappe-bench
 
       - name: Install
         working-directory: /home/runner/frappe-bench
         run: |
+          # 2026-11-30: the app needs ERPNext (hooks required_apps)
+          bench get-app erpnext --branch version-16
           bench get-app underground $GITHUB_WORKSPACE
           bench setup requirements --dev
           bench new-site --db-root-password root --admin-password admin test_site
