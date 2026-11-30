@@ -1,4 +1,4 @@
-# Last edited: 2026-11-05
+# Last edited: 2026-11-30
 # Copyright (c) 2026, huda and contributors
 """Where a geo-tagged site photo was taken.
 
@@ -53,10 +53,11 @@ def stamped_location(image):
 def ocr_lines(image):
 	global _engine
 	try:
+		# 2026-11-30: numpy also optional (OCR is an optional install on Frappe Cloud)
+		import numpy
 		from rapidocr import RapidOCR
 	except ImportError:
 		return []
-	import numpy
 
 	if _engine is None:
 		_engine = RapidOCR()

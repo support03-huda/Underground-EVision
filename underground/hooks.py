@@ -51,7 +51,8 @@ override_whitelisted_methods = {
 # Apps
 # ------------------
 
-# required_apps = []
+# 2026-11-30: ERPNext must be installed first (Frappe Cloud install order)
+required_apps = ["erpnext"]
 
 app_logo_url = "/assets/underground/images/underground-logo.svg"
 app_home = "/app/ug-dashboard"
