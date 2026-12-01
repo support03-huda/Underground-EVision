@@ -1,4 +1,4 @@
-# Last edited: 2026-10-27
+# Last edited: 2026-12-01
 # Copyright (c) 2026, huda and contributors
 # For license information, please see license.txt
 
@@ -19,6 +19,9 @@ class UGZone(Document):
 			return
 		if self.boundary and not self.has_value_changed("boundary_kmz"):
 			return
+		# 2026-12-01: the area boundary is taken only as a KMZ file
+		if not self.boundary_kmz.lower().endswith(".kmz"):
+			frappe.throw(_("Area Boundary: attach the KMZ file (.kmz) only."))
 		file_doc = frappe.get_doc("File", {"file_url": self.boundary_kmz})
 		try:
 			rings = parse_boundary(file_doc.get_content(), file_doc.file_name or self.boundary_kmz)

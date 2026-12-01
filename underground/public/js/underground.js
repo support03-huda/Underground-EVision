@@ -1,4 +1,4 @@
-// Last edited: 2026-11-24
+// Last edited: 2026-12-01
 // Copyright (c) 2026, huda and contributors
 // Loaded on every desk page (hooks.app_include_js).
 
@@ -157,3 +157,21 @@ function ug_new_material_request(site) {
 	if (frappe.boot.ug_erp_stock) frappe.new_doc("Material Request", { material_request_type: "Material Transfer", ug_site: site });
 	else frappe.new_doc("UG Material Request", { ug_site: site });
 }
+
+// 2026-12-01: KMZ fields take only .kmz files - the file picker shows only KMZ files, and the Library / link / camera
+// options are hidden (the server also refuses any other file)
+window.ug_kmz_only = function (frm, fieldnames) {
+	fieldnames.forEach((fieldname) => {
+		const field = frm.fields_dict[fieldname];
+		if (!field) return;
+		field.df.options = {
+			restrictions: { allowed_file_types: [".kmz"] },
+			disable_file_browser: true,
+			allow_web_link: false,
+			allow_take_photo: false,
+			allow_google_drive: false,
+		};
+	});
+};
+frappe.ui.form.on("UG Site", { setup: (frm) => ug_kmz_only(frm, ["kmz_file", "post_survey_kmz"]) });
+frappe.ui.form.on("UG Zone", { setup: (frm) => ug_kmz_only(frm, ["boundary_kmz"]) });

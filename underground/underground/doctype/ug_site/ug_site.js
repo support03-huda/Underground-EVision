@@ -1,4 +1,4 @@
-// Last edited: 2026-11-28  (2026-11-28: Survey and ROW one tab; ROW reason next to ROW Required)
+// Last edited: 2026-12-01  (2026-12-01: Billing tab Job Progress on one line, zoom-safe)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -927,6 +927,36 @@ function color_stage_tabs(frm, states) {
 	}
 }
 
+// 2026-12-01: Billing tab - Job Progress & Finance
+frappe.dom.set_style(`
+.ug-fin { display: flex; flex-direction: column; gap: var(--margin-md); }
+.ug-fin-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--border-radius-lg);
+	padding: var(--padding-md) var(--padding-lg); min-width: 0; }
+.ug-fin-head { display: flex; align-items: center; gap: var(--margin-sm); flex-wrap: wrap; margin-bottom: var(--margin-sm); }
+.ug-fin-title { font-weight: 600; color: var(--heading-color, var(--text-color)); }
+.ug-fin-overall { margin-left: auto; color: var(--text-muted); font-size: var(--text-sm); white-space: nowrap; }
+.ug-fin-overall b { color: var(--text-color); font-size: var(--text-lg); }
+.ug-fin-bar { height: 6px; border-radius: 3px; background: var(--gray-200); overflow: hidden; }
+.ug-fin-bar > span { display: block; height: 100%; border-radius: 3px; background: var(--blue-500); }
+.ug-fin-bar-lg { height: 8px; margin-bottom: var(--margin-md); }
+.ug-fin-steps { display: flex; gap: var(--margin-sm); overflow-x: auto; padding-bottom: 2px; }
+.ug-fin-step { flex: 1 1 0; min-width: 120px; padding: 8px 10px; border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-md); background: var(--subtle-fg, var(--gray-50)); }
+.ug-fin-step-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.ug-fin-step-label { font-size: var(--text-sm); color: var(--text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ug-fin-step-pct { font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; flex: none; }
+.ug-fin-step.done .ug-fin-bar > span { background: var(--green-500); }
+.ug-fin-step.done .ug-fin-step-pct { color: var(--green-600); }
+.ug-fin-step.todo .ug-fin-step-pct { color: var(--text-muted); }
+.ug-fin-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--margin-sm); }
+.ug-fin-tile { padding: 8px 10px; border: 1px solid var(--border-color); border-radius: var(--border-radius-md); min-width: 0; }
+.ug-fin-tile-label { font-size: var(--text-xs); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ug-fin-tile-value { font-size: var(--text-md); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+	overflow: hidden; text-overflow: ellipsis; }
+.ug-fin-tile.good .ug-fin-tile-value { color: var(--green-600); }
+.ug-fin-tile.warn .ug-fin-tile-value { color: var(--orange-600); }
+`);
+
 frappe.dom.set_style(`
 .ug-site-form .form-tabs-list .nav-link { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--border-radius-md) var(--border-radius-md) 0 0;
 	transition: background-color .15s, color .15s; }
@@ -988,34 +1018,49 @@ function render_finance(frm) {
 	const money = (v) => format_currency(v || 0, "INR", 0);
 	frappe.call({ method: "underground.underground.doctype.ug_invoice.ug_invoice.job_finance", args: { site: frm.doc.name } })
 		.then(({ message: f }) => {
-			const bar = (p) => `<div style="background:var(--gray-200);border-radius:4px;height:8px;margin-top:3px">
-				<div style="width:${Math.min(p, 100)}%;height:8px;border-radius:4px;background:${p >= 100 ? "var(--green-500)" : "var(--blue-500)"}"></div></div>`;
-			const fin = [
-				[__("Total Approved PO Value"), money(f.po_value)],
-				[__("ATC Billing"), money(f.atc_billed)],  // 2026-11-28: ATC only
-				[__("Total Invoiced (excl. GST)"), money(f.invoiced_basic)],
-				[__("Total Invoiced (incl. GST)"), money(f.invoiced_total)],
-				[__("Actual Payment Received"), money(f.received)],
-				[__("Retention Outstanding"), money(f.retention)],
-				[__("Penalties / Deductions"), money(f.deductions)],
-				[__("Rewards"), money(f.rewards)],
-				[__("Outstanding Receivables"), `<b>${money(f.outstanding)}</b>`],
-				[__("Payment Realization"), `<b>${f.realization}%</b>`],
-			];
+			// 2026-12-01: physical progress on one line at the top (one cell per step, scrolls sideways instead of
+			// wrapping when zoomed), the money below as tiles - no floats, so it holds at any zoom
+			const pct = (v) => `${Math.round(flt(v))}%`;
+			const tone = (v) => (flt(v) >= 100 ? "done" : flt(v) > 0 ? "doing" : "todo");
 			const pill = (text, color) => `<span class="indicator-pill ${color}">${esc(__(text || ""))}</span>`;
-			$w.html(`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
-				<div class="frappe-card" style="padding:12px">
-					<div style="display:flex;justify-content:space-between"><b>${__("A. Physical Site Progress")}</b>
-						${pill(f.operational_status, f.operational_status === "Completed" ? "green" : "blue")}</div>
-					${f.physical.map((p) => `<div style="margin-top:8px;font-size:12px">${esc(p.label)}<span style="float:right">${p.percent}%</span>${bar(p.percent)}</div>`).join("")}
-					<div style="margin-top:10px"><b>${__("Overall Completion")}: ${f.overall}%</b>${bar(f.overall)}</div>
+			const steps = f.physical.map((p) => `
+				<div class="ug-fin-step ${tone(p.percent)}" title="${esc(p.label)}: ${pct(p.percent)}">
+					<div class="ug-fin-step-head"><span class="ug-fin-step-label">${esc(p.label)}</span>
+						<span class="ug-fin-step-pct">${pct(p.percent)}</span></div>
+					<div class="ug-fin-bar"><span style="width:${Math.min(flt(p.percent), 100)}%"></span></div>
+				</div>`).join("");
+			const tile = (label, value, cls = "") => `
+				<div class="ug-fin-tile ${cls}"><div class="ug-fin-tile-label">${label}</div>
+					<div class="ug-fin-tile-value">${value}</div></div>`;
+			$w.html(`<div class="ug-fin">
+				<div class="ug-fin-card">
+					<div class="ug-fin-head">
+						<span class="ug-fin-title">${__("Physical Progress")}</span>
+						${pill(f.operational_status, f.operational_status === "Completed" ? "green" : "blue")}
+						<span class="ug-fin-overall">${__("Overall")} <b>${pct(f.overall)}</b></span>
+					</div>
+					<div class="ug-fin-bar ug-fin-bar-lg"><span style="width:${Math.min(flt(f.overall), 100)}%"></span></div>
+					<div class="ug-fin-steps">${steps}</div>
 				</div>
-				<div class="frappe-card" style="padding:12px">
-					<div style="display:flex;justify-content:space-between"><b>${__("B. Financial Progress")}</b>
-						${pill(f.financial_status, f.financial_status === "Financially Closed" ? "green" : "orange")}</div>
-					<table class="table table-sm" style="font-size:12px;margin-top:6px">${fin.map(([l, v]) =>
-						`<tr><td>${l}</td><td class="text-right">${v}</td></tr>`).join("")}</table>
-				</div></div>`);
+				<div class="ug-fin-card">
+					<div class="ug-fin-head">
+						<span class="ug-fin-title">${__("Financial Progress")}</span>
+						${pill(f.financial_status, f.financial_status === "Financially Closed" ? "green" : "orange")}
+						<span class="ug-fin-overall">${__("Realization")} <b>${pct(f.realization)}</b></span>
+					</div>
+					<div class="ug-fin-tiles">
+						${tile(__("Approved PO Value"), money(f.po_value))}
+						${tile(__("ATC Billing"), money(f.atc_billed))}
+						${tile(__("Invoiced (excl. GST)"), money(f.invoiced_basic))}
+						${tile(__("Invoiced (incl. GST)"), money(f.invoiced_total))}
+						${tile(__("Payment Received"), money(f.received), "good")}
+						${tile(__("Outstanding Receivables"), money(f.outstanding), flt(f.outstanding) > 0 ? "warn" : "")}
+						${tile(__("Retention Outstanding"), money(f.retention))}
+						${tile(__("Penalties / Deductions"), money(f.deductions))}
+						${tile(__("Rewards"), money(f.rewards))}
+					</div>
+				</div>
+			</div>`);
 		});
 	if (frappe.user.has_role(["UG Billing Approver", "UG Admin", "System Manager"])) {
 		const reopen = frm.doc.financial_status === "Financially Closed";

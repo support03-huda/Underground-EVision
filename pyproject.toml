@@ -3,7 +3,7 @@ name = "underground"
 authors = [
     { name = "huda", email = "support03@softworld.co.in"}
 ]
-description = "Evision underground module "
+description = "RKBG Infratech underground module"
 requires-python = ">=3.14"
 readme = "README.md"
 dynamic = ["version"]

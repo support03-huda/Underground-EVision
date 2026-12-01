@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-12-01
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -122,7 +122,10 @@ class UGSite(Document):
 		so values filled in the browser would be overwritten by that save."""
 		if not self.kmz_file or (self.kmz_map and not self.has_value_changed("kmz_file")):
 			return
-		if not self.kmz_file.lower().endswith((".kmz", ".kml")):
+		if not self.kmz_file.lower().endswith(".kmz"):
+			# 2026-12-01: only a KMZ file is taken (refused when it is newly attached)
+			if self.has_value_changed("kmz_file"):
+				frappe.throw(_("Pre-Survey KMZ: attach the KMZ file (.kmz) only."))
 			return
 		try:
 			data = parse_kmz_file(self.kmz_file, self.node_id)
@@ -173,8 +176,8 @@ class UGSite(Document):
 		length when a route is drawn. The END is the point nearest the tower of the pre-survey KMZ."""
 		if not self.post_survey_kmz or not self.has_value_changed("post_survey_kmz"):
 			return
-		if not self.post_survey_kmz.lower().endswith((".kmz", ".kml")):
-			frappe.throw(_("Post-Survey KMZ: attach the KMZ (or KML) file."))
+		if not self.post_survey_kmz.lower().endswith(".kmz"):  # 2026-12-01: KMZ only
+			frappe.throw(_("Post-Survey KMZ: attach the KMZ file (.kmz) only."))
 		tower = {"lat": flt(self.kmz_latitude), "lon": flt(self.kmz_longitude)} if flt(self.kmz_latitude) else None
 		try:
 			data = parse_kmz_file(self.post_survey_kmz, self.node_id, near=tower)
@@ -578,7 +581,9 @@ class UGSite(Document):
 		self.row_cost_airtel = sum(flt(a.row_cost) for a in apps if a.paid_by == "Airtel")
 		self.row_cost_rkbg = self.row_cost_total - self.row_cost_airtel
 		self.row_sd_outstanding = sum(flt(a.sd_outstanding) for a in apps)
-		self.flags.row_submitted = any(a.application_status in ROW_SUBMITTED for a in apps)
+		# 2026-12-01: a ROW whose permission is already Received was surely applied for, even if its
+		# Application Status was left at Draft (Job ID was blocked on such a site)
+		self.flags.row_submitted = any(a.application_status in ROW_SUBMITTED or a.permission_status == "Received" for a in apps)
 		if self.row_required == "No":
 			status = "Not Required"
 		elif not apps:

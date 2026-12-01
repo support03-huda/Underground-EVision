@@ -1,8 +1,8 @@
-# Last edited: 2026-11-30
+# Last edited: 2026-12-01
 app_name = "underground"
 app_title = "Underground"
 app_publisher = "huda"
-app_description = "Evision underground module "
+app_description = "RKBG Infratech underground module"  # 2026-12-01: was Evision
 app_email = "support03@softworld.co.in"
 app_license = "mit"
 

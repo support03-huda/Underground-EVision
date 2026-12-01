@@ -444,7 +444,7 @@
    "fieldname": "airtel_vendor_name",
    "fieldtype": "Data",
    "label": "Our Name in Airtel Records",
-   "default": "Evisions Teleinfra Pvt. Ltd."
+   "default": "RKBG Infratech"
   },
   {
    "fieldname": "reco_customer_division",
@@ -535,7 +535,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-30 12:00:00.000000",
+ "modified": "2026-12-01 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",
