@@ -1,0 +1,76 @@
+{
+ "actions": [],
+ "creation": "2026-12-01 20:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "editable_grid": 1,
+ "istable": 1,
+ "field_order": [
+  "order_no",
+  "order_date",
+  "item",
+  "ordered_qty",
+  "delivered_qty",
+  "pending_qty",
+  "delivery_status"
+ ],
+ "fields": [
+  {
+   "fieldname": "order_no",
+   "fieldtype": "Data",
+   "label": "Order No",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "order_date",
+   "fieldtype": "Date",
+   "label": "Order Date",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Material",
+   "options": "UG Material Item",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "ordered_qty",
+   "fieldtype": "Float",
+   "label": "Ordered Qty",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "delivered_qty",
+   "fieldtype": "Float",
+   "label": "Delivered Qty",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "pending_qty",
+   "fieldtype": "Float",
+   "label": "Pending Qty",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "delivery_status",
+   "fieldtype": "Select",
+   "label": "Delivery Status",
+   "options": "Pending\nPartly Delivered\nDelivered",
+   "read_only": 1,
+   "in_list_view": 1
+  }
+ ],
+ "modified": "2026-12-01 20:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "name": "UG Airtel Booking",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

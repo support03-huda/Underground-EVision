@@ -77,6 +77,7 @@
   "sec_roles",
   "roles_vendor_rate_send",
   "roles_dpr_approve",
+  "roles_survey_approve",
   "roles_vendor_rate_approve",
   "roles_vendor_payment",
   "cb_roles",
@@ -492,6 +493,12 @@
    "options": "UG Role Item"
   },
   {
+   "fieldname": "roles_survey_approve",
+   "fieldtype": "Table MultiSelect",
+   "label": "Approve Survey",
+   "options": "UG Role Item"
+  },
+  {
    "fieldname": "roles_vendor_rate_approve",
    "fieldtype": "Table MultiSelect",
    "label": "Approve Vendor Rate (Finance)",
@@ -535,7 +542,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-01 12:00:00.000000",
+ "modified": "2026-12-01 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",
@@ -566,7 +573,7 @@
    "delete": 1
   },
   {
-   "role": "UG Back Office",
+   "role": "UG MIS",
    "read": 1,
    "report": 1,
    "export": 1,
@@ -584,52 +591,25 @@
    "share": 1
   },
   {
-   "role": "UG Supervisor",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "UG Survey Team",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "UG ROW Team",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "UG Material Team",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "UG Warehouse",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
    "role": "UG Execution Team",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "UG FF1 ATC",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "UG Material",
    "read": 1,
    "report": 1,
    "export": 1,
@@ -647,7 +627,7 @@
    "share": 1
   },
   {
-   "role": "UG ATC Manager",
+   "role": "UG Billing Invoicing",
    "read": 1,
    "report": 1,
    "export": 1,
@@ -656,7 +636,7 @@
    "share": 1
   },
   {
-   "role": "UG Billing",
+   "role": "UG Management Representative",
    "read": 1,
    "report": 1,
    "export": 1,
@@ -665,7 +645,52 @@
    "share": 1
   },
   {
-   "role": "UG Management",
+   "role": "UG COO",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "UG CFO",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "UG Accounts",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "UG Group Director",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "UG Group Advisor",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "UG Survey Team",
    "read": 1,
    "report": 1,
    "export": 1,

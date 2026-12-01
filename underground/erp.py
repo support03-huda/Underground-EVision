@@ -393,7 +393,7 @@ def receipt_on_cancel(doc, method=None):
 @frappe.whitelist()
 def post_invoice(name):
 	"""Post an approved UG Invoice that has no Sales Invoice yet (approved before posting was on)."""
-	frappe.only_for(("System Manager", "UG Admin", "UG Billing Approver"))
+	frappe.only_for(("System Manager", "UG Admin", "UG CFO"))
 	doc = frappe.get_doc("UG Invoice", name)
 	if doc.docstatus != 1:
 		frappe.throw(_("Only an approved invoice is posted."))
@@ -405,7 +405,7 @@ def post_invoice(name):
 @frappe.whitelist()
 def post_receipt(name):
 	"""Post a submitted UG Payment Receipt that has no Payment Entry yet."""
-	frappe.only_for(("System Manager", "UG Admin", "UG Billing Approver"))
+	frappe.only_for(("System Manager", "UG Admin", "UG CFO"))
 	doc = frappe.get_doc("UG Payment Receipt", name)
 	if doc.docstatus != 1:
 		frappe.throw(_("Only a submitted receipt is posted."))

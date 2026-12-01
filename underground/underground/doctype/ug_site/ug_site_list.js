@@ -1,4 +1,4 @@
-// Last edited: 2026-11-18
+// Last edited: 2026-12-01
 // Copyright (c) 2026, huda and contributors
 
 // UG Site list: the current stage as a coloured pill (red when past its SLA) and the 180-day clock
@@ -42,6 +42,8 @@ function ug_bulk_po_upload(list) {
 			{ fieldname: "po_receipt_date", fieldtype: "Date", label: __("PO Receipt Date"), reqd: 1, default: frappe.datetime.get_today() },
 			{ fieldname: "cb", fieldtype: "Column Break" },
 			{ fieldname: "work_type", fieldtype: "Link", options: "UG Work Type", label: __("Work Type (when the PO does not show it)") },
+			// 2026-12-01: its Area Code (e.g. MH12) starts the new sites' Project IDs
+			{ fieldname: "district", fieldtype: "Link", options: "UG District", label: __("District") },
 		],
 		primary_action_label: __("Pick PO Files"),
 		primary_action(values) {
@@ -66,7 +68,7 @@ function ug_bulk_po_upload(list) {
 			frappe.show_progress(__("Reading POs"), i, urls.length, file_url.split("/").pop());
 			try {
 				const r = await frappe.xcall("underground.underground.doctype.ug_site.ug_site.create_sites_from_po",
-					{ file_url, po_receipt_date: values.po_receipt_date, work_type: values.work_type });
+					{ file_url, po_receipt_date: values.po_receipt_date, work_type: values.work_type, district: values.district });
 				done.push({ file_url, ok: true, r });
 			} catch (e) {
 				done.push({ file_url, ok: false, error: (e && e.message) || __("Could not read") });

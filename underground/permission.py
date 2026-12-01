@@ -1,4 +1,4 @@
-# Last edited: 2026-11-25
+# Last edited: 2026-12-01
 # Copyright (c) 2026, huda and contributors
 """Record-level access: a Project Manager, Supervisor or Vendor sees only the sites assigned to
 them (and those sites' ROW Applications, Daily Progress, Punch Points and Material Requests, where
@@ -13,7 +13,12 @@ def user_fields(doctype, user):
 	"""The site-assignment fields of `doctype` that apply to the user's roles."""
 	roles = set(frappe.get_roles(user))
 	meta = frappe.get_meta(doctype)
-	return [field for role, field in SITE_USER_FIELDS.items() if role in roles and meta.has_field(field)]
+	# 2026-12-01: a role may carry several fields (Site Team: supervisor or assigned surveyor)
+	fields = []
+	for role, value in SITE_USER_FIELDS.items():
+		if role in roles:
+			fields += [f for f in ((value,) if isinstance(value, str) else value) if meta.has_field(f)]
+	return fields
 
 
 def get_conditions(doctype, user=None):

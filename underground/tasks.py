@@ -85,8 +85,8 @@ def site_link(site):
 
 
 def site_alerts(digest):
-	back_office = get_role_users("UG Back Office")
-	management = get_role_users("UG Management")
+	back_office = get_role_users("UG MIS")
+	management = get_role_users("UG Management Representative")
 	kmz_due = cint(get_setting("kmz_due_day"))
 	feasibility_due = cint(get_setting("feasibility_due_day"))
 	cwip_due = cint(get_setting("cwip_due_day"))
@@ -192,8 +192,8 @@ def reminder_due(request_date, last_reminder):
 
 
 def row_alerts(digest):
-	row_team = get_role_users("UG ROW Team")
-	accounts = get_role_users("UG Billing")
+	row_team = get_role_users("UG FF1 ATC")
+	accounts = get_role_users("UG Billing Invoicing")
 	apps = frappe.get_all(
 		"ROW Application",
 		filters={"permission_status": ("!=", "Received")},
@@ -243,7 +243,7 @@ def row_alerts(digest):
 
 def punch_point_alerts(digest):
 	limit = cint(get_setting("pp_ageing_alert_days"))
-	atc = get_role_users("UG ATC Manager")
+	atc = get_role_users("UG FF1 ATC")
 	pps = frappe.get_all(
 		"UG Punch Point",
 		filters={"status": ("!=", "Closed"), "date_assigned": ("<", add_days(today(), -limit))},
@@ -259,8 +259,8 @@ def material_alerts(digest):
 	materials whose warehouse stock is below their Minimum Stock."""
 	from underground.inventory import low_stock, movements, return_due
 
-	material = get_role_users("UG Material Team")
-	warehouse = get_role_users("UG Warehouse")
+	material = get_role_users("UG Material")
+	warehouse = get_role_users("UG Material")
 	rows = movements()
 	for r in return_due(rows):
 		if not r["overdue"]:
@@ -290,9 +290,9 @@ def billing_alerts(digest):
 	"""The client's billing alerts: certificate received but not invoiced, invoice awaiting approval, approved
 	but not on the portal, rejected by Airtel, payment follow-up due, partial payment / deduction to resolve,
 	retention due, and sites completed but financially open."""
-	billing = get_role_users("UG Billing")
-	approvers = get_role_users("UG Billing Approver")
-	management = get_role_users("UG Management")
+	billing = get_role_users("UG Billing Invoicing")
+	approvers = get_role_users("UG CFO")
+	management = get_role_users("UG Management Representative")
 	day = getdate(today())
 
 	def inv_link(i):

@@ -8,7 +8,7 @@
  "filters": [],
  "idx": 0,
  "is_standard": "Yes",
- "modified": "2026-11-28 12:00:00.000000",
+ "modified": "2026-12-01 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "Consumption by Work Category",
@@ -25,19 +25,28 @@
    "role": "UG Admin"
   },
   {
-   "role": "UG Back Office"
+   "role": "UG MIS"
   },
   {
-   "role": "UG Material Team"
-  },
-  {
-   "role": "UG Warehouse"
+   "role": "UG Material"
   },
   {
    "role": "UG Project Manager"
   },
   {
-   "role": "UG Management"
+   "role": "UG Management Representative"
+  },
+  {
+   "role": "UG COO"
+  },
+  {
+   "role": "UG CFO"
+  },
+  {
+   "role": "UG Group Director"
+  },
+  {
+   "role": "UG Group Advisor"
   }
  ]
 }

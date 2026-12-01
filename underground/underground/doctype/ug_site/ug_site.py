@@ -16,7 +16,7 @@ from frappe.query_builder.functions import Sum
 from frappe.utils import add_days, cint, date_diff, flt, getdate, today
 
 from underground.po_reader import guess_work_type, short_po_no
-from underground.utils import get_setting, get_stage_sla
+from underground.utils import can, get_setting, get_stage_sla
 
 STAGES = [
 	"1 - PO Receipt",
@@ -34,6 +34,14 @@ PO_LINE_FIELDS = ("line_item", "description", "qty", "uom", "civil_length", "opt
 # Fields the site-linked records fetch and keep in step with the site.
 PROPAGATED_FIELDS = ("pm_user", "supervisor_user", "vendor_user", "node_id", "node_name")
 LINKED_DOCTYPES = ("ROW Application", "UG Daily Progress", "UG Punch Point", "UG Material Request")
+# 2026-12-01: survey approval - who approves (UG Settings "Who Can Do What"), and the survey fields whose change after
+# an approval / rejection asks for approval again
+SURVEY_APPROVE_KEY = "roles_survey_approve"
+SURVEY_WORK_FIELDS = ("survey_status", "survey_actual_date", "survey_length", "survey_tapping_point", "survey_start_latitude",
+                      "survey_start_longitude", "survey_latitude", "survey_longitude", "survey_remarks",
+                      "length_extension_recommendation", "length_extension_reason", "recommended_length")
+SURVEY_APPROVAL_FIELDS = ("survey_approval_status", "survey_done_by", "survey_approved_by", "survey_approved_on",
+                          "survey_rejection_reason")
 # People assigned to a site who must approve it: site field, approval field prefix, their master
 # record, and the site field holding their login.
 ASSIGNMENTS = {
@@ -46,12 +54,14 @@ ASSIGNMENTS = {
 }
 
 
-def make_project_id(on_date=None, work_type=None):
+def make_project_id(on_date=None, work_type=None, district=None):
 	"""STATE-SERVICE-YYYY-MM-#### (e.g. MH-UG-2026-11-0001); the counter runs per month prefix. SERVICE is the
-	Work Type's Project ID Code (e.g. TL for transmission), else the one in UG Settings."""
+	Work Type's Project ID Code (e.g. TL for transmission), else the one in UG Settings.
+	2026-12-01: with a District that has an Area Code, the code replaces the state: MH12-UG-2026-12-0001 (Pune)."""
 	from frappe.model.naming import getseries
 
-	state = (get_setting("state_code") or "MH").strip().upper()
+	code = district and frappe.db.get_value("UG District", district, "area_code")
+	state = (code or get_setting("state_code") or "MH").strip().upper()
 	service = ((work_type and frappe.db.get_value("UG Work Type", work_type, "service_code"))
 	           or get_setting("service_code") or "UG").strip().upper()
 	prefix = f"{state}-{service}-{getdate(on_date or today()).strftime('%Y-%m')}-"
@@ -61,15 +71,20 @@ def make_project_id(on_date=None, work_type=None):
 class UGSite(Document):
 	def autoname(self):
 		# The site's ID is its Project ID, e.g. MH-UG-2026-11-0001.
-		self.name = make_project_id(work_type=self.work_type)
+		self.name = make_project_id(work_type=self.work_type, district=self.district)  # 2026-12-01: + district code
 
 	def validate(self):
+		self.check_section_locks()  # 2026-12-01: first, before anything below changes a field
 		# 2026-11-27: a removed KMZ / PO takes the details read from it (underground.cleanup)
 		from underground.cleanup import site_attachments
 
 		site_attachments(self)
 		self.fill_from_kmz()
 		self.fill_from_post_survey_kmz()
+		self.set_photos_received()
+		self.set_booking_lines()  # 2026-12-01
+		self.reset_deployment_plan()  # 2026-12-01
+		self.check_survey_approval()  # 2026-12-01
 		self.assign_zone()
 		self.request_approvals()
 		self.check_cable_ids()
@@ -96,11 +111,19 @@ class UGSite(Document):
 		site_on_trash(self)
 
 	def on_update(self):
+		for text in self.flags.lock_comments or []:  # 2026-12-01: sections saved permanently
+			self.add_comment("Info", text)
 		self.make_material_request()
 		self.register_airtel_po()
 		self.push_row_details()
 		for kind in self.flags.approval_requests or []:
 			send_assignment_request(self, kind)
+		for kind in self.flags.coo_requests or []:  # 2026-12-01: PM assignment waits for the COO
+			notify_coo(self, kind)
+		if self.flags.get("vendor_assigned"):  # 2026-11-30
+			notify_vendor_assigned(self)
+		if self.flags.get("survey_approval_request"):  # 2026-12-01
+			notify_survey_approval(self)
 		changed = {f: self.get(f) for f in PROPAGATED_FIELDS if self.has_value_changed(f)}
 		if changed and not self.flags.in_insert:
 			for doctype in LINKED_DOCTYPES:
@@ -289,13 +312,21 @@ class UGSite(Document):
 				continue
 			# 2026-11-25: the vendor approves nothing - the vendor the PM assigns is fixed at once (In Progress)
 			if kind == "Vendor":
+				# 2026-11-30: a newly assigned vendor is told (bell alert + phone push) after the save
+				if self.has_value_changed(a["field"]):
+					self.flags.vendor_assigned = True
 				if self.has_value_changed(a["field"]) or self.get(f"{p}_approval_status") == "Pending":
 					self.update({f"{p}_approval_status": "In Progress", f"{p}_request_date": self.get(f"{p}_request_date") or today(),
 					             f"{p}_approved_on": today(), f"{p}_closed_on": None, f"{p}_approval_remarks": None})
 				continue
 			open_ = self.get(f"{p}_approval_status") in ("Pending", "In Progress")
 			new_kmz = self.kmz_file and self.has_value_changed("kmz_file") and open_
-			if self.has_value_changed(a["field"]) or new_kmz:
+			if kind in COO_FIRST and self.has_value_changed(a["field"]):
+				# 2026-12-01: a newly assigned PM goes to the COO first; the PM is asked only after the COO's Yes
+				self.update({f"{p}_approval_status": "With COO", f"{p}_request_date": today(),
+				             f"{p}_approved_on": None, f"{p}_closed_on": None, f"{p}_approval_remarks": None})
+				self.flags.coo_requests = [*(self.flags.coo_requests or []), kind]
+			elif self.has_value_changed(a["field"]) or new_kmz:
 				self.update({f"{p}_approval_status": "Pending", f"{p}_request_date": today(),
 				             f"{p}_approved_on": None, f"{p}_closed_on": None, f"{p}_approval_remarks": None})
 				self.flags.approval_requests.append(kind)
@@ -368,6 +399,34 @@ class UGSite(Document):
 		for row in self.po_lines if link_lines else []:
 			if not row.airtel_po and not row.superseded:
 				row.db_set("airtel_po", data["po_no"], update_modified=False)
+
+	# ---------------------------------------------------------------- 2026-12-01: sections saved permanently
+	def check_section_locks(self):
+		"""A section (one permission level of the client's role sheet) saved permanently cannot be edited from the form
+		or the app any more; only the COO unlocks it (unlock_section). "Save permanently?" on the form sends the
+		sections to lock in section_lock_request."""
+		before = self.get_doc_before_save()
+		if before:
+			self.locked_sections = before.get("locked_sections")  # set only here and by unlock_section
+		locked = section_list(self.locked_sections)
+		request, self.section_lock_request = section_list(self.section_lock_request), None
+		if not is_user_edit(self):
+			return
+		changed = changed_sections(self, before)
+		roles = set(frappe.get_roles())
+		for fields, allowed, who in FIELD_GUARDS:
+			if not allowed & roles and any(field_changed(self, before, f) for f in fields):
+				label = _(self.meta.get_label(fields[0]))
+				frappe.throw(_("{0} is entered by {1} only.").format(label, _(who)), frappe.PermissionError)
+		blocked = sorted(changed & locked)
+		if blocked:
+			frappe.throw(_("{0} is saved permanently and cannot be changed. Ask the COO to unlock it.").format(
+				", ".join(_(SECTIONS[s]) for s in blocked)), title=_("Section Locked"))
+		writable = set(self.get_permlevel_access("write") or [])
+		new = sorted({s for s in request if s in SECTIONS and s in writable} - locked)
+		if new:
+			self.locked_sections = json.dumps(sorted(locked | set(new)))
+			self.flags.lock_comments = [_("{0} saved permanently by {1}.").format(_(SECTIONS[s]), frappe.session.user) for s in new]
 
 	def validate_node_id(self):
 		if self.node_id and frappe.db.exists("UG Site", {"node_id": self.node_id, "name": ("!=", self.name)}):
@@ -473,12 +532,68 @@ class UGSite(Document):
 		if not flt(self.td_scope_km) and self.po_civil_length:
 			self.td_scope_km = self.po_civil_length / 1000
 
+	def check_survey_approval(self):
+		"""2026-12-01: a survey marked Done goes to the PM for approval (Pending). The approval fields change only through
+		Approve / Reject. A survey entered by someone who may approve it is approved at once; a change to an approved or
+		rejected survey (fields or photos) asks again. Survey back to Pending clears the approval."""
+		before = self.get_doc_before_save()
+		old = (before and before.survey_approval_status) or ""
+		if (self.survey_approval_status or "") != old and not self.flags.survey_approval_action:
+			frappe.throw(_("Survey Approval changes only with the Approve / Reject buttons."))
+		if self.flags.survey_approval_action:
+			return
+		if self.survey_status != "Done":
+			self.update({f: None for f in SURVEY_APPROVAL_FIELDS})
+			return
+		photos = lambda d: len([r for r in d.get("survey_photos") or [] if r.photo])
+		changed = (not before or before.survey_status != "Done" or not self.survey_approval_status
+		           or any(self.has_value_changed(f) for f in SURVEY_WORK_FIELDS) or photos(self) != photos(before))
+		if not changed:
+			return
+		user = frappe.session.user
+		self.survey_done_by = user
+		if can(SURVEY_APPROVE_KEY):
+			self.update({"survey_approval_status": "Approved", "survey_approved_by": user,
+			             "survey_approved_on": frappe.utils.now_datetime(), "survey_rejection_reason": None})
+		else:
+			self.update({"survey_approval_status": "Pending", "survey_approved_by": None, "survey_approved_on": None,
+			             "survey_rejection_reason": None})
+			self.flags.survey_approval_request = True
+
+	def set_booking_lines(self):
+		"""2026-12-01: pending quantity and delivery status of each Airtel portal order."""
+		for row in self.get("airtel_bookings") or []:
+			row.pending_qty = max(flt(row.ordered_qty) - flt(row.delivered_qty), 0)
+			row.delivery_status = ("Delivered" if flt(row.ordered_qty) and not row.pending_qty
+			                       else "Partly Delivered" if flt(row.delivered_qty) else "Pending")
+		if any(r.order_no for r in self.get("airtel_bookings") or []) and not self.airtel_booking_status:
+			self.airtel_booking_status = "Booked"
+
+	def reset_deployment_plan(self):
+		"""2026-12-01: a plan changed after the COO's decision goes back to Draft (send it to the COO again)."""
+		if self.flags.deployment_action:
+			return
+		before = self.get_doc_before_save()
+		if self.get("deployment_plan") and not self.deployment_plan_status:
+			self.deployment_plan_status = "Draft"
+		if before and before.deployment_plan_status in ("Approved", "Rejected", "Pending COO") \
+				and field_changed(self, before, "deployment_plan"):
+			self.deployment_plan_status = "Draft"
+
+	def set_photos_received(self):
+		"""2026-12-01: "Survey Photos Received" and "Final Geo-tagged Photos" follow their photo tables:
+		a photo in the table means received."""
+		has = lambda table: any(row.photo for row in self.get(table) or [])
+		self.survey_photos_received = "Yes" if has("survey_photos") else "No"
+		self.final_photos_status = "Received" if has("final_photos") else "Pending"
+
 	def set_ageing(self):
 		# FF1 submission is the handover: the site's clock stops there.
 		handed_over = self.ff1_submission_status not in (None, "", "Pending") and self.ff1_submission_date
 		self.handover_status = "Handed Over" if handed_over else "Pending"
 		self.handover_date = self.ff1_submission_date if handed_over else None
-		start = self.po_receipt_date
+		# 2026-12-01: Day 0 is the PO Date (on the PO PDF); the receipt date only when the PO date is not known
+		start = self.po_start_date or self.po_receipt_date
 		end = self.handover_date if self.handover_status == "Handed Over" and self.handover_date else today()
 		self.site_ageing = date_diff(end, start) if start else 0
 		if self.kmz_received and self.kmz_received_date and start:
@@ -1225,7 +1340,7 @@ def apply_mobilization_po(file_url, sites):
 
 
 @frappe.whitelist()
-def create_sites_from_po(file_url, po_receipt_date=None, work_type=None):
+def create_sites_from_po(file_url, po_receipt_date=None, work_type=None, district=None):
 	"""A UG Site for each node of a bulk PO that has none yet, each with its own PO lines. The
 	sites are made together: if one cannot be made, none is."""
 	from underground.underground.doctype.airtel_po.airtel_po import file_name, find_site, parse_file, site_line
@@ -1260,6 +1375,7 @@ def create_sites_from_po(file_url, po_receipt_date=None, work_type=None):
 				"node_id": node_id,
 				"cwip_id": next((line["cwip_id"] for line in lines if line.get("cwip_id")), None),
 				"work_type": node_work_type,
+				"district": district,  # 2026-12-01: its Area Code goes into the Project ID
 				"ibd_included": int(node_work_type == "LM" and any(line.get("scope") == "IBD" for line in lines)),
 				"po_lines": [site_line(None, data["po_type"], line) for line in lines],
 			}
@@ -1344,6 +1460,77 @@ def send_assignment_request(site, kind):
 		)
 
 
+def notify_survey_approval(site):
+	"""2026-12-01: the site's PM is asked to approve the survey (bell alert + phone push)."""
+	from frappe.utils import get_fullname
+
+	from underground.vendor_billing import notify
+
+	label = " ".join(filter(None, [site.node_id, site.node_name])) or site.name
+	# 2026-12-01: survey submitted -> MIS (the "Approve Survey" roles of UG Settings), per the process sheet
+	from underground.utils import roles_for
+
+	approvers = frappe.get_all("Has Role", filters={"role": ["in", list(roles_for(SURVEY_APPROVE_KEY) - {"System Manager"})],
+	                                                "parenttype": "User"}, pluck="parent", distinct=True)
+	notify(approvers, _("Survey of site {0} done by {1}: approve it").format(
+		label, get_fullname(site.survey_done_by))[:140], site)
+
+
+def set_survey_approval(site, status, reason=None):
+	"""2026-12-01: Approve / Reject a survey (desk buttons + mobile app), for the roles in UG Settings "Approve Survey"."""
+	if not can(SURVEY_APPROVE_KEY):
+		frappe.throw(_("You are not allowed to approve surveys."), frappe.PermissionError)
+	doc = frappe.get_doc("UG Site", site)
+	doc.check_permission("read")
+	if doc.survey_status != "Done":
+		frappe.throw(_("The survey of this site is not Done yet."))
+	# 2026-12-01: a survey section saved permanently (section lock) is not approved / rejected again
+	level = cint(doc.meta.get_field("survey_approval_status").permlevel)
+	if level in section_list(doc.get("locked_sections")):
+		frappe.throw(_("{0} is saved permanently and cannot be changed. Ask the COO to unlock it.").format(
+			_(SECTIONS.get(level, ""))), title=_("Section Locked"))
+	if status == "Rejected" and not (reason or "").strip():
+		frappe.throw(_("Enter the reason for the rejection."))
+	doc.update({"survey_approval_status": status, "survey_approved_by": frappe.session.user,
+	            "survey_approved_on": frappe.utils.now_datetime(),
+	            "survey_rejection_reason": (reason or "").strip() if status == "Rejected" else None})
+	doc.flags.survey_approval_action = True
+	doc.save()
+	from underground.vendor_billing import notify
+
+	label = " ".join(filter(None, [doc.node_id, doc.node_name])) or doc.name
+	subject = (_("Survey of site {0} approved").format(label) if status == "Approved"
+	           else _("Survey of site {0} rejected: {1}").format(label, reason))
+	notify([doc.survey_done_by], subject[:140], doc)
+	return {"survey_approval_status": doc.survey_approval_status}
+
+
+@frappe.whitelist(methods=["POST"])
+def approve_survey(site):
+	return set_survey_approval(site, "Approved")
+
+
+@frappe.whitelist(methods=["POST"])
+def reject_survey(site, reason):
+	return set_survey_approval(site, "Rejected", reason)
+
+
+def notify_vendor_assigned(site):
+	"""2026-11-30: the vendor's login gets "<PM> has assigned site <node> to you on <date time>" (bell alert, and a phone
+	push through underground.push). Date / time in the system's format."""
+	from frappe.utils import format_datetime, get_fullname, now_datetime
+
+	from underground.vendor_billing import notify
+
+	user = frappe.db.get_value("UG Vendor", site.execution_vendor, "user") or site.get("vendor_user")
+	if not user:
+		return
+	label = " ".join(filter(None, [site.node_id, site.node_name])) or site.name
+	subject = _("{0} has assigned site {1} to you on {2}").format(
+		get_fullname(frappe.session.user), label, format_datetime(now_datetime()))
+	notify([user], subject[:140], site)
+
+
 @frappe.whitelist()
 def respond_assignment(site, kind, approve, remarks=None):
 	"""The site's Project Manager, Supervisor or Vendor approves (it moves to In Progress) or rejects it with a
@@ -1413,7 +1600,7 @@ def notify_assignment_change(doc, kind, subject, note, action=None):
 
 	message = f'<p>{note}</p><p><a href="{get_url_to_form("UG Site", doc.name)}">{_("Open the site")}</a>'
 	message += f" {_('and')} {action}.</p>" if action else "</p>"
-	recipients = {"Administrator", *get_role_users("UG Admin", "UG Back Office"), doc.pm_user}
+	recipients = {"Administrator", *get_role_users("UG Admin", "UG MIS"), doc.pm_user}
 	recipients.discard(frappe.session.user)
 	send_emails = cint(get_setting("send_emails"))
 	for user in filter(None, recipients):
@@ -1481,7 +1668,7 @@ def get_assignments():
 	# Pending / Rejected tabs: for whoever has own assignments, or is only a Project Manager / Supervisor /
 	# Vendor (an Administrator holds every role but only follows approved work).
 	has_own = any(row["mine"] for row in rows) or (
-		not see_all and bool({"UG Project Manager", "UG Supervisor", "UG Vendor"} & set(frappe.get_roles()))
+		not see_all and bool({"UG Project Manager", "UG Survey Team", "UG Execution Team", "UG Vendor"} & set(frappe.get_roles()))
 	)
 	return {"rows": rows, "see_all": see_all, "has_own": has_own}
 
@@ -1493,9 +1680,70 @@ def resend_assignment_request(site, kind):
 		frappe.throw(_("Unknown assignment {0}.").format(kind))
 	doc = frappe.get_doc("UG Site", site)
 	doc.check_permission("write")
-	if doc.get(f"{ASSIGNMENTS[kind]['prefix']}_approval_status") != "Pending":
+	p = ASSIGNMENTS[kind]["prefix"]
+	status = doc.get(f"{p}_approval_status")
+	# 2026-12-01: a rejected assignment given back to the same person asks them again (Pending + a new request);
+	# another person picked on the site asks that person by itself when the site is saved
+	person = doc.get(ASSIGNMENTS[kind]["field"])
+	if status in ("Rejected", "Rejected by COO"):
+		# a PM goes to the COO again first; a Supervisor straight to the Supervisor
+		again = "With COO" if kind in COO_FIRST else "Pending"
+		doc.db_set({f"{p}_approval_status": again, f"{p}_request_date": today(), f"{p}_approved_on": None,
+		            f"{p}_closed_on": None, f"{p}_approval_remarks": None})
+		doc.add_comment("Comment", _("{0} {1}: approval asked again.").format(_(kind), person))
+	elif status not in ("Pending", "With COO"):
 		frappe.throw(_("There is no pending {0} approval on this site.").format(_(kind)))
-	send_assignment_request(doc, kind)
+	if doc.get(f"{p}_approval_status") == "With COO":
+		notify_coo(doc, kind)
+	else:
+		send_assignment_request(doc, kind)
+	return doc.get(f"{p}_approval_status")
+
+
+# 2026-12-01: the client's flow - MIS assigns the PM -> the COO approves -> Yes: the PM is asked; No: back to MIS,
+# who assigns another PM
+COO_FIRST = ("Project Manager",)
+COO_ROLE = "UG COO"
+
+
+def notify_coo(doc, kind):
+	from underground.utils import get_role_users
+	from underground.vendor_billing import notify
+
+	label = doc.node_id or doc.name
+	notify(get_role_users(COO_ROLE), _("Site {0}: {1} {2} assigned - waiting for your approval").format(
+		label, _(kind), doc.get(ASSIGNMENTS[kind]["field"]))[:140], doc)
+
+
+@frappe.whitelist(methods=["POST"])
+def coo_decide_assignment(site, kind, approve, remarks=None):
+	"""2026-12-01: the COO approves the assigned PM (the PM is then asked) or rejects it with a reason (back to MIS)."""
+	# UG Admin may decide on the COO's behalf (noted in the history), as for the other assignment steps
+	if not ({COO_ROLE, "UG Admin", "System Manager"} & set(frappe.get_roles())):
+		frappe.throw(_("Only the COO approves this assignment."), frappe.PermissionError)
+	if kind not in COO_FIRST:
+		frappe.throw(_("Unknown assignment {0}.").format(kind))
+	a = ASSIGNMENTS[kind]
+	doc = frappe.get_doc("UG Site", site)
+	doc.check_permission("read")
+	p = a["prefix"]
+	if doc.get(f"{p}_approval_status") != "With COO":
+		frappe.throw(_("There is no {0} assignment waiting for the COO on this site.").format(_(kind)))
+	approve, remarks = cint(approve), (remarks or "").strip()
+	if not approve and not remarks:
+		frappe.throw(_("Give the reason for rejecting."))
+	person, label = doc.get(a["field"]), doc.node_id or doc.name
+	if approve:
+		doc.db_set({f"{p}_approval_status": "Pending", f"{p}_request_date": today(), f"{p}_approval_remarks": None})
+		doc.add_comment("Comment", _("COO approved {0} {1}; asked {1} to approve.").format(_(kind), person))
+		send_assignment_request(doc, kind)
+	else:
+		doc.db_set({f"{p}_approval_status": "Rejected by COO", f"{p}_approved_on": today(), f"{p}_approval_remarks": remarks})
+		note = _("COO rejected {0} {1}. Remarks: {2}").format(_(kind), person, frappe.utils.escape_html(remarks))
+		doc.add_comment("Comment", note)
+		notify_assignment_change(doc, kind, _("COO rejected {0} {1} for site {2}").format(_(kind), person, label), note,
+		                         _("assign another {0}").format(_(kind)))
+	return doc.get(f"{p}_approval_status")
 
 
 @frappe.whitelist()
@@ -1599,3 +1847,163 @@ def add_punch_points(site, lines, pp_category, responsible_party=None, ff1_statu
 		).insert()
 		created.append(pp.name)
 	return created
+
+
+# 2026-12-01: sections of the client's role sheet = the UG Site permission levels (ug_site.json)
+SECTIONS = {1: "PO & KMZ", 2: "Survey & SLD", 3: "CWIP / VLC / Job ID", 4: "ROW", 5: "Material", 6: "Execution & DPR",
+            7: "FF1 / PP / ATC", 8: "Client Billing", 9: "Site Closure"}
+# 2026-12-01: fields only some roles enter (checked on every save from the form / app), per the role-wise access
+# part of the client's sheet: (fields, roles, who)
+ADMINS = {"UG Admin", "System Manager"}
+FIELD_GUARDS = [
+	(("airtel_booking_status", "airtel_booking_date", "airtel_booking_ref", "airtel_bookings"),
+	 {"UG Material", "UG MIS", *ADMINS}, "the Material Team or MIS"),
+	(("deployment_plan",), {"UG MIS", "UG Project Manager", *ADMINS}, "MIS or the Project Manager"),
+	(("coo_instructions", "coo_remarks", "coo_target_date", "escalation_decision"),
+	 {"UG COO", "UG Group Director", *ADMINS}, "the COO or a Group Director"),
+	(("monitoring_remarks", "pending_actions", "action_owner", "target_closure_date", "follow_up_date", "escalation_remarks"),
+	 {"UG Management Representative", *ADMINS}, "the Management Coordinator"),
+	(("advisory_remarks",), {"UG Group Advisor", *ADMINS}, "the Group Advisor"),
+]
+UNLOCK_ROLE = "UG COO"
+NOT_INPUT = ("Section Break", "Column Break", "Tab Break", "HTML", "Button", "Heading", "Fold")
+NUMBERS = ("Int", "Float", "Currency", "Percent", "Check", "Rating")
+ROW_META = {"name", "owner", "creation", "modified", "modified_by", "idx", "parent", "parentfield", "parenttype", "doctype",
+            "docstatus"}
+
+
+def section_list(value):
+	try:
+		return {cint(s) for s in (json.loads(value) if value else [])}
+	except (TypeError, ValueError):
+		return set()
+
+
+def is_user_edit(doc):
+	"""2026-12-01: the save comes from this site's own form, or the app's survey screens (not a background update)."""
+	form = frappe.form_dict or {}
+	cmd = form.get("cmd") or ""
+	if cmd.startswith("underground.mobile."):
+		return form.get("site") == doc.name
+	if cmd in ("frappe.desk.form.save.savedocs", "frappe.client.save"):
+		try:
+			sent = json.loads(form.get("doc")) if isinstance(form.get("doc"), str) else (form.get("doc") or {})
+		except ValueError:
+			return False
+		return sent.get("doctype") == "UG Site" and (doc.is_new() or sent.get("name") == doc.name)
+	return False
+
+
+def plain(value, fieldtype=None):
+	if fieldtype in NUMBERS:
+		return round(flt(value), 6)
+	if value in (None, ""):
+		return ""
+	return str(value)[:19] if fieldtype in ("Datetime",) else str(value).strip()
+
+
+def field_changed(doc, before, fieldname):
+	df = doc.meta.get_field(fieldname)
+	if df and df.fieldtype in ("Table", "Table MultiSelect"):
+		return table_rows(doc.get(fieldname)) != table_rows(before.get(fieldname) if before else [])
+	return plain(doc.get(fieldname), df and df.fieldtype) != plain(before.get(fieldname) if before else None, df and df.fieldtype)
+
+
+def table_rows(rows):
+	out = []
+	for row in rows or []:
+		row = row.as_dict() if hasattr(row, "as_dict") else dict(row)
+		out.append(sorted((k, plain(v)) for k, v in row.items() if k not in ROW_META and not k.startswith("_")))
+	return out
+
+
+def changed_sections(doc, before):
+	"""Sections whose fields the user changed in this save."""
+	out = set()
+	for df in doc.meta.fields:
+		level = cint(df.permlevel)
+		if level not in SECTIONS or df.fieldtype in NOT_INPUT or df.read_only or df.hidden:
+			continue
+		if df.fieldtype in ("Table", "Table MultiSelect"):
+			if table_rows(doc.get(df.fieldname)) != table_rows(before.get(df.fieldname) if before else []):
+				out.add(level)
+		elif plain(doc.get(df.fieldname), df.fieldtype) != plain(before.get(df.fieldname) if before else None, df.fieldtype):
+			out.add(level)
+	return out
+
+
+@frappe.whitelist(methods=["POST"])
+def unlock_section(site, section, reason):
+	"""2026-12-01: only the COO opens a section saved permanently, with the reason (kept in the site's history)."""
+	if UNLOCK_ROLE not in frappe.get_roles() and frappe.session.user != "Administrator":
+		frappe.throw(_("Only the COO can unlock a section."), frappe.PermissionError)
+	if not (reason or "").strip():
+		frappe.throw(_("Give the reason for unlocking."))
+	section = cint(section)
+	locked = section_list(frappe.db.get_value("UG Site", site, "locked_sections"))
+	if section not in locked:
+		frappe.throw(_("{0} is not locked.").format(_(SECTIONS.get(section, section))))
+	frappe.db.set_value("UG Site", site, "locked_sections", json.dumps(sorted(locked - {section})))
+	frappe.get_doc("UG Site", site).add_comment(
+		"Info", _("{0} unlocked by {1}: {2}").format(_(SECTIONS[section]), frappe.session.user, reason.strip()))
+	return sorted(locked - {section})
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def survey_team_users(doctype, txt, searchfield, start, page_len, filters):
+	"""2026-12-01: the Survey Assigned To picker - enabled users with the Survey Team role."""
+	return frappe.db.sql(
+		"""select u.name, u.full_name from `tabUser` u
+		join `tabHas Role` r on r.parent = u.name and r.parenttype = 'User' and r.role = 'UG Survey Team'
+		where u.enabled = 1 and (u.name like %(txt)s or u.full_name like %(txt)s)
+		order by u.full_name limit %(start)s, %(page_len)s""",
+		{"txt": f"%{txt}%", "start": cint(start), "page_len": cint(page_len)})
+
+
+# ---------------------------------------------------------------- 2026-12-01: deployment plan, approved by the COO
+DEPLOY_SENDERS = {"UG MIS", "UG Project Manager", "UG Admin", "System Manager"}
+DEPLOY_APPROVERS = {"UG COO", "UG Admin", "System Manager"}
+
+
+@frappe.whitelist(methods=["POST"])
+def send_deployment_plan(site):
+	if not DEPLOY_SENDERS & set(frappe.get_roles()):
+		frappe.throw(_("MIS or the Project Manager sends the deployment plan."), frappe.PermissionError)
+	doc = frappe.get_doc("UG Site", site)
+	doc.check_permission("read")
+	if not doc.get("deployment_plan"):
+		frappe.throw(_("Add the plan's activities first."))
+	if doc.deployment_plan_status == "Pending COO":
+		frappe.throw(_("The plan is already with the COO."))
+	doc.db_set({"deployment_plan_status": "Pending COO", "deployment_coo_remarks": None,
+	            "deployment_approved_by": None, "deployment_approved_on": None})
+	doc.add_comment("Info", _("Deployment plan sent to the COO by {0}.").format(frappe.session.user))
+	from underground.utils import get_role_users
+	from underground.vendor_billing import notify
+
+	notify(get_role_users("UG COO"), _("Site {0}: deployment plan waits for your approval").format(doc.node_id or doc.name), doc)
+	return doc.deployment_plan_status
+
+
+@frappe.whitelist(methods=["POST"])
+def decide_deployment_plan(site, approve, remarks=None):
+	if not DEPLOY_APPROVERS & set(frappe.get_roles()):
+		frappe.throw(_("Only the COO approves the deployment plan."), frappe.PermissionError)
+	doc = frappe.get_doc("UG Site", site)
+	doc.check_permission("read")
+	if doc.deployment_plan_status != "Pending COO":
+		frappe.throw(_("The deployment plan is not waiting for the COO."))
+	approve, remarks = cint(approve), (remarks or "").strip()
+	if not approve and not remarks:
+		frappe.throw(_("Give the reason for rejecting."))
+	status = "Approved" if approve else "Rejected"
+	doc.db_set({"deployment_plan_status": status, "deployment_coo_remarks": remarks or None,
+	            "deployment_approved_by": frappe.session.user, "deployment_approved_on": frappe.utils.now_datetime()})
+	doc.add_comment("Info", _("Deployment plan {0} by {1}. {2}").format(_(status).lower(), frappe.session.user, remarks))
+	from underground.utils import get_role_users
+	from underground.vendor_billing import notify
+
+	notify([doc.pm_user, *get_role_users("UG MIS")], _("Site {0}: deployment plan {1}{2}").format(
+		doc.node_id or doc.name, _(status).lower(), f": {remarks}" if remarks else "")[:140], doc)
+	return status

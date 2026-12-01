@@ -309,7 +309,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-28 21:00:00.000000",
+ "modified": "2026-12-01 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Billing Certificate",
@@ -319,73 +319,113 @@
    "role": "System Manager",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
    "email": 1,
-   "share": 1,
    "write": 1,
    "create": 1,
-   "delete": 1
+   "delete": 1,
+   "export": 1,
+   "share": 1
   },
   {
    "role": "UG Admin",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
    "email": 1,
-   "share": 1,
    "write": 1,
    "create": 1,
-   "delete": 1
+   "delete": 1,
+   "export": 1,
+   "share": 1
   },
   {
-   "role": "UG ATC Manager",
+   "role": "UG COO",
    "read": 1,
    "report": 1,
-   "export": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "UG Management Representative",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "UG Billing Invoicing",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "UG MIS",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "UG Project Manager",
+   "read": 1,
+   "report": 1,
    "print": 1,
    "email": 1,
-   "share": 1,
    "write": 1,
-   "create": 1,
-   "delete": 0
+   "create": 1
   },
   {
-   "role": "UG Billing",
+   "role": "UG FF1 ATC",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
    "email": 1,
-   "share": 1
+   "write": 1,
+   "create": 1
   },
   {
-   "role": "UG Billing Approver",
+   "role": "UG Material",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
-   "email": 1,
-   "share": 1
+   "email": 1
   },
   {
-   "role": "UG Back Office",
+   "role": "UG Execution Team",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
-   "email": 1,
-   "share": 1
+   "email": 1
   },
   {
-   "role": "UG Management",
+   "role": "UG CFO",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
-   "email": 1,
-   "share": 1
+   "email": 1
+  },
+  {
+   "role": "UG Accounts",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "UG Group Director",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "UG Group Advisor",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
   }
  ],
  "row_format": "Dynamic",

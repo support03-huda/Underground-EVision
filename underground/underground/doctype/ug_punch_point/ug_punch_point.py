@@ -1,4 +1,4 @@
-# Last edited: 2026-11-05
+# Last edited: 2026-12-01
 # Copyright (c) 2026, huda and contributors
 """UG Punch Point — one Airtel punch point (a line of the ATC Tracker).
 
@@ -12,8 +12,8 @@ from frappe.utils import date_diff, today
 
 from underground.underground.doctype.ug_site.ug_site import refresh_site
 
-FIELD_CLOSERS = {"UG Project Manager", "UG Execution Team", "UG ATC Manager", "UG Admin", "System Manager"}
-OTHER_CLOSERS = {"UG ATC Manager", "UG Admin", "System Manager"}
+FIELD_CLOSERS = {"UG Project Manager", "UG Execution Team", "UG FF1 ATC", "UG Admin", "System Manager"}
+OTHER_CLOSERS = {"UG FF1 ATC", "UG Admin", "System Manager"}
 
 
 class UGPunchPoint(Document):
@@ -28,6 +28,10 @@ class UGPunchPoint(Document):
 			self.validate_closure()
 		else:
 			self.nc_resolved_date = None
+		# 2026-12-01: a closed punch point waits for the ROW & ATC team's verification
+		before = self.get_doc_before_save()
+		if self.status == "Closed" and (not before or before.status != "Closed") and not self.flags.verification_action:
+			self.update({"verification_status": "Pending Verification", "verified_by": None, "verified_on": None})
 		self.set_ageing()
 
 	def validate_closure(self):
@@ -57,3 +61,34 @@ class UGPunchPoint(Document):
 
 	def after_delete(self):
 		refresh_site(self.ug_site)
+
+
+VERIFIERS = {"UG FF1 ATC", "UG Admin", "System Manager"}
+
+
+@frappe.whitelist(methods=["POST"])
+def verify_punch_point(name, ok, remarks=None):
+	"""2026-12-01: the ROW & ATC team verifies a cleared punch point, or returns it (open again) with remarks."""
+	from frappe.utils import cint, now_datetime
+
+	if not VERIFIERS & set(frappe.get_roles()):
+		frappe.throw(_("The ROW & ATC team verifies punch points."), frappe.PermissionError)
+	doc = frappe.get_doc("UG Punch Point", name)
+	doc.check_permission("read")
+	if doc.status != "Closed" or doc.verification_status != "Pending Verification":
+		frappe.throw(_("Only a closed punch point waiting for verification can be verified."))
+	ok, remarks = cint(ok), (remarks or "").strip()
+	if not ok and not remarks:
+		frappe.throw(_("Give the reason for returning it."))
+	doc.flags.verification_action = True
+	doc.flags.ignore_permissions = True
+	doc.update({"verification_status": "Verified" if ok else "Returned", "verified_by": frappe.session.user,
+	            "verified_on": now_datetime(), "verification_remarks": remarks or None})
+	if not ok:
+		doc.status = "Open"
+	doc.save()
+	if not ok:
+		from underground.vendor_billing import notify
+
+		notify([doc.pm_user, doc.supervisor_user], _("Punch point {0} returned by ROW & ATC: {1}").format(doc.name, remarks)[:140], doc)
+	return doc.verification_status

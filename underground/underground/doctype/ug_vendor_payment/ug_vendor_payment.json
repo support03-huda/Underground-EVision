@@ -267,7 +267,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-28 22:00:00.000000",
+ "modified": "2026-12-01 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Vendor Payment",
@@ -277,13 +277,13 @@
    "role": "System Manager",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
    "email": 1,
-   "share": 1,
    "write": 1,
    "create": 1,
    "delete": 1,
+   "export": 1,
+   "share": 1,
    "submit": 1,
    "cancel": 1,
    "amend": 1
@@ -292,25 +292,55 @@
    "role": "UG Admin",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
    "email": 1,
-   "share": 1,
    "write": 1,
    "create": 1,
    "delete": 1,
+   "export": 1,
+   "share": 1,
    "submit": 1,
    "cancel": 1,
    "amend": 1
+  },
+  {
+   "role": "UG COO",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "UG Management Representative",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "UG Billing Invoicing",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1,
+   "create": 1
   },
   {
    "role": "UG Project Manager",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
    "email": 1,
-   "share": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "UG CFO",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
    "write": 1,
    "create": 1,
    "submit": 1,
@@ -318,36 +348,20 @@
    "amend": 1
   },
   {
-   "role": "UG Billing",
+   "role": "UG Accounts",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
    "email": 1,
-   "share": 1,
    "write": 1,
-   "create": 1,
-   "submit": 1,
-   "cancel": 1,
-   "amend": 1
+   "create": 1
   },
   {
-   "role": "UG Back Office",
+   "role": "UG Group Director",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "UG Management",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
+   "email": 1
   }
  ],
  "sort_field": "modified",

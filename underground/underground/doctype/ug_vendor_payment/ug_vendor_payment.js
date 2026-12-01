@@ -5,7 +5,7 @@ const ug_can = (key, fallback) => frappe.user.has_role(((frappe.boot.ug_roles ||
 frappe.ui.form.on("UG Vendor Payment", {
 	refresh(frm) {
 		show_check(frm);
-		const accounts = ug_can("roles_vendor_payment", ["System Manager", "UG Admin", "UG Billing"]);
+		const accounts = ug_can("roles_vendor_payment", ["System Manager", "UG Admin", "UG Billing Invoicing"]);
 		if (frm.doc.docstatus === 1 && frm.doc.payment_status !== "Paid" && accounts) {
 			frm.add_custom_button(__("Mark Paid"), () => {
 				const d = new frappe.ui.Dialog({

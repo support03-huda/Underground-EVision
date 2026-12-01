@@ -357,3 +357,22 @@ doc_events.setdefault("Notification Log", {})["after_insert"] = "underground.pus
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
 
+# 2026-12-01: "Trigger -> Notify" of the client's process sheet (underground.alerts), added to the events above
+def _add_event(doctype, event, method):
+	events = doc_events.setdefault(doctype, {})
+	have = events.get(event)
+	events[event] = [*(have if isinstance(have, list) else [have] if have else []), method]
+
+
+for _doctype, _event, _method in (
+	("UG Site", "on_update", "underground.alerts.site_on_update"),
+	("ROW Application", "on_update", "underground.alerts.row_on_update"),
+	("Material Request", "on_submit", "underground.alerts.material_request_on_submit"),
+	("Stock Entry", "on_submit", "underground.alerts.stock_entry_on_submit"),
+	("UG Vendor Payment", "after_insert", "underground.alerts.vendor_payment_after_insert"),
+	("UG Vendor Payment", "on_submit", "underground.alerts.vendor_payment_on_submit"),
+	("UG Punch Point", "after_insert", "underground.alerts.punch_point_after_insert"),
+	("UG Punch Point", "on_update", "underground.alerts.punch_point_on_update"),
+	("UG Material Reco", "on_update", "underground.alerts.material_reco_on_update"),
+):
+	_add_event(_doctype, _event, _method)

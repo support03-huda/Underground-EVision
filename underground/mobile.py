@@ -1,4 +1,4 @@
-# Last edited: 2026-11-30
+# Last edited: 2026-12-01
 # Copyright (c) 2026, huda and contributors
 """2026-11-28: read helpers and a few thin write wrappers for the UG Field mobile app (React Native / Expo,
 source in the "DPR APP" project; logs in with the Frappe user, session cookie).
@@ -36,6 +36,17 @@ DPR_FIELDS = ["name", "ug_site", "node_id", "progress_date", "td_km", "cable_blo
 # the DPR fields the app may set (all others come from the site / the controller)
 DPR_INPUT = ("td_km", "cable_blowing_km", "ibd_m", "chambers", "section_chainage", "remarks")
 
+# 2026-11-30: the UG Site survey fields (Survey / ROW tab) the app may set - the PM / supervisor fills the survey from
+# the phone; field permlevels and the UG Site validations decide the rest, as on the desk
+SURVEY_INPUT = ("survey_planned_date", "survey_spoc", "survey_status", "survey_actual_date", "survey_length",
+                "survey_tapping_point", "survey_start_latitude", "survey_start_longitude", "survey_latitude",
+                "survey_longitude", "survey_remarks", "length_extension_recommendation", "length_extension_reason",
+                "recommended_length",
+                # 2026-12-01: SLD (the PM prepares it); Survey Photos Received is set by the server from the photos
+                "sld_prepared", "airtel_sld_signature", "rkbg_sld_signature",
+                # 2026-12-01: Assign Survey - the PM gives the survey to a Site Team user (ug_site alerts them)
+                "survey_assigned_to")
+
 
 @frappe.whitelist()
 def boot():
@@ -55,9 +66,14 @@ def boot():
 		"is_pm": "UG Project Manager" in roles or can("roles_dpr_approve"),
 		"can": {
 			"dpr_approve": can("roles_dpr_approve"),
+			"survey_approve": can("roles_survey_approve"),  # 2026-12-01
+			"coo_decide": coo_can(),  # 2026-12-01: PM allocation approval (MIS -> COO -> PM)
 			"rate_send": can("roles_vendor_rate_send"),
 			"dpr_create": frappe.has_permission("UG Daily Progress", "create"),
 		},
+		# 2026-12-01: the field records this user may open / create in the app (Role Permissions)
+		"docs": {dt: {"read": bool(frappe.has_permission(dt, "read")), "create": bool(frappe.has_permission(dt, "create"))}
+		         for dt in APP_DOCTYPES},
 	}
 
 
@@ -83,6 +99,12 @@ def site_detail(site):
 	out["dprs"] = frappe.get_list("UG Daily Progress", fields=DPR_FIELDS, filters={"ug_site": site},
 	                              order_by="progress_date desc", limit_page_length=30)
 	out["can_assign_vendor"] = bool(doc.has_permission("write") and doc.has_permlevel_access_to("execution_vendor", permission_type="write"))
+	out["can_survey"] = can_survey(doc)  # 2026-11-30
+	out["survey_actual_date"] = doc.get("survey_actual_date")  # 2026-11-30
+	out["survey_approval_status"] = doc.get("survey_approval_status")  # 2026-12-01
+	# 2026-11-30: the survey photos (desk or app) on the site screen for the PM
+	out["survey_photos"] = [{"photo": r.photo, "caption": r.caption, "latitude": r.latitude, "longitude": r.longitude,
+	                         "taken_on": r.get("taken_on")} for r in doc.get("survey_photos") or [] if r.photo]
 	out["commercial"] = None
 	if frappe.has_permission("UG Vendor Commercial", "read"):
 		rows = frappe.get_list("UG Vendor Commercial", filters={"site": site},
@@ -124,7 +146,7 @@ def vendors():
 @frappe.whitelist()
 def pm_pending():
 	"""The PM's actions for today: DPRs to approve, vendor rates to send, assignments to accept, late sites."""
-	out = {"dprs": [], "rates": [], "assignments": [], "late": []}
+	out = {"dprs": [], "rates": [], "assignments": [], "late": [], "punch_points": []}
 	if can("roles_dpr_approve"):
 		out["dprs"] = frappe.get_list("UG Daily Progress", fields=DPR_FIELDS, filters={"approval_status": "Pending"},
 		                              order_by="progress_date asc", limit_page_length=100)
@@ -139,6 +161,41 @@ def pm_pending():
 	out["late"] = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "current_stage", "site_ageing",
 	                                                "stage_sla_end_day"],
 	                              filters={"stage_overdue": 1, "final_ug_status": "Active"}, limit_page_length=100)
+	# 2026-12-01: surveys waiting for the PM's approval
+	out["surveys"] = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "survey_actual_date", "survey_done_by",
+	                                                   "survey_length"],
+	                                 filters={"survey_approval_status": "Pending"}, order_by="survey_actual_date asc",
+	                                 limit_page_length=100) if can("roles_survey_approve") else []
+	# 2026-12-01: COO - PM allocations waiting for approval (MIS assigned, COO approves, then the PM is asked)
+	out["coo"] = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "project_manager", "pm_request_date",
+	                                               "zone", "work_type"],
+	                             filters={"pm_approval_status": "With COO"}, order_by="modified asc",
+	                             limit_page_length=100) if coo_can() else []
+	# 2026-12-01: COO - deployment plans sent for approval (ug_site.decide_deployment_plan)
+	from underground.underground.doctype.ug_site import ug_site
+	from underground.underground.doctype.ug_punch_point import ug_punch_point
+
+	roles = set(frappe.get_roles())
+	out["plans"] = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "project_manager"],
+	                               filters={"deployment_plan_status": "Pending COO"}, order_by="modified asc",
+	                               limit_page_length=100) if getattr(ug_site, "DEPLOY_APPROVERS", set()) & roles else []
+	# 2026-12-01: ROW & ATC - cleared punch points to verify (ug_punch_point.verify_punch_point)
+	out["pp_verify"] = frappe.get_list("UG Punch Point", fields=["name", "ug_site", "node_id", "pp_category", "issue_description",
+	                                                            "nc_resolved_date"],
+	                                   filters={"status": "Closed", "verification_status": "Pending Verification"},
+	                                   order_by="modified asc", limit_page_length=100) \
+		if getattr(ug_punch_point, "VERIFIERS", set()) & roles else []
+	# 2026-12-01: surveys given to me (Assign Survey) and not done yet
+	out["my_surveys"] = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "survey_planned_date"],
+	                                    filters={"survey_assigned_to": user, "survey_status": ["!=", "Done"]},
+	                                    limit_page_length=100)
+	# 2026-12-01: open punch points on me or on my sites
+	if frappe.has_permission("UG Punch Point", "read"):
+		out["punch_points"] = frappe.get_list("UG Punch Point", fields=["name", "ug_site", "node_id", "pp_category", "status",
+		                                                               "issue_description", "date_assigned", "current_ageing"],
+		                                      filters={"status": ["!=", "Closed"]},
+		                                      or_filters={"responsible_person": user, "pm_user": user},
+		                                      order_by="date_assigned asc", limit_page_length=100)
 	# 2026-11-30: the PM's own active sites that still have no execution vendor (PM assigns it from the app)
 	out["no_vendor"] = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "current_stage", "pm_approval_status"],
 	                                   filters={"pm_user": user, "final_ug_status": "Active", "execution_vendor": ["is", "not set"]},
@@ -174,13 +231,7 @@ def add_dpr_photo(dpr, client_id, data, latitude=None, longitude=None, taken_on=
 	if existing and any(r.photo == existing for r in doc.photos):
 		return {"file_url": existing, "duplicate": 1}
 	if not existing:
-		if "," in (data or ""):
-			data = data.split(",", 1)[1]
-		f = frappe.get_doc({"doctype": "File", "file_name": fname, "attached_to_doctype": doc.doctype,
-		                    "attached_to_name": doc.name, "attached_to_field": "photos", "is_private": 1,
-		                    "content": base64.b64decode(data)})
-		f.insert()
-		existing = f.file_url
+		existing = attach_photo(doc, "photos", fname, data)  # 2026-11-30: shared with add_survey_photo
 	row = {"photo": existing, "caption": caption, "latitude": flt(latitude), "longitude": flt(longitude),
 	       "taken_on": taken_on, "gps_accuracy": flt(accuracy)}
 	# 2026-11-30: a named photo (e.g. "Start port" / "End port") is one per DPR - a retake replaces the old row
@@ -201,6 +252,118 @@ def dpr_detail(name):
 	out["photos"] = [{"photo": r.photo, "caption": r.caption, "latitude": r.latitude, "longitude": r.longitude,
 	                  "taken_on": r.taken_on, "gps_accuracy": r.gps_accuracy} for r in doc.photos]
 	return out
+
+
+def attach_photo(doc, fieldname, fname, data):
+	"""2026-11-30: a camera photo (base64) as a private File attached to doc's photo table; returns its file_url."""
+	if "," in (data or ""):
+		data = data.split(",", 1)[1]
+	f = frappe.get_doc({"doctype": "File", "file_name": fname, "attached_to_doctype": doc.doctype,
+	                    "attached_to_name": doc.name, "attached_to_field": fieldname, "is_private": 1,
+	                    "content": base64.b64decode(data)})
+	f.insert()
+	return f.file_url
+
+
+def coo_can():
+	"""2026-12-01: may this user decide PM allocations (the same roles ug_site.coo_decide_assignment accepts)."""
+	from underground.underground.doctype.ug_site.ug_site import COO_ROLE
+
+	return bool({COO_ROLE, "UG Admin", "System Manager"} & set(frappe.get_roles()))
+
+
+def survey_locked(doc):
+	"""2026-12-01: is the section holding the survey fields locked (ug_site section lock; section = field permlevel)."""
+	from underground.underground.doctype.ug_site.ug_site import section_list
+
+	return cint(doc.meta.get_field("survey_status").permlevel) in section_list(doc.get("locked_sections"))
+
+
+def can_survey(doc):
+	"""2026-11-30: may this user fill the site's survey (write on the site + the survey fields' permlevel)."""
+	return bool(doc.has_permission("write") and doc.has_permlevel_access_to("survey_status", permission_type="write"))
+
+
+@frappe.whitelist()
+def survey_detail(site):
+	"""2026-11-30: a site's survey (UG Site, Survey / ROW tab) for the app's Survey screen."""
+	doc = frappe.get_doc("UG Site", site)
+	doc.check_permission("read")
+	out = {f: doc.get(f) for f in SURVEY_INPUT}
+	out.update({
+		"name": doc.name, "node_id": doc.node_id, "node_name": doc.node_name, "po_civil_length": doc.po_civil_length,
+		"kmz_route_length": doc.get("kmz_route_length"), "post_survey_kmz": doc.get("post_survey_kmz"),
+		"survey_authorities": [r.authority_type for r in doc.get("survey_authorities") or []],
+		# the master list (ROW Authority Type) is the choice list, as in the desk MultiSelect
+		"authority_types": frappe.get_all("ROW Authority Type", pluck="name", order_by="name asc"),
+		"photos": [{"photo": r.photo, "caption": r.caption, "latitude": r.latitude, "longitude": r.longitude,
+		            "taken_on": r.get("taken_on")} for r in doc.get("survey_photos") or []],
+		"can_edit": can_survey(doc),
+		# 2026-12-01: approval, photos received (server-set), SLD file
+		"survey_approval_status": doc.get("survey_approval_status"), "survey_done_by": doc.get("survey_done_by"),
+		"survey_approved_by": doc.get("survey_approved_by"), "survey_approved_on": doc.get("survey_approved_on"),
+		"survey_rejection_reason": doc.get("survey_rejection_reason"), "survey_photos_received": doc.get("survey_photos_received"),
+		"sld_file": doc.get("sld_file"), "kmz_type": doc.get("kmz_type"),
+		"can_approve": bool(can("roles_survey_approve") and doc.survey_status == "Done"),
+		"can_sld": bool(doc.has_permission("write") and doc.has_permlevel_access_to("sld_file", permission_type="write")),
+		# 2026-12-01: the Survey & SLD section saved permanently (UG Site section lock) - the app shows it read-only
+		"locked": survey_locked(doc),
+	})
+	return out
+
+
+@frappe.whitelist(methods=["POST"])
+def save_survey(site, values=None):
+	"""2026-11-30: the survey fields from the app = UG Site doc.save(), so the desk rules run (Done needs the actual date,
+	length over the PO length needs Length Extension, Survey Authorities make the ROW rows ...)."""
+	values = frappe.parse_json(values) or {}
+	doc = frappe.get_doc("UG Site", site)
+	for f in SURVEY_INPUT:
+		if f in values:
+			doc.set(f, values[f])
+	if "survey_authorities" in values:
+		wanted = [a for a in (values.get("survey_authorities") or []) if a]
+		if wanted != [r.authority_type for r in doc.survey_authorities]:
+			doc.set("survey_authorities", [{"authority_type": a} for a in wanted])
+	doc.save()
+	return {"name": doc.name, "survey_status": doc.survey_status}
+
+
+@frappe.whitelist(methods=["POST"])
+def add_survey_photo(site, client_id, data, latitude=None, longitude=None, taken_on=None, accuracy=None, caption=None):
+	"""2026-11-30: one geo-tagged survey photo from the app camera = a row in the site's Survey Photos (GPS + time).
+	client_id makes a retry safe."""
+	doc = frappe.get_doc("UG Site", site)
+	doc.check_permission("write")
+	fname = f"{frappe.scrub(client_id)}.jpg"
+	existing = frappe.db.get_value("File", {"file_name": fname, "attached_to_doctype": doc.doctype,
+	                                        "attached_to_name": doc.name}, "file_url")
+	if existing and any(r.photo == existing for r in doc.survey_photos):
+		return {"file_url": existing, "duplicate": 1}
+	if not existing:
+		existing = attach_photo(doc, "survey_photos", fname, data)
+	doc.append("survey_photos", {"photo": existing, "caption": caption, "latitude": flt(latitude),
+	                             "longitude": flt(longitude), "taken_on": taken_on, "gps_accuracy": flt(accuracy)})
+	doc.save()
+	return {"file_url": existing}
+
+
+@frappe.whitelist(methods=["POST"])
+def upload_sld(site, filename, data):
+	"""2026-12-01: the SLD (PDF / photo) picked on the phone = a private File attached to the site's SLD field, then
+	UG Site doc.save() (SLD Prepared ticked, as the desk shows the SLD only when it is)."""
+	doc = frappe.get_doc("UG Site", site)
+	doc.check_permission("write")
+	if "," in (data or ""):
+		data = data.split(",", 1)[1]
+	f = frappe.get_doc({"doctype": "File", "file_name": filename, "attached_to_doctype": doc.doctype,
+	                    "attached_to_name": doc.name, "attached_to_field": "sld_file", "is_private": 1,
+	                    "content": base64.b64decode(data)})
+	f.insert()
+	doc.sld_file = f.file_url
+	doc.sld_prepared = 1
+	doc.save()
+	return {"sld_file": doc.sld_file}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -295,3 +458,366 @@ def notifications(limit=50):
 	return frappe.get_list("Notification Log", filters={"for_user": frappe.session.user},
 	                       fields=["name", "subject", "document_type", "document_name", "read", "creation"],
 	                       order_by="creation desc", limit_page_length=cint(limit) or 50)
+
+
+# ---------------------------------------------------------------- 2026-12-01: UG Site sections (role sheet)
+# The app shows each UG Site section (one permission level, ug_site.SECTIONS) as the user's roles allow: hidden when the
+# user cannot read that level, editable when they can write it and the section is not saved permanently (locked).
+# Nothing about roles is written here - Role Permissions on UG Site decide, as on the desk.
+INPUT_TYPES = ("Data", "Small Text", "Long Text", "Text", "Int", "Float", "Currency", "Percent", "Date", "Select", "Check")
+SHOW_TYPES = INPUT_TYPES + ("Link", "Datetime", "Attach", "Attach Image", "Table", "Table MultiSelect", "Read Only")
+
+
+PLAN_FIELD = "deployment_plan"  # 2026-12-01: UG Site deployment plan (MIS / PM fill it, the COO approves it)
+SITE_PATH = "underground.underground.doctype.ug_site.ug_site"
+
+
+def site_access(doc):
+	from underground.underground.doctype.ug_site.ug_site import SECTIONS, section_list
+
+	doc.check_permission("read")
+	read = set(doc.get_permlevel_access("read") or []) | {0}
+	write = set(doc.get_permlevel_access("write") or []) if doc.has_permission("write") else set()
+	sections = dict(SECTIONS)
+	# 2026-12-01: the deployment plan and the management remarks (COO / Management Rep / Advisor) sit on the site's
+	# general level; the app shows them as one section (the server's role guards decide who fills what)
+	plan = doc.meta.get_field(PLAN_FIELD)
+	if plan and cint(plan.permlevel) not in sections:
+		sections = {cint(plan.permlevel): "Deployment Plan & Management", **sections}
+	return sections, read, write, section_list(doc.get("locked_sections"))
+
+
+def table_field(doc, df, f):
+	"""2026-12-01: a child table for the app - photo tables as photos, others as rows with their input columns."""
+	if df.options == "UG Photo":
+		f["fieldtype"] = "Photos"
+		f["value"] = [{"photo": r.photo, "caption": r.caption, "latitude": r.latitude, "longitude": r.longitude,
+		               "taken_on": r.get("taken_on")} for r in doc.get(df.fieldname) or [] if r.photo]
+		return f
+	child = frappe.get_meta(df.options)
+	cols = [c for c in child.fields if c.fieldtype in CHILD_INPUT and not c.hidden]
+	f["columns"] = [{"fieldname": c.fieldname, "label": _(c.label or c.fieldname), "fieldtype": c.fieldtype,
+	                 "options": c.options, "reqd": c.reqd, "editable": bool(f["editable"] and not c.read_only)} for c in cols]
+	f["value"] = [dict({c.fieldname: r.get(c.fieldname) for c in cols}, name=r.name) for r in doc.get(df.fieldname) or []]
+	return f
+
+
+def set_child_rows(doc, df, value):
+	"""2026-12-01: child rows from the app - kept rows edited in place (their read-only figures stay), new rows added,
+	removed rows dropped."""
+	child = frappe.get_meta(df.options)
+	inputs = [c.fieldname for c in child.fields if c.fieldtype in CHILD_INPUT and not c.read_only]
+	old = {r.name: r for r in doc.get(df.fieldname) or []}
+	rows = []
+	for r in value or []:
+		row = old.get(r.get("name")) or frappe.new_doc(df.options, parent_doc=doc, parentfield=df.fieldname)
+		row.update({k: r.get(k) for k in inputs if k in r})
+		rows.append(row)
+	doc.set(df.fieldname, [])
+	for row in rows:
+		doc.append(df.fieldname, row)
+
+
+def site_actions(doc, level, editable):
+	"""2026-12-01: desk buttons of a site section that the app shows too (same server methods)."""
+	from underground.underground.doctype.ug_site import ug_site
+
+	plan = doc.meta.get_field(PLAN_FIELD)
+	roles = set(frappe.get_roles())
+	if plan and cint(plan.permlevel) == level and getattr(ug_site, "DEPLOY_SENDERS", set()) & roles \
+			and doc.get(PLAN_FIELD) and doc.get("deployment_plan_status") != "Pending COO" \
+			and doc.get("deployment_plan_status") != "Approved":
+		return [{"label": _("Send to COO"), "method": f"{SITE_PATH}.send_deployment_plan", "args": {"site": doc.name}}]
+	return []
+
+
+@frappe.whitelist()
+def site_sections(site):
+	"""2026-12-01: the sections of a site this user may see, and whether they may fill them."""
+	doc = frappe.get_doc("UG Site", site)
+	sections, read, write, locked = site_access(doc)
+	return [{"level": level, "title": _(title), "can_write": level in write and level not in locked, "locked": level in locked}
+	        for level, title in sections.items() if level in read]
+
+
+@frappe.whitelist()
+def site_section(site, level):
+	"""2026-12-01: one section's fields (in form order, with their sub-headings and show conditions) and values."""
+	doc = frappe.get_doc("UG Site", site)
+	sections, read, write, locked = site_access(doc)
+	level = cint(level)
+	if level not in sections or level not in read:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	editable = level in write and level not in locked
+	fields, heading, conds = [], None, {"tab": None, "section": None}
+	for df in doc.meta.fields:
+		if df.fieldtype == "Tab Break":
+			conds = {"tab": df.depends_on, "section": None}
+			heading = None
+			continue
+		if df.fieldtype == "Section Break":
+			conds["section"] = df.depends_on
+			heading = _(df.label) if df.label else None
+			continue
+		if cint(df.permlevel) != level or df.fieldtype not in SHOW_TYPES or df.hidden:
+			continue
+		f = {"fieldname": df.fieldname, "label": _(df.label or df.fieldname), "fieldtype": df.fieldtype,
+		     "options": df.options, "reqd": df.reqd, "heading": heading,
+		     "show": [c for c in (conds["tab"], conds["section"], df.depends_on) if c],
+		     "mandatory_depends_on": df.mandatory_depends_on,
+		     "editable": bool(editable and df.fieldtype in INPUT_TYPES + ("Attach", "Attach Image", "Table") and not df.read_only)}
+		if df.fieldtype in ("Table", "Table MultiSelect"):
+			if df.fieldtype == "Table MultiSelect":
+				f["editable"] = False
+			table_field(doc, df, f)  # 2026-12-01: rows can be filled in the app
+		else:
+			f["value"] = doc.get(df.fieldname)
+		fields.append(f)
+	# values for the show conditions (fields of other levels the user may read)
+	values = {df.fieldname: doc.get(df.fieldname) for df in doc.meta.fields
+	          if cint(df.permlevel) in read and df.fieldtype in INPUT_TYPES + ("Link", "Attach", "Data", "Read Only")}
+	return {"name": doc.name, "node_id": doc.node_id, "level": level, "title": _(sections[level]), "can_write": editable,
+	        "locked": level in locked, "fields": fields, "doc": values, "actions": site_actions(doc, level, editable)}
+
+
+def section_field(doc, level, fieldname, types):
+	df = doc.meta.get_field(fieldname)
+	if not df or cint(df.permlevel) != cint(level) or df.read_only or df.fieldtype not in types:
+		frappe.throw(_("{0} cannot be set from the app.").format(fieldname))
+	return df
+
+
+@frappe.whitelist(methods=["POST"])
+def save_site_section(site, level, values=None):
+	"""2026-12-01: the section's changed fields = UG Site doc.save(), so every desk rule (gates, section lock, rollups,
+	notifications) runs. Only input fields of this section, and only when the user may write it."""
+	values = frappe.parse_json(values) or {}
+	doc = frappe.get_doc("UG Site", site)
+	_s, _read, write, _locked = site_access(doc)
+	if cint(level) not in write:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	for fieldname, value in values.items():
+		df = section_field(doc, level, fieldname, INPUT_TYPES + ("Table",))
+		if df.fieldtype == "Table":  # 2026-12-01: child rows (e.g. deployment plan activities)
+			if df.options == "UG Photo":
+				frappe.throw(_("{0} cannot be set from the app.").format(fieldname))
+			set_child_rows(doc, df, value)
+		else:
+			doc.set(fieldname, value)
+	doc.save()
+	return {"name": doc.name, "modified": doc.modified}
+
+
+@frappe.whitelist(methods=["POST"])
+def upload_site_file(site, level, fieldname, filename, data):
+	"""2026-12-01: a file (PDF / photo) from the phone into an Attach field of a section the user may write."""
+	doc = frappe.get_doc("UG Site", site)
+	_s, _read, write, _locked = site_access(doc)
+	if cint(level) not in write:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	section_field(doc, level, fieldname, ("Attach", "Attach Image"))
+	if "," in (data or ""):
+		data = data.split(",", 1)[1]
+	f = frappe.get_doc({"doctype": "File", "file_name": filename, "attached_to_doctype": doc.doctype,
+	                    "attached_to_name": doc.name, "attached_to_field": fieldname, "is_private": 1,
+	                    "content": base64.b64decode(data)})
+	f.insert()
+	doc.set(fieldname, f.file_url)
+	doc.save()
+	return {fieldname: f.file_url}
+
+
+# ---------------------------------------------------------------- 2026-12-01: field records (Word file "Roles visibility")
+# Punch Points, Material Requests and ROW Applications from the app, on their own doctypes: lists through frappe.get_list,
+# forms built from the doctype (fields, permission levels, show conditions), saved with insert() / save() so every desk
+# rule runs. What a user may see / fill comes from Role Permissions, not from this file.
+APP_DOCTYPES = ("UG Punch Point", "UG Material Request", "ROW Application")
+CHILD_INPUT = INPUT_TYPES + ("Link",)
+NO_VALUE = ("Section Break", "Column Break", "Tab Break", "HTML", "Button", "Heading", "Fold")
+
+
+MR_PATH = "underground.underground.doctype.ug_material_request.ug_material_request"
+
+
+def record_actions(doc, write):
+	"""2026-12-01: the desk buttons of a record that the app shows too (same server methods)."""
+	out = []
+	if doc.doctype == "UG Material Request" and write and not doc.is_new():
+		from underground.underground.doctype.ug_material_request.ug_material_request import EDITABLE
+
+		if doc.status in EDITABLE:
+			out.append({"label": _("Send to Material Team"), "method": f"{MR_PATH}.send_request"})
+	# 2026-12-01: ROW & ATC verify a cleared punch point, or return it (open again) with remarks
+	if doc.doctype == "UG Punch Point" and not doc.is_new():
+		from underground.underground.doctype.ug_punch_point import ug_punch_point
+
+		if getattr(ug_punch_point, "VERIFIERS", set()) & set(frappe.get_roles()) and doc.status == "Closed" \
+				and doc.get("verification_status") == "Pending Verification":
+			path = "underground.underground.doctype.ug_punch_point.ug_punch_point.verify_punch_point"
+			out.append({"label": _("Verify"), "method": path, "args": {"ok": 1}})
+			out.append({"label": _("Return"), "method": path, "args": {"ok": 0}, "reason": "remarks"})
+	return out
+
+
+def app_doctype(doctype):
+	if doctype not in APP_DOCTYPES:
+		frappe.throw(_("{0} is not used in the app.").format(doctype), frappe.PermissionError)
+	return frappe.get_meta(doctype)
+
+
+def record_levels(doc, is_new):
+	read = set(doc.get_permlevel_access("read") or []) | {0}
+	allowed = frappe.has_permission(doc.doctype, "create") if is_new else doc.has_permission("write")
+	write = set(doc.get_permlevel_access("write") or []) if allowed and cint(doc.docstatus) == 0 else set()
+	return read, write
+
+
+@frappe.whitelist()
+def records(doctype, site=None):
+	"""2026-12-01: a list of an app doctype (the user's permission rules), newest first, for one site or all."""
+	meta = app_doctype(doctype)
+	cols = [df for df in meta.fields if df.in_list_view and df.fieldtype not in NO_VALUE + ("Table", "Table MultiSelect")][:4]
+	fields = list(dict.fromkeys(["name", "modified", "ug_site", "node_id"] + [df.fieldname for df in cols]
+	                            + (["status"] if meta.has_field("status") else [])))
+	return {
+		"title": _(doctype), "can_create": bool(frappe.has_permission(doctype, "create")),
+		"columns": [{"fieldname": df.fieldname, "label": _(df.label), "fieldtype": df.fieldtype} for df in cols],
+		"rows": frappe.get_list(doctype, fields=fields, filters={"ug_site": site} if site else {}, order_by="modified desc",
+		                        limit_page_length=200),
+	}
+
+
+@frappe.whitelist()
+def record(doctype, name=None, site=None):
+	"""2026-12-01: one record as a form - its fields in form order (sub-headings, show conditions), what this user may
+	fill, child tables (photo tables apart) and values. A new one starts with the doctype defaults (+ the site)."""
+	meta = app_doctype(doctype)
+	if name:
+		doc = frappe.get_doc(doctype, name)
+		doc.check_permission("read")
+	else:
+		if not frappe.has_permission(doctype, "create"):
+			frappe.throw(_("Not permitted"), frappe.PermissionError)
+		doc = frappe.new_doc(doctype)
+		if site and meta.has_field("ug_site"):
+			doc.ug_site = site
+		# a new Material Request starts with the site's PO rows, as on the desk
+		if doctype == "UG Material Request" and site and not doc.get("items"):
+			from underground.underground.doctype.ug_material_request.ug_material_request import get_default_items
+
+			for row in get_default_items(site):
+				doc.append("items", row)
+	read, write = record_levels(doc, not name)
+	fields, heading, conds = [], None, {"tab": None, "section": None}
+	for df in meta.fields:
+		if df.fieldtype == "Tab Break":
+			conds, heading = {"tab": df.depends_on, "section": None}, None
+			continue
+		if df.fieldtype == "Section Break":
+			conds["section"], heading = df.depends_on, (_(df.label) if df.label else None)
+			continue
+		if df.fieldtype not in SHOW_TYPES or df.hidden or cint(df.permlevel) not in read or df.fieldname == "naming_series":
+			continue
+		can = bool(cint(df.permlevel) in write and not df.read_only and not (df.set_only_once and name))
+		f = {"fieldname": df.fieldname, "label": _(df.label or df.fieldname), "fieldtype": df.fieldtype, "options": df.options,
+		     "reqd": df.reqd, "heading": heading, "mandatory_depends_on": df.mandatory_depends_on,
+		     "show": [c for c in (conds["tab"], conds["section"], df.depends_on) if c],
+		     "editable": can and df.fieldtype in INPUT_TYPES + ("Link", "Attach", "Attach Image", "Table")}
+		if df.fieldtype in ("Table", "Table MultiSelect"):
+			child = frappe.get_meta(df.options)
+			if df.options == "UG Photo":
+				f["fieldtype"] = "Photos"
+				f["value"] = [{"photo": r.photo, "caption": r.caption, "latitude": r.latitude, "longitude": r.longitude,
+				               "taken_on": r.get("taken_on")} for r in doc.get(df.fieldname) or [] if r.photo]
+			else:
+				cols = [c for c in child.fields if c.fieldtype in CHILD_INPUT and not c.hidden]
+				f["columns"] = [{"fieldname": c.fieldname, "label": _(c.label or c.fieldname), "fieldtype": c.fieldtype,
+				                 "options": c.options, "reqd": c.reqd, "editable": bool(f["editable"] and not c.read_only)}
+				                for c in cols]
+				f["value"] = [dict({c.fieldname: r.get(c.fieldname) for c in cols}, name=r.name) for r in doc.get(df.fieldname) or []]
+		else:
+			f["value"] = doc.get(df.fieldname)
+		fields.append(f)
+	values = {df.fieldname: doc.get(df.fieldname) for df in meta.fields
+	          if cint(df.permlevel) in read and df.fieldtype not in NO_VALUE + ("Table", "Table MultiSelect")}
+	return {"doctype": doctype, "title": _(doctype), "name": doc.name if name else None, "is_new": not name,
+	        "can_write": bool(write), "docstatus": doc.docstatus, "fields": fields, "doc": values,
+	        "actions": record_actions(doc, bool(write))}
+
+
+@frappe.whitelist(methods=["POST"])
+def save_record(doctype, name=None, values=None, site=None):
+	"""2026-12-01: new record = insert(), existing = save(); only the fields (and child rows) this user may fill."""
+	meta = app_doctype(doctype)
+	values = frappe.parse_json(values) or {}
+	doc = frappe.get_doc(doctype, name) if name else frappe.new_doc(doctype)
+	if not name and site and meta.has_field("ug_site") and "ug_site" not in values:
+		doc.ug_site = site
+	_read, write = record_levels(doc, not name)
+	if not write:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	for fieldname, value in values.items():
+		df = meta.get_field(fieldname)
+		settable = df and not df.read_only and cint(df.permlevel) in write and df.options != "UG Photo" \
+			and df.fieldtype in INPUT_TYPES + ("Link", "Table")
+		if not settable:
+			frappe.throw(_("{0} cannot be set from the app.").format(fieldname))
+		if df.fieldtype != "Table":
+			doc.set(fieldname, value)
+			continue
+		# child rows: edit the kept rows in place (their read-only figures stay), add the new ones, drop the removed ones
+		child = frappe.get_meta(df.options)
+		inputs = [c.fieldname for c in child.fields if c.fieldtype in CHILD_INPUT and not c.read_only]
+		old = {r.name: r for r in doc.get(fieldname) or []}
+		rows = []
+		for r in value or []:
+			row = old.get(r.get("name")) or frappe.new_doc(df.options, parent_doc=doc, parentfield=fieldname)
+			row.update({k: r.get(k) for k in inputs if k in r})
+			rows.append(row)
+		doc.set(fieldname, [])
+		for row in rows:
+			doc.append(fieldname, row)
+	if name:
+		doc.save()
+	else:
+		doc.insert()
+	return {"name": doc.name}
+
+
+def record_field(doctype, name, fieldname, types):
+	app_doctype(doctype)
+	doc = frappe.get_doc(doctype, name)
+	doc.check_permission("write")
+	df = doc.meta.get_field(fieldname)
+	_read, write = record_levels(doc, False)
+	if not df or df.read_only or df.fieldtype not in types or cint(df.permlevel) not in write:
+		frappe.throw(_("{0} cannot be set from the app.").format(fieldname))
+	return doc, df
+
+
+@frappe.whitelist(methods=["POST"])
+def record_file(doctype, name, fieldname, filename, data):
+	"""2026-12-01: a PDF / photo from the phone into an Attach field of the record."""
+	doc, _df = record_field(doctype, name, fieldname, ("Attach", "Attach Image"))
+	doc.set(fieldname, attach_photo(doc, fieldname, filename, data))
+	doc.save()
+	return {fieldname: doc.get(fieldname)}
+
+
+@frappe.whitelist(methods=["POST"])
+def record_photo(doctype, name, fieldname, client_id, data, latitude=None, longitude=None, taken_on=None, accuracy=None,
+                 caption=None):
+	"""2026-12-01: a geo-tagged camera photo into a photo table (UG Photo) of the record; client_id makes a retry safe."""
+	doc, df = record_field(doctype, name, fieldname, ("Table",))
+	if df.options != "UG Photo":
+		frappe.throw(_("{0} is not a photo table.").format(fieldname))
+	fname = f"{frappe.scrub(client_id)}.jpg"
+	existing = frappe.db.get_value("File", {"file_name": fname, "attached_to_doctype": doctype, "attached_to_name": name},
+	                               "file_url")
+	if existing and any(r.photo == existing for r in doc.get(fieldname)):
+		return {"file_url": existing, "duplicate": 1}
+	existing = existing or attach_photo(doc, fieldname, fname, data)
+	doc.append(fieldname, {"photo": existing, "caption": caption, "latitude": flt(latitude), "longitude": flt(longitude),
+	                       "taken_on": taken_on, "gps_accuracy": flt(accuracy)})
+	doc.save()
+	return {"file_url": existing}

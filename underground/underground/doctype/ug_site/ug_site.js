@@ -7,6 +7,8 @@ frappe.ui.form.on("UG Site", {
 		frm.set_query("route", () => ({ filters: frm.doc.district ? { district: frm.doc.district } : {} }));
 		frm.set_query("project_manager", () => ({ filters: { is_active: 1, designation: "Project Manager" } }));
 		frm.set_query("supervisor", () => ({ filters: { is_active: 1, designation: "Supervisor" } }));
+		// 2026-12-01: the survey goes to a Site Team user
+		frm.set_query("survey_assigned_to", () => ({ query: "underground.underground.doctype.ug_site.ug_site.survey_team_users" }));
 		frm.set_query("execution_spoc", () => ({ filters: { is_active: 1 } }));
 		frm.set_query("team_vendor", () => ({ filters: { is_active: 1 } }));
 		frm.set_query("execution_vendor", () => ({ filters: { is_active: 1 } }));
@@ -89,7 +91,7 @@ frappe.ui.form.on("UG Site", {
 		}
 		frm.add_custom_button(__("Punch Points from List"), () => add_punch_points(frm), __("Create"));
 		// 2026-11-28: roles from UG Settings -> Who Can Do What
-		if (!frm.doc.is_mobilization && frappe.user.has_role((frappe.boot.ug_roles || {}).roles_invoice_create || ["UG Billing", "UG Admin", "System Manager"])) {
+		if (!frm.doc.is_mobilization && frappe.user.has_role((frappe.boot.ug_roles || {}).roles_invoice_create || ["UG Billing Invoicing", "UG Admin", "System Manager"])) {
 			// an invoice starts from the job's ATC certificate not billed yet
 			frm.add_custom_button(__("Invoice"), () => frappe.db.get_list("UG Billing Certificate", {
 				filters: { ug_site: frm.doc.name }, fields: ["name"], order_by: "certificate_date desc", limit: 1,
@@ -234,6 +236,8 @@ function show_indicators(frm) {
 		if (status === "Pending") flags.push([__("{0} approval pending", [__(kind)]), "orange"]);
 		if (status === "In Progress") flags.push([__("{0}: in progress", [__(kind)]), "blue"]);
 		if (status === "Rejected") flags.push([__("Rejected by {0}", [__(kind)]), "red"]);
+		if (status === "With COO") flags.push([__("{0}: waiting for COO approval", [__(kind)]), "orange"]);  // 2026-12-01
+		if (status === "Rejected by COO") flags.push([__("{0} rejected by COO - assign another", [__(kind)]), "red"]);
 	});
 	flags.forEach(([label, color]) => frm.dashboard.add_indicator(label, color));
 	if (d.current_stage) {
@@ -284,6 +288,7 @@ function create_sites_from_po(frm) {
 			file_url: frm.doc.po_copy,
 			po_receipt_date: frm.doc.po_receipt_date || frappe.datetime.get_today(),
 			work_type: frm.doc.work_type,
+			district: frm.doc.district,  // 2026-12-01: Area Code into the Project ID
 		},
 		freeze: true,
 		freeze_message: __("Making UG Sites..."),
@@ -471,6 +476,27 @@ function add_approval_buttons(frm) {
 		const admin = frappe.user.has_role(["UG Admin", "System Manager"]);
 		const act = (action) => () => window.ug_assignment_action(frm.doc.name, kind, action, () => frm.reload_doc());
 		if (status === "In Progress" && (assignee || admin)) frm.add_custom_button(__("Close"), act("close"), group);
+		// 2026-12-01: a new PM waits for the COO: Yes -> the PM is asked, No (with reason) -> back to MIS
+		if (status === "With COO" && frappe.user.has_role(["UG COO", "UG Admin", "System Manager"])) {
+			const decide = (approve, remarks) => frappe.call({
+				method: "underground.underground.doctype.ug_site.ug_site.coo_decide_assignment",
+				args: { site: frm.doc.name, kind, approve, remarks }, freeze: true,
+			}).then(() => frm.reload_doc());
+			frm.add_custom_button(__("Approve (COO)"), () =>
+				frappe.confirm(__("Approve {0} {1} for this site? The {0} is then asked.", [__(kind), frm.doc.project_manager]),
+					() => decide(1)), group);
+			frm.add_custom_button(__("Reject (COO)"), () =>
+				frappe.prompt({ fieldname: "remarks", fieldtype: "Small Text", label: __("Reason for rejecting"), reqd: 1 },
+					({ remarks }) => decide(0, remarks), __("Reject {0}", [__(kind)]), __("Reject")), group);
+		}
+		// 2026-12-01: rejected - ask the same person again (another person picked on the site is asked on save)
+		if (["Rejected", "Rejected by COO"].includes(status) && frm.doc[user_field] !== frappe.session.user && frm.perm[0] && frm.perm[0].write) {
+			frm.add_custom_button(__("Ask Again for Approval"), () =>
+				frappe.call({
+					method: "underground.underground.doctype.ug_site.ug_site.resend_assignment_request",
+					args: { site: frm.doc.name, kind }, freeze: true,
+				}).then(() => frm.reload_doc()), group);
+		}
 		if (status !== "Pending") return;
 		if (assignee || admin) {
 			frm.add_custom_button(assignee ? __("Approve") : __("Approve (as Admin)"), act("approve"), group);
@@ -560,10 +586,7 @@ function render_kmz_map(frm) {
 	map.on("mouseout", () => map.scrollWheelZoom.disable());
 	const tiles = frappe.utils.map_defaults.tiles;
 	const street = L.tileLayer(tiles.default_tile.url, tiles.default_tile.options).addTo(map);
-	const satellite = L.layerGroup([
-		L.tileLayer(tiles.satellite_tile.url, tiles.satellite_tile.options),
-		L.tileLayer(tiles.labels_tail.url, tiles.labels_tail.options),
-	]);
+	const satellite = ug_satellite_layer();  // 2026-12-01: Esri labels (Stadia gave 401 on live)
 	L.control.scale({ imperial: false }).addTo(map);
 
 	// Pre-Survey points have a white ring, Post-Survey points a purple one.
@@ -792,7 +815,7 @@ const UG_STAGES = [
 	{ name: "1 - PO Receipt", short: __("PO"), tab: "tab_po" },
 	{ name: "2 - KMZ and Team", short: __("KMZ & Team"), tab: "tab_kmz" },
 	{ name: "3 - Survey and Feasibility", short: __("Survey"), tab: "tab_survey" },
-	{ name: "4 - SLD and Exceptions", short: __("SLD"), tab: "tab_sld" },
+	{ name: "4 - SLD and Exceptions", short: __("SLD"), tab: "tab_survey" },  // 2026-12-01: SLD shares the Survey tab
 	{ name: "5 - CWIP, ROW, Job ID, VLC", short: __("CWIP · ROW · VLC"), tab: "tab_cwip" },
 	{ name: "6 - Material", short: __("Material"), tab: "tab_material" },
 	{ name: "7 - Execution", short: __("Execution"), tab: "tab_execution" },
@@ -811,10 +834,10 @@ const UG_STEPS = [
 	// 2026-11-27: steps in the process order of the tabs (PO, KMZ, Survey, SLD, CWIP / VLC, ROW, Job ID ...)
 	{ short: __("Survey"), tab: "tab_survey", stage: "3 - Survey and Feasibility",
 		done: (d) => d.survey_status === "Done" && d.survey_photos_received === "Yes" },
-	{ short: __("SLD"), tab: "tab_sld", stage: "4 - SLD and Exceptions", done: (d) => !!cint(d.sld_prepared) },
+	{ short: __("SLD"), tab: "tab_survey", stage: "4 - SLD and Exceptions", done: (d) => !!cint(d.sld_prepared) },
 	{ short: __("CWIP / VLC"), tab: "tab_cwip", stage: "5 - CWIP, ROW, Job ID, VLC", done: (d) => !!d.cwip_id && !!d.vlc_code },
-	// 2026-11-28: ROW sits in the Survey / ROW tab now
-	{ short: __("ROW"), tab: "tab_survey", stage: "5 - CWIP, ROW, Job ID, VLC",
+	// 2026-12-01: ROW has its own tab again; Survey and SLD share one
+	{ short: __("ROW"), tab: "tab_row", stage: "5 - CWIP, ROW, Job ID, VLC",
 		done: (d) => d.row_required === "No" || UG_ROW_DONE.includes(d.row_overall_status) },
 	{ short: __("Job ID"), tab: "tab_job", stage: "5 - CWIP, ROW, Job ID, VLC",
 		done: (d) => !!d.job_id && d.job_id_approval_status === "Approved" },
@@ -858,7 +881,9 @@ function render_stage_journey(frm) {
 		const steps = flow.map((s, i) => {
 			const sla = slas[s.stage] || {};
 			const state = ended === "stopped" ? "todo" : done[i] ? "done" : i === current ? (overdue ? "late" : "now") : "todo";
-			states[s.tab] = state;
+			// 2026-12-01: two steps on one tab (Survey + SLD): the tab shows the more urgent one
+			const rank = { done: 0, stopped: 0, todo: 1, now: 2, late: 3 };
+			if (!(s.tab in states) || rank[state] > rank[states[s.tab]]) states[s.tab] = state;
 			const days = sla.end_day != null ? __("Day {0}–{1}", [cint(sla.start_day), cint(sla.end_day)]) : "";
 			const tip = [s.short, s.stage, days, sla.owner_role].filter(Boolean).join(" · ");
 			const dot = state === "done" ? frappe.utils.icon("check", "xs") : i + 1;
@@ -1062,19 +1087,19 @@ function render_finance(frm) {
 				</div>
 			</div>`);
 		});
-	if (frappe.user.has_role(["UG Billing Approver", "UG Admin", "System Manager"])) {
+	if (frappe.user.has_role(["UG CFO", "UG Admin", "System Manager"])) {
 		const reopen = frm.doc.financial_status === "Financially Closed";
 		frm.add_custom_button(reopen ? __("Reopen Financially") : __("Close Financially"), () =>
 			frappe.confirm(reopen ? __("Reopen this job financially?") : __("Close this job financially? All stages must be billed and every invoice settled, retention included."),
 				() => frappe.call({ method: "underground.underground.doctype.ug_invoice.ug_invoice.close_financially",
 					args: { site: frm.doc.name, reopen: reopen ? 1 : 0 }, freeze: true }).then(() => frm.reload_doc())), __("Billing"));
 	}
-	if (frappe.user.has_role(["UG ATC Manager", "UG Admin", "System Manager"])) {
+	if (frappe.user.has_role(["UG FF1 ATC", "UG Admin", "System Manager"])) {
 		frm.add_custom_button(__("ATC Certificate"), () => frappe.new_doc("UG Billing Certificate", { ug_site: frm.doc.name }), __("Create"));
 	}
 	// 2026-11-21: Airtel Material Reco of this job, filled by the system from the stock records
 	// 2026-11-28: roles from UG Settings -> Who Can Do What
-	if (frappe.user.has_role((frappe.boot.ug_roles || {}).roles_material_reco || ["UG Material Team", "UG Warehouse", "UG Billing", "UG Admin", "System Manager"])) {
+	if (frappe.user.has_role((frappe.boot.ug_roles || {}).roles_material_reco || ["UG Material", "UG Material", "UG Billing Invoicing", "UG Admin", "System Manager"])) {
 		frm.add_custom_button(__("Material Reco (Airtel)"), () => frappe.new_doc("UG Material Reco", { ug_site: frm.doc.name }), __("Create"));
 	}
 }
@@ -1118,4 +1143,198 @@ function ug_release_to_pm(frm) {
 		});
 		d.show();
 	});
+}
+
+// 2026-12-01: Survey Photos Received / Final Geo-tagged Photos follow the photo tables (the server sets them on save)
+function ug_photos_received(frm) {
+	const has = (table) => (frm.doc[table] || []).some((r) => r.photo);
+	frm.set_value("survey_photos_received", has("survey_photos") ? "Yes" : "No");
+	frm.set_value("final_photos_status", has("final_photos") ? "Received" : "Pending");
+}
+frappe.ui.form.on("UG Site", {
+	survey_photos_remove: ug_photos_received,
+	final_photos_remove: ug_photos_received,
+});
+frappe.ui.form.on("UG Photo", {
+	photo(frm) {
+		if (frm.doctype === "UG Site") ug_photos_received(frm);
+	},
+});
+
+// 2026-12-01: Survey Approval - Approve / Reject Survey buttons for the roles in UG Settings -> Who Can Do What ->
+// Approve Survey, while the survey is Done and waiting (or rejected)
+frappe.ui.form.on("UG Site", {
+	refresh(frm) {
+		const roles = (frappe.boot.ug_roles || {}).roles_survey_approve || [];
+		const allowed = frappe.session.user === "Administrator" || roles.some((r) => frappe.user.has_role(r));
+		if (frm.is_new() || !allowed || frm.doc.survey_status !== "Done") return;
+		const path = "underground.underground.doctype.ug_site.ug_site.";
+		const group = __("Survey");
+		if (frm.doc.survey_approval_status !== "Approved") {
+			frm.add_custom_button(__("Approve Survey"), () =>
+				frappe.call(path + "approve_survey", { site: frm.doc.name }).then(() => frm.reload_doc()), group);
+		}
+		if (frm.doc.survey_approval_status !== "Rejected") {
+			frm.add_custom_button(__("Reject Survey"), () =>
+				frappe.prompt({ fieldname: "reason", fieldtype: "Small Text", label: __("Reason"), reqd: 1 }, (v) =>
+					frappe.call(path + "reject_survey", { site: frm.doc.name, reason: v.reason }).then(() => frm.reload_doc()),
+				__("Reject Survey")), group);
+		}
+	},
+});
+
+// ---------------------------------------------------------------- 2026-12-01: sections saved permanently
+// Saving asks "Save permanently?" for the sections changed: Yes locks them (read-only; only the COO unlocks, with a
+// reason), No keeps them as a draft. A section = one permission level of the client's role sheet (ug_site.py SECTIONS).
+const UG_SECTIONS = { 1: "PO & KMZ", 2: "Survey & SLD", 3: "CWIP / VLC / Job ID", 4: "ROW", 5: "Material",
+	6: "Execution & DPR", 7: "FF1 / PP / ATC", 8: "Client Billing", 9: "Site Closure" };
+const UG_NOT_INPUT = ["Section Break", "Column Break", "Tab Break", "HTML", "Button", "Heading", "Fold"];
+const UG_ROW_META = ["name", "owner", "creation", "modified", "modified_by", "idx", "parent", "parentfield", "parenttype",
+	"doctype", "docstatus"];
+
+function ug_locked(frm) {
+	try {
+		return (JSON.parse(frm.doc.locked_sections || "[]") || []).map(cint);
+	} catch (e) {
+		return [];
+	}
+}
+
+function ug_plain(v, df) {
+	if (["Int", "Float", "Currency", "Percent", "Check", "Rating"].includes(df && df.fieldtype)) return flt(v);
+	if (Array.isArray(v)) {
+		return JSON.stringify(v.map((r) => Object.keys(r).filter((k) => !UG_ROW_META.includes(k) && !k.startsWith("_"))
+			.sort().map((k) => [k, r[k] == null ? "" : String(r[k])])));
+	}
+	return v == null ? "" : String(v).trim();
+}
+
+function ug_changed_sections(frm) {
+	const before = frm._ug_snapshot || {};
+	const out = new Set();
+	frm.meta.fields.forEach((df) => {
+		const level = cint(df.permlevel);
+		if (!UG_SECTIONS[level] || UG_NOT_INPUT.includes(df.fieldtype) || df.read_only || df.hidden) return;
+		if (ug_plain(frm.doc[df.fieldname], df) !== ug_plain(before[df.fieldname], df)) out.add(level);
+	});
+	return [...out].sort();
+}
+
+frappe.ui.form.on("UG Site", {
+	refresh(frm) {
+		frm._ug_snapshot = JSON.parse(JSON.stringify(frm.doc));
+		// 2026-12-01: fields only some roles enter (same list as FIELD_GUARDS in ug_site.py)
+		UG_FIELD_GUARDS.forEach(([fields, roles]) => {
+			if (!frappe.user.has_role(roles)) fields.forEach((f) => frm.set_df_property(f, "read_only", 1));
+		});
+		// the Management and Deployment Plan tabs are for the management roles, MIS and the PM
+		const mgmt = frappe.user.has_role(["UG COO", "UG Management Representative", "UG Group Director", "UG Group Advisor",
+			"UG CFO", "UG MIS", "UG Admin", "System Manager"]);
+		["sec_coo", "sec_monitoring", "sec_advisor"].forEach((f) => frm.toggle_display(f, mgmt));
+		frm.toggle_display(["sec_deployment", "sec_deployment_rows"], !frappe.user.has_role("UG Accounts") || mgmt);
+		ug_deployment_buttons(frm);
+		const locked = ug_locked(frm);
+		// only the sections locked now (read-only) or unlocked since (back to normal) are touched, so other
+		// read-only rules of the form stay as they are
+		const touch = new Set([...locked, ...(frm._ug_was_locked || [])]);
+		frappe.get_meta("UG Site").fields.forEach((df) => {
+			const level = cint(df.permlevel);
+			if (UG_NOT_INPUT.includes(df.fieldtype) || !touch.has(level)) return;
+			frm.set_df_property(df.fieldname, "read_only", locked.includes(level) ? 1 : df.read_only || 0);
+		});
+		frm._ug_was_locked = locked;
+		if (locked.length) {
+			const names = locked.map((l) => __(UG_SECTIONS[l])).join(", ");
+			frm.dashboard.set_headline_alert(`<span class="indicator blue">${__("Saved permanently")}: ${frappe.utils.escape_html(names)}</span>`);
+			if (frappe.user.has_role("UG COO") || frappe.session.user === "Administrator") {
+				frm.add_custom_button(__("Unlock Section"), () => {
+					const d = new frappe.ui.Dialog({
+						title: __("Unlock Section"),
+						fields: [
+							{ fieldname: "section", fieldtype: "Select", label: __("Section"), reqd: 1,
+								options: locked.map((l) => ({ value: String(l), label: __(UG_SECTIONS[l]) })) },
+							{ fieldname: "reason", fieldtype: "Small Text", label: __("Reason"), reqd: 1 },
+						],
+						primary_action_label: __("Unlock"),
+						primary_action(v) {
+							frappe.call({ method: "underground.underground.doctype.ug_site.ug_site.unlock_section",
+								args: { site: frm.doc.name, section: v.section, reason: v.reason }, freeze: true })
+								.then(() => { d.hide(); frm.reload_doc(); });
+						},
+					});
+					d.show();
+				});
+			}
+		}
+	},
+	before_save(frm) {
+		frm.doc.section_lock_request = "";
+		const locked = ug_locked(frm);
+		const ask = ug_changed_sections(frm).filter((l) => !locked.includes(l) && frm.perm[l] && frm.perm[l].write);
+		if (!ask.length) return;
+		return new Promise((resolve) => {
+			let answered = false;
+			const finish = (lock) => {
+				if (answered) return;
+				answered = true;
+				if (lock) frm.doc.section_lock_request = JSON.stringify(ask);
+				d.hide();
+				resolve();
+			};
+			const names = ask.map((l) => `<b>${frappe.utils.escape_html(__(UG_SECTIONS[l]))}</b>`).join(", ");
+			const d = new frappe.ui.Dialog({
+				title: __("Save Permanently?"),
+				fields: [{ fieldtype: "HTML", options: `<p>${__("Do you want to save {0} permanently?", [names])}</p>
+					<p class="text-muted">${__("Yes: locked, no more changes (only the COO can unlock). No: saved as a draft.")}</p>` }],
+				primary_action_label: __("Yes, Save Permanently"),
+				primary_action: () => finish(true),
+				secondary_action_label: __("No, Save as Draft"),
+				secondary_action: () => finish(false),
+			});
+			d.onhide = () => {
+				// closed with X / Esc: nothing is saved
+				if (!answered) {
+					answered = true;
+					frappe.validated = false;
+					resolve();
+				}
+			};
+			d.show();
+		});
+	},
+});
+
+// 2026-12-01: fields only some roles enter (ug_site.py FIELD_GUARDS); System Manager / UG Admin always may
+const UG_ADMINS = ["UG Admin", "System Manager"];
+const UG_FIELD_GUARDS = [
+	[["airtel_booking_status", "airtel_booking_date", "airtel_booking_ref", "airtel_bookings"], ["UG Material", "UG MIS", ...UG_ADMINS]],
+	[["deployment_plan"], ["UG MIS", "UG Project Manager", ...UG_ADMINS]],
+	[["coo_instructions", "coo_remarks", "coo_target_date", "escalation_decision"], ["UG COO", "UG Group Director", ...UG_ADMINS]],
+	[["monitoring_remarks", "pending_actions", "action_owner", "target_closure_date", "follow_up_date", "escalation_remarks"],
+		["UG Management Representative", ...UG_ADMINS]],
+	[["advisory_remarks"], ["UG Group Advisor", ...UG_ADMINS]],
+];
+
+// 2026-12-01: deployment plan - MIS / PM send it, the COO approves or rejects (with a reason)
+function ug_deployment_buttons(frm) {
+	if (frm.is_new()) return;
+	const path = "underground.underground.doctype.ug_site.ug_site.";
+	const status = frm.doc.deployment_plan_status;
+	const group = __("Deployment Plan");
+	if ((frm.doc.deployment_plan || []).length && ["Draft", "Rejected", "", null, undefined].includes(status)
+		&& frappe.user.has_role(["UG MIS", "UG Project Manager", ...UG_ADMINS])) {
+		frm.add_custom_button(__("Send to COO"), () => {
+			if (frm.is_dirty()) return frappe.msgprint(__("Save the site first."));
+			frappe.call({ method: path + "send_deployment_plan", args: { site: frm.doc.name }, freeze: true })
+				.then(() => frm.reload_doc());
+		}, group);
+	}
+	if (status === "Pending COO" && frappe.user.has_role(["UG COO", ...UG_ADMINS])) {
+		const decide = (approve, remarks) => frappe.call({ method: path + "decide_deployment_plan",
+			args: { site: frm.doc.name, approve, remarks }, freeze: true }).then(() => frm.reload_doc());
+		frm.add_custom_button(__("Approve Plan"), () => decide(1), group);
+		frm.add_custom_button(__("Reject Plan"), () => frappe.prompt(
+			{ fieldname: "remarks", fieldtype: "Small Text", label: __("Reason"), reqd: 1 },
+			({ remarks }) => decide(0, remarks), __("Reject Deployment Plan"), __("Reject")), group);
+	}
 }

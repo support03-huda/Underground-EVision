@@ -81,7 +81,7 @@ class UGInvoice(Document):
 
 	def before_submit(self):
 		"""Submit = issue the invoice: number, system date, statutory checks.
-		2026-11-24: no approval step any more (client's choice): whoever may submit (UG Billing, Billing
+		2026-11-24: no approval step any more (client's choice): whoever may submit (UG Billing Invoicing, Billing
 		Approver, Admin) issues it directly; the "Send for Approval" step is gone."""
 		if not self.items or not self.milestones:
 			frappe.throw(_("The invoice needs billing stages and PO lines."))

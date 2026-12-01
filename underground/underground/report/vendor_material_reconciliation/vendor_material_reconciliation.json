@@ -8,7 +8,7 @@
  "filters": [],
  "idx": 0,
  "is_standard": "Yes",
- "modified": "2026-11-19 20:00:00.000000",
+ "modified": "2026-12-01 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "Vendor Material Reconciliation",
@@ -18,14 +18,41 @@
  "report_name": "Vendor Material Reconciliation",
  "report_type": "Script Report",
  "roles": [
-  {"role": "System Manager"},
-  {"role": "UG Admin"},
-  {"role": "UG Back Office"},
-  {"role": "UG Material Team"},
-  {"role": "UG Warehouse"},
-  {"role": "UG Billing"},
-  {"role": "UG Management"},
-  {"role": "UG Project Manager"},
-  {"role": "UG Vendor"}
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "UG Admin"
+  },
+  {
+   "role": "UG MIS"
+  },
+  {
+   "role": "UG Material"
+  },
+  {
+   "role": "UG Billing Invoicing"
+  },
+  {
+   "role": "UG Management Representative"
+  },
+  {
+   "role": "UG Project Manager"
+  },
+  {
+   "role": "UG Vendor"
+  },
+  {
+   "role": "UG COO"
+  },
+  {
+   "role": "UG CFO"
+  },
+  {
+   "role": "UG Group Director"
+  },
+  {
+   "role": "UG Group Advisor"
+  }
  ]
 }

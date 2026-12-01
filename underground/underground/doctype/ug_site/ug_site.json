@@ -8,6 +8,8 @@
  "engine": "InnoDB",
  "field_order": [
   "tab_po",
+  "locked_sections",
+  "section_lock_request",
   "po_copy",
   "sec_status",
   "current_stage",
@@ -34,6 +36,7 @@
   "po_end_date",
   "cb_po1",
   "work_type",
+  "district",
   "ibd_included",
   "sam_id",
   "node_type",
@@ -84,7 +87,6 @@
   "route",
   "route_from_kmz",
   "zone",
-  "district",
   "cb_kmz2",
   "kmz_start_latitude",
   "kmz_start_longitude",
@@ -124,6 +126,7 @@
   "sec_survey",
   "survey_planned_date",
   "survey_spoc",
+  "survey_assigned_to",
   "cb_survey0",
   "survey_status",
   "survey_actual_date",
@@ -153,23 +156,13 @@
   "sec_survey_photos",
   "survey_photos_received",
   "survey_photos",
-  "sec_row_auth",
-  "row_required",
-  "row_not_required_reason",
-  "cb_row1",
-  "row_count",
-  "row_overall_status",
-  "sec_row_cost",
-  "row_cost_total",
-  "cb_rcost1",
-  "row_cost_rkbg",
-  "cb_rcost2",
-  "row_cost_airtel",
-  "cb_rcost3",
-  "row_sd_outstanding",
-  "sec_row_authorities",
-  "row_authorities",
-  "tab_sld",
+  "sec_survey_approval",
+  "survey_approval_status",
+  "survey_done_by",
+  "cb_survey_appr",
+  "survey_approved_by",
+  "survey_approved_on",
+  "survey_rejection_reason",
   "sec_sld",
   "sld_prepared",
   "sld_file",
@@ -195,6 +188,23 @@
   "truncation_request_date",
   "sec_followup",
   "followups",
+  "tab_row",
+  "sec_row_auth",
+  "row_required",
+  "row_not_required_reason",
+  "cb_row1",
+  "row_count",
+  "row_overall_status",
+  "sec_row_cost",
+  "row_cost_total",
+  "cb_rcost1",
+  "row_cost_rkbg",
+  "cb_rcost2",
+  "row_cost_airtel",
+  "cb_rcost3",
+  "row_sd_outstanding",
+  "sec_row_authorities",
+  "row_authorities",
   "tab_cwip",
   "sec_cwip",
   "cwip_id",
@@ -215,6 +225,12 @@
   "cb_job2",
   "job_id_approval_status",
   "tab_material",
+  "sec_airtel_booking",
+  "airtel_booking_status",
+  "airtel_booking_date",
+  "cb_airtel_booking",
+  "airtel_booking_ref",
+  "airtel_bookings",
   "sec_material_summary",
   "material_received_qty",
   "cb_mat1",
@@ -334,6 +350,32 @@
   "on_hold_reason",
   "mdp",
   "mdp_remark",
+  "tab_deployment",
+  "sec_deployment",
+  "deployment_plan_status",
+  "cb_deployment1",
+  "deployment_approved_by",
+  "deployment_approved_on",
+  "deployment_coo_remarks",
+  "sec_deployment_rows",
+  "deployment_plan",
+  "tab_management",
+  "sec_coo",
+  "coo_instructions",
+  "coo_remarks",
+  "cb_coo1",
+  "coo_target_date",
+  "escalation_decision",
+  "sec_monitoring",
+  "monitoring_remarks",
+  "pending_actions",
+  "action_owner",
+  "cb_monitoring1",
+  "target_closure_date",
+  "follow_up_date",
+  "escalation_remarks",
+  "sec_advisor",
+  "advisory_remarks",
   "tab_billing",
   "sec_finance",
   "finance_html",
@@ -386,6 +428,21 @@
    "label": "PO"
   },
   {
+   "fieldname": "locked_sections",
+   "fieldtype": "Small Text",
+   "label": "Sections Saved Permanently",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "section_lock_request",
+   "fieldtype": "Data",
+   "label": "Lock Request",
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
    "fieldname": "po_copy",
    "fieldtype": "Attach",
    "label": "Attach PO (PDF)",
@@ -407,7 +464,8 @@
    "no_copy": 1,
    "options": "1 - PO Receipt\n2 - KMZ and Team\n3 - Survey and Feasibility\n4 - SLD and Exceptions\n5 - CWIP, ROW, Job ID, VLC\n6 - Material\n7 - Execution\n8 - FF1, PP, ATC\n9 - Closure and Billing\nCompleted\nTruncated\nMO - Billing Only",
    "in_list_view": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "final_ug_status",
@@ -417,7 +475,8 @@
    "no_copy": 1,
    "options": "Active\nCompleted\nTruncated\nBilling Only",
    "default": "Active",
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "cb_status",
@@ -429,21 +488,24 @@
    "label": "Site Ageing (days)",
    "read_only": 1,
    "no_copy": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "stage_sla_end_day",
    "fieldtype": "Int",
    "label": "Stage SLA End Day",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "stage_overdue",
    "fieldtype": "Check",
    "label": "Stage Overdue",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "is_mobilization",
@@ -451,7 +513,8 @@
    "label": "Is Mobilization",
    "fetch_from": "work_type.is_mobilization",
    "read_only": 1,
-   "hidden": 1
+   "hidden": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "pm_user",
@@ -460,7 +523,8 @@
    "options": "User",
    "fetch_from": "project_manager.user",
    "read_only": 1,
-   "hidden": 1
+   "hidden": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "supervisor_user",
@@ -469,7 +533,8 @@
    "options": "User",
    "fetch_from": "supervisor.user",
    "read_only": 1,
-   "hidden": 1
+   "hidden": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "vendor_user",
@@ -478,7 +543,8 @@
    "options": "User",
    "fetch_from": "execution_vendor.user",
    "read_only": 1,
-   "hidden": 1
+   "hidden": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "original_po_number",
@@ -486,7 +552,8 @@
    "label": "Original PO Number",
    "read_only": 1,
    "no_copy": 1,
-   "hidden": 1
+   "hidden": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "alert_150_sent",
@@ -494,7 +561,8 @@
    "label": "150 Day Alert Sent",
    "read_only": 1,
    "no_copy": 1,
-   "hidden": 1
+   "hidden": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "alert_180_sent",
@@ -502,7 +570,8 @@
    "label": "180 Day Alert Sent",
    "read_only": 1,
    "no_copy": 1,
-   "hidden": 1
+   "hidden": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "le_last_reminder",
@@ -510,7 +579,8 @@
    "label": "Length Extension Last Reminder",
    "read_only": 1,
    "no_copy": 1,
-   "hidden": 1
+   "hidden": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "rr_last_reminder",
@@ -518,7 +588,8 @@
    "label": "Rate Revision Last Reminder",
    "read_only": 1,
    "no_copy": 1,
-   "hidden": 1
+   "hidden": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "sec_po",
@@ -551,14 +622,14 @@
   {
    "fieldname": "po_receipt_date",
    "fieldtype": "Date",
-   "label": "PO Receipt Date (Day 0)",
+   "label": "PO Receipt Date",
    "reqd": 1,
    "permlevel": 1
   },
   {
    "fieldname": "po_start_date",
    "fieldtype": "Date",
-   "label": "PO Start Date",
+   "label": "PO Date (Day 0)",
    "permlevel": 1
   },
   {
@@ -724,14 +795,16 @@
    "label": "Revised PO Received",
    "read_only": 1,
    "no_copy": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "revised_po_count",
    "fieldtype": "Int",
    "label": "Revised POs",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "cb_rev2",
@@ -742,7 +815,8 @@
    "fieldtype": "Date",
    "label": "Revised PO Date",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "revised_po_copy",
@@ -750,7 +824,8 @@
    "label": "Latest Revised PO",
    "read_only": 1,
    "no_copy": 1,
-   "depends_on": "revised_po_copy"
+   "depends_on": "revised_po_copy",
+   "permlevel": 1
   },
   {
    "fieldname": "sec_po_lines",
@@ -775,7 +850,8 @@
    "fieldtype": "Currency",
    "label": "PO Amount",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "cb_po3",
@@ -786,7 +862,8 @@
    "fieldtype": "Float",
    "label": "PO Civil Length (m)",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "cb_po4",
@@ -797,7 +874,8 @@
    "fieldtype": "Float",
    "label": "PO Optical Length (m)",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "sec_po_history",
@@ -812,7 +890,7 @@
    "read_only": 1,
    "no_copy": 1,
    "description": "The first PO and each revised PO, with PDF, date, amount, lengths and who attached it.",
-   "permlevel": 0
+   "permlevel": 1
   },
   {
    "fieldname": "tab_kmz",
@@ -899,7 +977,8 @@
    "label": "Route from KMZ",
    "hidden": 1,
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "zone",
@@ -985,7 +1064,8 @@
    "fieldtype": "Float",
    "label": "Site to Tapping Point, straight line (m)",
    "precision": "1",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "sec_kmz_map",
@@ -1005,7 +1085,8 @@
    "label": "KMZ Route (GeoJSON)",
    "read_only": 1,
    "hidden": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "post_survey_kmz_map",
@@ -1013,21 +1094,24 @@
    "label": "Post-Survey KMZ Route (GeoJSON)",
    "read_only": 1,
    "hidden": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "kmz_ageing",
    "fieldtype": "Int",
    "label": "KMZ Ageing (days)",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "kmz_overdue",
    "fieldtype": "Check",
    "label": "KMZ Overdue",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "sec_team",
@@ -1068,7 +1152,7 @@
    "fieldtype": "Link",
    "label": "Survey Team / Vendor",
    "options": "UG Vendor",
-   "permlevel": 2
+   "permlevel": 1
   },
   {
    "fieldname": "sec_assignments",
@@ -1082,37 +1166,42 @@
    "label": "Project Manager Assignment",
    "read_only": 1,
    "no_copy": 1,
-   "options": "\nPending\nIn Progress\nRejected\nClosed",
+   "options": "\nWith COO\nPending\nIn Progress\nRejected\nRejected by COO\nClosed",
    "in_standard_filter": 1,
-   "description": "Pending until the Project Manager approves (In Progress) or rejects; they close it when done. Managed from the Assignments board on the Underground workspace."
+   "description": "Pending until the Project Manager approves (In Progress) or rejects; they close it when done. Managed from the Assignments board on the Underground workspace.",
+   "permlevel": 1
   },
   {
    "fieldname": "pm_request_date",
    "fieldtype": "Date",
    "label": "Project Manager Assigned On",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "pm_approved_on",
    "fieldtype": "Date",
    "label": "Project Manager Approved / Rejected On",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "pm_closed_on",
    "fieldtype": "Date",
    "label": "Project Manager Closed On",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "pm_approval_remarks",
    "fieldtype": "Small Text",
    "label": "Project Manager Remarks",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "cb_assign1",
@@ -1126,40 +1215,45 @@
    "no_copy": 1,
    "options": "\nPending\nIn Progress\nRejected\nClosed",
    "in_standard_filter": 1,
-   "description": "Pending until the Supervisor approves (In Progress) or rejects; they close it when done. Managed from the Assignments board on the Underground workspace."
+   "description": "Pending until the Supervisor approves (In Progress) or rejects; they close it when done. Managed from the Assignments board on the Underground workspace.",
+   "permlevel": 1
   },
   {
    "fieldname": "sup_request_date",
    "fieldtype": "Date",
    "label": "Supervisor Assigned On",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "sup_approved_on",
    "fieldtype": "Date",
    "label": "Supervisor Approved / Rejected On",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "sup_closed_on",
    "fieldtype": "Date",
    "label": "Supervisor Closed On",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "sup_approval_remarks",
    "fieldtype": "Small Text",
    "label": "Supervisor Remarks",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "tab_survey",
    "fieldtype": "Tab Break",
-   "label": "Survey / ROW",
+   "label": "Survey / SLD",
    "depends_on": "eval:!doc.is_mobilization"
   },
   {
@@ -1178,7 +1272,15 @@
    "fieldname": "survey_spoc",
    "fieldtype": "Data",
    "label": "Survey SPOC",
-   "permlevel": 3
+   "permlevel": 2
+  },
+  {
+   "fieldname": "survey_assigned_to",
+   "fieldtype": "Link",
+   "label": "Survey Assigned To",
+   "options": "User",
+   "permlevel": 2,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "cb_survey0",
@@ -1191,7 +1293,7 @@
    "options": "Pending\nDone",
    "in_standard_filter": 1,
    "default": "Pending",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "survey_actual_date",
@@ -1199,7 +1301,7 @@
    "label": "Survey Actual Date",
    "depends_on": "eval:doc.survey_status=='Done'",
    "mandatory_depends_on": "eval:doc.survey_status=='Done'",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "sec_survey_details",
@@ -1213,13 +1315,13 @@
    "fieldtype": "Float",
    "label": "Survey Length (m)",
    "description": "Actual route length.",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "survey_tapping_point",
    "fieldtype": "Data",
    "label": "Survey Tapping Point",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "cb_survey1",
@@ -1230,14 +1332,14 @@
    "fieldtype": "Float",
    "label": "Survey Start (Tapping) Latitude",
    "precision": "6",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "survey_start_longitude",
    "fieldtype": "Float",
    "label": "Survey Start (Tapping) Longitude",
    "precision": "6",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "cb_survey2",
@@ -1248,14 +1350,14 @@
    "fieldtype": "Float",
    "label": "Survey End (Tower) Latitude",
    "precision": "6",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "survey_longitude",
    "fieldtype": "Float",
    "label": "Survey End (Tower) Longitude",
    "precision": "6",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "sec_survey_more",
@@ -1266,16 +1368,16 @@
   {
    "fieldname": "survey_authorities",
    "fieldtype": "Table MultiSelect",
-   "label": "Survey Authorities",
+   "label": "ROW Authorities (as per Survey)",
    "options": "UG Survey Authority",
    "description": "Authorities the route passes through (NH, GP, PWD ...). Each one gets a row in the ROW tab, where its office, chainage, length and PDFs go.",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "survey_remarks",
    "fieldtype": "Small Text",
    "label": "Survey Remark",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "cb_survey3",
@@ -1289,7 +1391,7 @@
    "depends_on": "eval:doc.po_civil_length && doc.survey_length > doc.po_civil_length",
    "mandatory_depends_on": "eval:doc.po_civil_length && doc.survey_length > doc.po_civil_length",
    "description": "Shown when the survey length is more than the PO civil length.",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "length_extension_reason",
@@ -1297,14 +1399,14 @@
    "label": "Length Extension Reason",
    "depends_on": "eval:doc.length_extension_recommendation=='Recommended'",
    "mandatory_depends_on": "eval:doc.length_extension_recommendation=='Recommended'",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "recommended_length",
    "fieldtype": "Float",
    "label": "Recommended Length (m)",
    "depends_on": "eval:doc.length_extension_recommendation=='Recommended'",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "sec_post_survey_kmz",
@@ -1317,7 +1419,7 @@
    "label": "Post-Survey KMZ (revised, Start and End)",
    "mandatory_depends_on": "eval:doc.sld_prepared && doc.kmz_type=='Single Point'",
    "description": "The KMZ revised after the survey, with the Start (tapping) and End (tower) points. Their Lat / Long, and the survey length when a route is drawn, fill themselves. Needed before the SLD when the Pre-Survey KMZ is Single Point.",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "sec_feasibility",
@@ -1330,7 +1432,7 @@
    "label": "Site Feasibility",
    "options": "\nFeasible\nNot Feasible",
    "in_standard_filter": 1,
-   "permlevel": 1
+   "permlevel": 2
   },
   {
    "fieldname": "cb_feas1",
@@ -1342,14 +1444,14 @@
    "label": "Non-Feasibility Reason",
    "depends_on": "eval:doc.site_feasibility=='Not Feasible'",
    "mandatory_depends_on": "eval:doc.site_feasibility=='Not Feasible'",
-   "permlevel": 1
+   "permlevel": 2
   },
   {
    "fieldname": "non_feasibility_image",
    "fieldtype": "Attach Image",
    "label": "Non-Feasibility Site Image",
    "depends_on": "eval:doc.site_feasibility=='Not Feasible'",
-   "permlevel": 1
+   "permlevel": 2
   },
   {
    "fieldname": "sec_survey_photos",
@@ -1362,15 +1464,21 @@
    "fieldname": "survey_photos_received",
    "fieldtype": "Select",
    "label": "Survey Photos Received",
+   "read_only": 1,
    "options": "\nYes\nNo",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "survey_photos",
    "fieldtype": "Table",
    "label": "Survey Photos",
    "options": "UG Photo",
-   "permlevel": 3
+   "permlevel": 2
+  },
+  {
+   "fieldname": "tab_row",
+   "fieldtype": "Tab Break",
+   "label": "ROW"
   },
   {
    "fieldname": "sec_row_auth",
@@ -1382,7 +1490,7 @@
    "fieldtype": "Select",
    "label": "ROW Required",
    "options": "\nYes\nNo",
-   "permlevel": 3
+   "permlevel": 4
   },
   {
    "fieldname": "row_not_required_reason",
@@ -1390,7 +1498,7 @@
    "label": "If ROW Not Required - Reason",
    "depends_on": "eval:doc.row_required=='No'",
    "mandatory_depends_on": "eval:doc.row_required=='No'",
-   "permlevel": 1
+   "permlevel": 4
   },
   {
    "fieldname": "cb_row1",
@@ -1401,7 +1509,8 @@
    "fieldtype": "Int",
    "label": "ROW Count",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 4
   },
   {
    "fieldname": "row_overall_status",
@@ -1410,7 +1519,8 @@
    "read_only": 1,
    "no_copy": 1,
    "options": "\nNot Required\nPending\nAll Received\nRejected",
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "permlevel": 4
   },
   {
    "fieldname": "sec_row_cost",
@@ -1422,7 +1532,8 @@
    "fieldtype": "Currency",
    "label": "Total ROW Cost",
    "read_only": 1,
-   "bold": 1
+   "bold": 1,
+   "permlevel": 4
   },
   {
    "fieldname": "cb_rcost1",
@@ -1432,7 +1543,8 @@
    "fieldname": "row_cost_rkbg",
    "fieldtype": "Currency",
    "label": "Paid by RKBG",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 4
   },
   {
    "fieldname": "cb_rcost2",
@@ -1442,7 +1554,8 @@
    "fieldname": "row_cost_airtel",
    "fieldtype": "Currency",
    "label": "Paid by Airtel",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 4
   },
   {
    "fieldname": "cb_rcost3",
@@ -1452,14 +1565,15 @@
    "fieldname": "row_sd_outstanding",
    "fieldtype": "Currency",
    "label": "SD Outstanding",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 4
   },
   {
    "fieldname": "sec_row_authorities",
    "fieldtype": "Section Break",
    "label": "ROW Authorities",
    "depends_on": "eval:doc.row_required!='No'",
-   "description": "A row per authority (the Survey Authorities ticked on the survey come in by themselves). Create ROW Applications makes one application per row."
+   "description": "A row per authority (the ROW Authorities (as per Survey) ticked on the survey come in by themselves). Create ROW Applications makes one application per row."
   },
   {
    "fieldname": "row_authorities",
@@ -1469,9 +1583,59 @@
    "permlevel": 4
   },
   {
-   "fieldname": "tab_sld",
-   "fieldtype": "Tab Break",
-   "label": "SLD"
+   "fieldname": "sec_survey_approval",
+   "fieldtype": "Section Break",
+   "label": "Survey Approval",
+   "depends_on": "eval:doc.survey_status=='Done'"
+  },
+  {
+   "fieldname": "survey_approval_status",
+   "fieldtype": "Select",
+   "label": "Survey Approval",
+   "options": "\nPending\nApproved\nRejected",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_standard_filter": 1,
+   "permlevel": 2
+  },
+  {
+   "fieldname": "survey_done_by",
+   "fieldtype": "Link",
+   "label": "Survey Entered By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1,
+   "permlevel": 2
+  },
+  {
+   "fieldname": "cb_survey_appr",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "survey_approved_by",
+   "fieldtype": "Link",
+   "label": "Survey Approved By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1,
+   "permlevel": 2
+  },
+  {
+   "fieldname": "survey_approved_on",
+   "fieldtype": "Datetime",
+   "label": "Survey Approved On",
+   "read_only": 1,
+   "no_copy": 1,
+   "permlevel": 2
+  },
+  {
+   "fieldname": "survey_rejection_reason",
+   "fieldtype": "Small Text",
+   "label": "Survey Rejection Reason",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.survey_approval_status=='Rejected'",
+   "permlevel": 2
   },
   {
    "fieldname": "sec_sld",
@@ -1484,14 +1648,14 @@
    "label": "SLD Prepared",
    "read_only_depends_on": "eval:doc.kmz_type=='Single Point' && !doc.post_survey_kmz && !doc.sld_prepared",
    "description": "With a Single Point KMZ, attach the Post-Survey KMZ (Survey & SLD tab) first.",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "sld_file",
    "fieldtype": "Attach",
    "label": "SLD",
    "depends_on": "sld_prepared",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "cb_sld1",
@@ -1503,7 +1667,7 @@
    "label": "Airtel Signature on SLD",
    "options": "Pending\nReceived",
    "default": "Pending",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "rkbg_sld_signature",
@@ -1511,7 +1675,7 @@
    "label": "RKBG Signature on SLD",
    "options": "Pending\nReceived",
    "default": "Pending",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "kmz_post_survey",
@@ -1519,7 +1683,7 @@
    "label": "KMZ Updated After Survey",
    "options": "\nYes\nNo\nNot Applicable",
    "depends_on": "eval:doc.kmz_type=='Single Point'",
-   "permlevel": 3
+   "permlevel": 2
   },
   {
    "fieldname": "sec_upload",
@@ -1530,7 +1694,7 @@
    "fieldname": "sld_upload_date",
    "fieldtype": "Date",
    "label": "SLD Handover / Upload Date",
-   "permlevel": 1
+   "permlevel": 2
   },
   {
    "fieldname": "cb_upl1",
@@ -1542,7 +1706,7 @@
    "label": "Airtel Works Upload Status",
    "options": "Pending\nUploaded\nRework\nAccepted\nLength Amendment\nTruncation Request",
    "default": "Pending",
-   "permlevel": 1
+   "permlevel": 2
   },
   {
    "fieldname": "sec_exceptions",
@@ -1555,7 +1719,8 @@
    "label": "Length Extension Required",
    "read_only": 1,
    "no_copy": 1,
-   "description": "Ticked by the system when Survey Length (or, before the survey, the KMZ route) > PO civil length."
+   "description": "Ticked by the system when Survey Length (or, before the survey, the KMZ route) > PO civil length.",
+   "permlevel": 2
   },
   {
    "fieldname": "length_extension_status",
@@ -1563,21 +1728,21 @@
    "label": "Length Extension Status",
    "options": "Not Required\nRequested\nApproved\nRejected",
    "default": "Not Required",
-   "permlevel": 1
+   "permlevel": 2
   },
   {
    "fieldname": "length_extension_request_date",
    "fieldtype": "Date",
    "label": "Length Extension Request Date",
    "depends_on": "eval:doc.length_extension_status!='Not Required'",
-   "permlevel": 1
+   "permlevel": 2
   },
   {
    "fieldname": "length_extension_revised_po",
    "fieldtype": "Data",
    "label": "Revised PO No (Length Extension)",
    "depends_on": "eval:doc.length_extension_status=='Approved'",
-   "permlevel": 1
+   "permlevel": 2
   },
   {
    "fieldname": "cb_exc1",
@@ -1589,14 +1754,14 @@
    "label": "Rate Revision Status",
    "options": "Not Required\nRequested\nApproved\nRejected",
    "default": "Not Required",
-   "permlevel": 1
+   "permlevel": 2
   },
   {
    "fieldname": "rate_revision_request_date",
    "fieldtype": "Date",
    "label": "Rate Revision Request Date",
    "depends_on": "eval:doc.rate_revision_status!='Not Required'",
-   "permlevel": 1
+   "permlevel": 2
   },
   {
    "fieldname": "cb_exc2",
@@ -1607,7 +1772,8 @@
    "fieldtype": "Check",
    "label": "Truncation Required",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 2
   },
   {
    "fieldname": "truncation_status",
@@ -1615,14 +1781,14 @@
    "label": "Truncation Status",
    "options": "Not Required\nRequested\nApproved\nClosed",
    "default": "Not Required",
-   "permlevel": 1
+   "permlevel": 2
   },
   {
    "fieldname": "truncation_request_date",
    "fieldtype": "Date",
    "label": "Truncation Request Date",
    "depends_on": "eval:doc.truncation_status!='Not Required'",
-   "permlevel": 1
+   "permlevel": 2
   },
   {
    "fieldname": "sec_followup",
@@ -1635,7 +1801,7 @@
    "fieldtype": "Table",
    "label": "Follow-ups",
    "options": "UG Followup Log",
-   "permlevel": 8
+   "permlevel": 2
   },
   {
    "fieldname": "tab_cwip",
@@ -1654,21 +1820,21 @@
    "label": "CWIP ID",
    "in_global_search": 1,
    "no_copy": 1,
-   "permlevel": 1
+   "permlevel": 3
   },
   {
    "fieldname": "cwip_route_id",
    "fieldtype": "Data",
    "label": "CWIP Route UID",
    "no_copy": 1,
-   "permlevel": 1
+   "permlevel": 3
   },
   {
    "fieldname": "cwif_uid",
    "fieldtype": "Data",
    "label": "CWIF UID Code",
    "no_copy": 1,
-   "permlevel": 1
+   "permlevel": 3
   },
   {
    "fieldname": "cb_cwip1",
@@ -1680,7 +1846,7 @@
    "label": "CWIP Mapping Status",
    "options": "Pending\nCorrect\nIncorrect\nFollow-up",
    "default": "Pending",
-   "permlevel": 1
+   "permlevel": 3
   },
   {
    "fieldname": "sec_vlc",
@@ -1691,7 +1857,7 @@
    "fieldname": "vlc_request_date",
    "fieldtype": "Date",
    "label": "VLC Request Date",
-   "permlevel": 4
+   "permlevel": 3
   },
   {
    "fieldname": "vlc_code",
@@ -1699,7 +1865,7 @@
    "label": "VLC Code",
    "no_copy": 1,
    "in_global_search": 1,
-   "permlevel": 4
+   "permlevel": 3
   },
   {
    "fieldname": "cb_vlc1",
@@ -1711,7 +1877,7 @@
    "label": "VLC Status",
    "options": "Pending\nReceived\nRework",
    "default": "Pending",
-   "permlevel": 4
+   "permlevel": 3
   },
   {
    "fieldname": "tab_job",
@@ -1730,7 +1896,7 @@
    "label": "Job ID",
    "in_global_search": 1,
    "no_copy": 1,
-   "permlevel": 1
+   "permlevel": 3
   },
   {
    "fieldname": "cb_job1",
@@ -1742,7 +1908,7 @@
    "label": "Job ID Mapping Status",
    "options": "Pending\nCorrect\nIncorrect",
    "default": "Pending",
-   "permlevel": 1
+   "permlevel": 3
   },
   {
    "fieldname": "cb_job2",
@@ -1754,13 +1920,51 @@
    "label": "Job ID Approval Status",
    "options": "Pending\nApproved",
    "default": "Pending",
-   "permlevel": 1
+   "permlevel": 3
   },
   {
    "fieldname": "tab_material",
    "fieldtype": "Tab Break",
    "label": "Material",
    "depends_on": "eval:!doc.is_mobilization"
+  },
+  {
+   "fieldname": "sec_airtel_booking",
+   "fieldtype": "Section Break",
+   "label": "Material Booking (Airtel Portal)"
+  },
+  {
+   "fieldname": "airtel_booking_status",
+   "fieldtype": "Select",
+   "label": "Booked on Airtel Portal",
+   "options": "\nPending\nBooked",
+   "permlevel": 5
+  },
+  {
+   "fieldname": "airtel_booking_date",
+   "fieldtype": "Date",
+   "label": "Booking Date",
+   "permlevel": 5,
+   "mandatory_depends_on": "eval:doc.airtel_booking_status=='Booked'",
+   "depends_on": "eval:doc.airtel_booking_status=='Booked'"
+  },
+  {
+   "fieldname": "cb_airtel_booking",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "airtel_booking_ref",
+   "fieldtype": "Data",
+   "label": "Booking / Move Order No",
+   "permlevel": 5,
+   "depends_on": "eval:doc.airtel_booking_status=='Booked'"
+  },
+  {
+   "fieldname": "airtel_bookings",
+   "fieldtype": "Table",
+   "label": "Airtel Portal Orders",
+   "options": "UG Airtel Booking",
+   "permlevel": 5
   },
   {
    "fieldname": "sec_material_summary",
@@ -1773,7 +1977,8 @@
    "label": "Total Received",
    "read_only": 1,
    "no_copy": 1,
-   "bold": 1
+   "bold": 1,
+   "permlevel": 5
   },
   {
    "fieldname": "cb_mat1",
@@ -1785,7 +1990,8 @@
    "label": "Total Consumed",
    "read_only": 1,
    "no_copy": 1,
-   "bold": 1
+   "bold": 1,
+   "permlevel": 5
   },
   {
    "fieldname": "cb_mat2",
@@ -1797,7 +2003,8 @@
    "label": "Balance at Site",
    "read_only": 1,
    "no_copy": 1,
-   "bold": 1
+   "bold": 1,
+   "permlevel": 5
   },
   {
    "fieldname": "cb_mat3",
@@ -1808,7 +2015,8 @@
    "fieldtype": "Check",
    "label": "Material Dispatched",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 5
   },
   {
    "fieldname": "sec_site_material",
@@ -1821,7 +2029,7 @@
    "fieldtype": "Table",
    "label": "Materials",
    "options": "UG Site Material",
-   "permlevel": 1
+   "permlevel": 5
   },
   {
    "fieldname": "sec_cable_log",
@@ -1853,14 +2061,15 @@
    "label": "Execution Vendor / Team",
    "options": "UG Vendor",
    "description": "Gets the site to approve or reject (Assignments board).",
-   "permlevel": 2
+   "permlevel": 6
   },
   {
    "fieldname": "execution_vendor_contact",
    "fieldtype": "Data",
    "label": "Vendor Contact No",
    "fetch_from": "execution_vendor.contact_no",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 6
   },
   {
    "fieldname": "vendor_approval_status",
@@ -1869,35 +2078,40 @@
    "read_only": 1,
    "no_copy": 1,
    "options": "\nPending\nIn Progress\nRejected\nClosed",
-   "description": "Pending until the Vendor approves (In Progress) or rejects; they close it when done. Managed from the Assignments board on the Underground workspace."
+   "description": "Pending until the Vendor approves (In Progress) or rejects; they close it when done. Managed from the Assignments board on the Underground workspace.",
+   "permlevel": 6
   },
   {
    "fieldname": "vendor_request_date",
    "fieldtype": "Date",
    "label": "Vendor Assigned On",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 6
   },
   {
    "fieldname": "vendor_approved_on",
    "fieldtype": "Date",
    "label": "Vendor Approved / Rejected On",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 6
   },
   {
    "fieldname": "vendor_closed_on",
    "fieldtype": "Date",
    "label": "Vendor Closed On",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 6
   },
   {
    "fieldname": "vendor_approval_remarks",
    "fieldtype": "Small Text",
    "label": "Vendor Remarks",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 6
   },
   {
    "fieldname": "cb_rel1",
@@ -1908,13 +2122,13 @@
    "fieldtype": "Date",
    "label": "Execution Release Date",
    "description": "Allowed only when ROW is all received (or not required), Job ID is mapped, material is dispatched and a team is assigned.",
-   "permlevel": 2
+   "permlevel": 6
   },
   {
    "fieldname": "execution_start_date",
    "fieldtype": "Date",
    "label": "Execution Start Date",
-   "permlevel": 5
+   "permlevel": 6
   },
   {
    "fieldname": "cb_rel2",
@@ -1926,14 +2140,16 @@
    "label": "Current Execution Stage",
    "read_only": 1,
    "no_copy": 1,
-   "options": "\nT&D\nCable Blowing\nSplicing\nTesting\nFF1\nPP\nATC"
+   "options": "\nT&D\nCable Blowing\nSplicing\nTesting\nFF1\nPP\nATC",
+   "permlevel": 6
   },
   {
    "fieldname": "standard_trench_depth",
    "fieldtype": "Float",
    "label": "Standard Trench Depth (m)",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 6
   },
   {
    "fieldname": "sec_progress",
@@ -1946,7 +2162,7 @@
    "label": "T&D Scope Total (km)",
    "precision": "3",
    "description": "Defaults to PO civil length.",
-   "permlevel": 1
+   "permlevel": 6
   },
   {
    "fieldname": "td_cumulative_km",
@@ -1954,7 +2170,8 @@
    "label": "T&D Cumulative (km)",
    "read_only": 1,
    "no_copy": 1,
-   "precision": "3"
+   "precision": "3",
+   "permlevel": 6
   },
   {
    "fieldname": "td_balance_km",
@@ -1962,7 +2179,8 @@
    "label": "T&D Balance (km)",
    "read_only": 1,
    "no_copy": 1,
-   "precision": "3"
+   "precision": "3",
+   "permlevel": 6
   },
   {
    "fieldname": "cb_prog1",
@@ -1974,7 +2192,8 @@
    "label": "Cable Blowing Cumulative (km)",
    "read_only": 1,
    "no_copy": 1,
-   "precision": "3"
+   "precision": "3",
+   "permlevel": 6
   },
   {
    "fieldname": "cb_prog2",
@@ -1985,7 +2204,7 @@
    "fieldtype": "Float",
    "label": "IBD / FTTB Scope (m)",
    "depends_on": "eval:doc.ibd_included || ['IBD','FTTB'].includes(doc.work_type)",
-   "permlevel": 1
+   "permlevel": 6
   },
   {
    "fieldname": "ibd_done_m",
@@ -1993,7 +2212,8 @@
    "label": "IBD / FTTB Done (m)",
    "read_only": 1,
    "no_copy": 1,
-   "depends_on": "eval:doc.ibd_included || ['IBD','FTTB'].includes(doc.work_type)"
+   "depends_on": "eval:doc.ibd_included || ['IBD','FTTB'].includes(doc.work_type)",
+   "permlevel": 6
   },
   {
    "fieldname": "sec_depth",
@@ -2006,7 +2226,7 @@
    "fieldtype": "Table",
    "label": "Depth Deviations",
    "options": "UG Depth Deviation",
-   "permlevel": 5
+   "permlevel": 6
   },
   {
    "fieldname": "sec_testing",
@@ -2019,7 +2239,7 @@
    "label": "Splicing Status",
    "options": "Pending\nIn Progress\nCompleted",
    "default": "Pending",
-   "permlevel": 9
+   "permlevel": 6
   },
   {
    "fieldname": "cb_test1",
@@ -2031,13 +2251,13 @@
    "label": "OTDR / Testing Status",
    "options": "Pending\nTest Done\nRework\nPassed",
    "default": "Pending",
-   "permlevel": 9
+   "permlevel": 6
   },
   {
    "fieldname": "otdr_report",
    "fieldtype": "Attach",
    "label": "OTDR Machine Report",
-   "permlevel": 9
+   "permlevel": 6
   },
   {
    "fieldname": "cb_test2",
@@ -2049,15 +2269,16 @@
    "label": "FDMS Status",
    "options": "NA\nPending\nCompleted\nCleared\nRework",
    "default": "Pending",
-   "permlevel": 5
+   "permlevel": 6
   },
   {
    "fieldname": "final_photos_status",
    "fieldtype": "Select",
    "label": "Final Geo-tagged Photos",
+   "read_only": 1,
    "options": "Pending\nReceived",
    "default": "Pending",
-   "permlevel": 5
+   "permlevel": 6
   },
   {
    "fieldname": "sec_final_photos",
@@ -2070,7 +2291,7 @@
    "fieldtype": "Table",
    "label": "Final Photos",
    "options": "UG Photo",
-   "permlevel": 5
+   "permlevel": 6
   },
   {
    "fieldname": "sec_exec_docs",
@@ -2083,7 +2304,7 @@
    "label": "Execution Documents Status",
    "options": "Pending\nComplete",
    "default": "Pending",
-   "permlevel": 1
+   "permlevel": 6
   },
   {
    "fieldname": "sec_blocker",
@@ -2094,7 +2315,7 @@
    "fieldname": "current_blocker",
    "fieldtype": "Small Text",
    "label": "Current Blocker",
-   "permlevel": 8
+   "permlevel": 6
   },
   {
    "fieldname": "cb_block1",
@@ -2104,7 +2325,7 @@
    "fieldname": "next_action",
    "fieldtype": "Small Text",
    "label": "Next Action / Plan",
-   "permlevel": 8
+   "permlevel": 6
   },
   {
    "fieldname": "tab_ff1",
@@ -2124,14 +2345,14 @@
    "options": "Pending\nSubmitted\nRework\nAccepted",
    "description": "FF1 submission is the handover of the site: the 180 days stop here.",
    "default": "Pending",
-   "permlevel": 1
+   "permlevel": 7
   },
   {
    "fieldname": "ff1_submission_date",
    "fieldtype": "Date",
    "label": "FF1 Submission Date (Handover)",
    "mandatory_depends_on": "eval:doc.ff1_submission_status!='Pending'",
-   "permlevel": 1
+   "permlevel": 7
   },
   {
    "fieldname": "cb_ff1",
@@ -2143,7 +2364,7 @@
    "label": "Airtel Compliance Status",
    "options": "Pending\nCompliant\nPP Raised",
    "default": "Pending",
-   "permlevel": 1
+   "permlevel": 7
   },
   {
    "fieldname": "sec_final_length",
@@ -2157,7 +2378,7 @@
    "fieldtype": "Float",
    "label": "Final Civil Length (m)",
    "precision": "1",
-   "permlevel": 1
+   "permlevel": 7
   },
   {
    "fieldname": "cb_final1",
@@ -2170,7 +2391,7 @@
    "precision": "1",
    "bold": 1,
    "description": "Red when more than the PO civil length, green when not.",
-   "permlevel": 1
+   "permlevel": 7
   },
   {
    "fieldname": "cb_final2",
@@ -2181,7 +2402,7 @@
    "fieldtype": "Date",
    "label": "Final Length Recorded On",
    "description": "Set when the final lengths are entered.",
-   "permlevel": 1
+   "permlevel": 7
   },
   {
    "fieldname": "final_length_status",
@@ -2190,7 +2411,8 @@
    "read_only": 1,
    "no_copy": 1,
    "options": "\nWithin PO\nOver PO",
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "permlevel": 7
   },
   {
    "fieldname": "final_optical_vs_po",
@@ -2199,7 +2421,8 @@
    "read_only": 1,
    "no_copy": 1,
    "precision": "1",
-   "description": "More than 0: the optical length is over the PO civil length."
+   "description": "More than 0: the optical length is over the PO civil length.",
+   "permlevel": 7
   },
   {
    "fieldname": "sec_pp_list",
@@ -2209,7 +2432,8 @@
   {
    "fieldname": "pp_list_html",
    "fieldtype": "HTML",
-   "label": "Punch Point List"
+   "label": "Punch Point List",
+   "permlevel": 7
   },
   {
    "fieldname": "sec_pp",
@@ -2221,14 +2445,16 @@
    "fieldtype": "Int",
    "label": "Total PP",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 7
   },
   {
    "fieldname": "open_pp",
    "fieldtype": "Int",
    "label": "Open PP",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 7
   },
   {
    "fieldname": "cb_pp1",
@@ -2239,14 +2465,16 @@
    "fieldtype": "Int",
    "label": "Field PP",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 7
   },
   {
    "fieldname": "row_mail_doc_pp",
    "fieldtype": "Int",
    "label": "ROW / Mail / Document PP",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 7
   },
   {
    "fieldname": "cb_pp2",
@@ -2259,21 +2487,24 @@
    "read_only": 1,
    "no_copy": 1,
    "options": "No PP\nOpen\nPartially Closed\nAll Closed",
-   "default": "No PP"
+   "default": "No PP",
+   "permlevel": 7
   },
   {
    "fieldname": "pp_closure_date",
    "fieldtype": "Date",
    "label": "PP Closure Date",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 7
   },
   {
    "fieldname": "pp_round",
    "fieldtype": "Int",
    "label": "Current PP Round",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 7
   },
   {
    "fieldname": "sec_pp_rounds",
@@ -2289,7 +2520,7 @@
    "options": "UG PP Round",
    "read_only": 1,
    "no_copy": 1,
-   "permlevel": 0
+   "permlevel": 7
   },
   {
    "fieldname": "tab_atc",
@@ -2307,7 +2538,7 @@
    "label": "ATC Status",
    "options": "Pending\nIn Review\nReady\nApproved",
    "default": "Pending",
-   "permlevel": 6
+   "permlevel": 7
   },
   {
    "fieldname": "cb_atc1",
@@ -2317,14 +2548,14 @@
    "fieldname": "atc_date",
    "fieldtype": "Date",
    "label": "ATC Date",
-   "permlevel": 6
+   "permlevel": 7
   },
   {
    "fieldname": "clock_off_date",
    "fieldtype": "Date",
    "label": "Clock-off Date",
    "description": "Set from the ATC date; 40% billing is due 180 days after it.",
-   "permlevel": 6
+   "permlevel": 7
   },
   {
    "fieldname": "cb_atc2",
@@ -2336,14 +2567,14 @@
    "label": "FTV",
    "options": "Pending\nDone",
    "default": "Pending",
-   "permlevel": 6
+   "permlevel": 7
   },
   {
    "fieldname": "ftv_date",
    "fieldtype": "Date",
    "label": "FTV Date",
    "depends_on": "eval:doc.ftv_status=='Done'",
-   "permlevel": 6
+   "permlevel": 7
   },
   {
    "fieldname": "tab_closure",
@@ -2363,7 +2594,8 @@
    "no_copy": 1,
    "options": "Pending\nHanded Over",
    "default": "Pending",
-   "hidden": 1
+   "hidden": 1,
+   "permlevel": 9
   },
   {
    "fieldname": "cb_handover1",
@@ -2375,7 +2607,8 @@
    "label": "Handover Date",
    "read_only": 1,
    "no_copy": 1,
-   "hidden": 1
+   "hidden": 1,
+   "permlevel": 9
   },
   {
    "fieldname": "sec_recon",
@@ -2389,7 +2622,7 @@
    "label": "Reconciliation Status",
    "options": "Pending\nSubmitted\nApproved\nRework",
    "default": "Pending",
-   "permlevel": 1
+   "permlevel": 9
   },
   {
    "fieldname": "cb_recon1",
@@ -2399,13 +2632,13 @@
    "fieldname": "mrs_mail_sent_date",
    "fieldtype": "Date",
    "label": "MRS Mail Sent Date",
-   "permlevel": 1
+   "permlevel": 9
   },
   {
    "fieldname": "mrs_approval_date",
    "fieldtype": "Date",
    "label": "MRS Approval Date",
-   "permlevel": 1
+   "permlevel": 9
   },
   {
    "fieldname": "sec_approvals",
@@ -2419,7 +2652,7 @@
    "label": "Zonal Approval Status (Pune zone head)",
    "options": "Pending\nApproved\nRejected",
    "default": "Pending",
-   "permlevel": 1
+   "permlevel": 9
   },
   {
    "fieldname": "cb_appr1",
@@ -2431,7 +2664,7 @@
    "label": "Central Approval Status (Delhi office)",
    "options": "Pending\nApproved\nRejected",
    "default": "Pending",
-   "permlevel": 1
+   "permlevel": 9
   },
   {
    "fieldname": "cb_appr2",
@@ -2444,7 +2677,7 @@
    "options": "Pending\nApproved\nRejected",
    "description": "Order: Zonal, then Central, then State.",
    "default": "Pending",
-   "permlevel": 1
+   "permlevel": 9
   },
   {
    "fieldname": "sec_summary",
@@ -2455,13 +2688,13 @@
    "fieldname": "commitment_date",
    "fieldtype": "Date",
    "label": "Commitment Date",
-   "permlevel": 2
+   "permlevel": 9
   },
   {
    "fieldname": "tentative_completion_date",
    "fieldtype": "Date",
    "label": "Tentative Completion Date",
-   "permlevel": 2
+   "permlevel": 9
   },
   {
    "fieldname": "cb_sum1",
@@ -2471,13 +2704,13 @@
    "fieldname": "short_summary",
    "fieldtype": "Small Text",
    "label": "Short Summary",
-   "permlevel": 2
+   "permlevel": 9
   },
   {
    "fieldname": "final_remark",
    "fieldtype": "Small Text",
    "label": "Final Remark",
-   "permlevel": 2
+   "permlevel": 9
   },
   {
    "fieldname": "cb_sum2",
@@ -2487,14 +2720,14 @@
    "fieldname": "route_offered_date",
    "fieldtype": "Date",
    "label": "Route Offered Date",
-   "permlevel": 2
+   "permlevel": 9
   },
   {
    "fieldname": "on_hold",
    "fieldtype": "Check",
    "label": "On Hold",
    "in_standard_filter": 1,
-   "permlevel": 2
+   "permlevel": 9
   },
   {
    "fieldname": "on_hold_reason",
@@ -2502,19 +2735,158 @@
    "label": "On Hold Reason",
    "depends_on": "on_hold",
    "mandatory_depends_on": "on_hold",
-   "permlevel": 2
+   "permlevel": 9
   },
   {
    "fieldname": "mdp",
    "fieldtype": "Data",
    "label": "MDP",
-   "permlevel": 2
+   "permlevel": 9
   },
   {
    "fieldname": "mdp_remark",
    "fieldtype": "Small Text",
    "label": "MDP Remark",
-   "permlevel": 2
+   "permlevel": 9
+  },
+  {
+   "fieldname": "tab_deployment",
+   "fieldtype": "Tab Break",
+   "label": "Deployment Plan"
+  },
+  {
+   "fieldname": "sec_deployment",
+   "fieldtype": "Section Break",
+   "label": "Deployment Plan"
+  },
+  {
+   "fieldname": "deployment_plan_status",
+   "fieldtype": "Select",
+   "label": "Plan Status",
+   "options": "\nDraft\nPending COO\nApproved\nRejected",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb_deployment1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "deployment_approved_by",
+   "fieldtype": "Link",
+   "label": "COO Decision By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "deployment_approved_on",
+   "fieldtype": "Datetime",
+   "label": "COO Decision On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "deployment_coo_remarks",
+   "fieldtype": "Small Text",
+   "label": "COO Remarks",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sec_deployment_rows",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "deployment_plan",
+   "fieldtype": "Table",
+   "label": "Activities",
+   "options": "UG Deployment Activity"
+  },
+  {
+   "fieldname": "tab_management",
+   "fieldtype": "Tab Break",
+   "label": "Management"
+  },
+  {
+   "fieldname": "sec_coo",
+   "fieldtype": "Section Break",
+   "label": "COO"
+  },
+  {
+   "fieldname": "coo_instructions",
+   "fieldtype": "Small Text",
+   "label": "Operational Instructions"
+  },
+  {
+   "fieldname": "coo_remarks",
+   "fieldtype": "Small Text",
+   "label": "Management Remarks"
+  },
+  {
+   "fieldname": "cb_coo1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "coo_target_date",
+   "fieldtype": "Date",
+   "label": "Target Date"
+  },
+  {
+   "fieldname": "escalation_decision",
+   "fieldtype": "Small Text",
+   "label": "Escalation Decision"
+  },
+  {
+   "fieldname": "sec_monitoring",
+   "fieldtype": "Section Break",
+   "label": "Monitoring (Management Coordinator)"
+  },
+  {
+   "fieldname": "monitoring_remarks",
+   "fieldtype": "Small Text",
+   "label": "Monitoring Remarks"
+  },
+  {
+   "fieldname": "pending_actions",
+   "fieldtype": "Small Text",
+   "label": "Pending Actions"
+  },
+  {
+   "fieldname": "action_owner",
+   "fieldtype": "Link",
+   "label": "Action Owner",
+   "options": "User"
+  },
+  {
+   "fieldname": "cb_monitoring1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "target_closure_date",
+   "fieldtype": "Date",
+   "label": "Target Closure Date"
+  },
+  {
+   "fieldname": "follow_up_date",
+   "fieldtype": "Date",
+   "label": "Follow-up Date"
+  },
+  {
+   "fieldname": "escalation_remarks",
+   "fieldtype": "Small Text",
+   "label": "Escalation Remarks"
+  },
+  {
+   "fieldname": "sec_advisor",
+   "fieldtype": "Section Break",
+   "label": "Group Advisor"
+  },
+  {
+   "fieldname": "advisory_remarks",
+   "fieldtype": "Small Text",
+   "label": "Advisory Remarks"
   },
   {
    "fieldname": "tab_billing",
@@ -2529,7 +2901,8 @@
   {
    "fieldname": "finance_html",
    "fieldtype": "HTML",
-   "label": "Progress and Finance"
+   "label": "Progress and Finance",
+   "permlevel": 8
   },
   {
    "fieldname": "operational_status",
@@ -2537,7 +2910,8 @@
    "label": "Operational Status",
    "options": "In Progress\nCompleted",
    "read_only": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "permlevel": 8
   },
   {
    "fieldname": "financial_status",
@@ -2546,13 +2920,15 @@
    "options": "Open\nFinancially Closed",
    "default": "Open",
    "read_only": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "permlevel": 8
   },
   {
    "fieldname": "financial_closure_date",
    "fieldtype": "Date",
    "label": "Financial Closure Date",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 8
   },
   {
    "fieldname": "cb_fin1",
@@ -2562,21 +2938,24 @@
    "fieldname": "billed_percent",
    "fieldtype": "Percent",
    "label": "Billed % (of PO)",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 8
   },
   {
    "fieldname": "invoiced_basic",
    "fieldtype": "Currency",
    "label": "Invoiced (excl. GST)",
    "options": "INR",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 8
   },
   {
    "fieldname": "payment_received",
    "fieldtype": "Currency",
    "label": "Payment Received",
    "options": "INR",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 8
   },
   {
    "fieldname": "cb_fin2",
@@ -2587,27 +2966,31 @@
    "fieldtype": "Currency",
    "label": "Outstanding Receivable",
    "options": "INR",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 8
   },
   {
    "fieldname": "retention_outstanding",
    "fieldtype": "Currency",
    "label": "Retention Outstanding",
    "options": "INR",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 8
   },
   {
    "fieldname": "deductions_total",
    "fieldtype": "Currency",
    "label": "Penalties / Deductions",
    "options": "INR",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 8
   },
   {
    "fieldname": "realization_percent",
    "fieldtype": "Percent",
    "label": "Payment Realization %",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 8
   },
   {
    "fieldname": "sec_billing",
@@ -2621,7 +3004,8 @@
    "read_only": 1,
    "no_copy": 1,
    "in_standard_filter": 1,
-   "description": "All PP closed + ATC ready + reconciliation approved + zonal, central and state approved."
+   "description": "All PP closed + ATC ready + reconciliation approved + zonal, central and state approved.",
+   "permlevel": 8
   },
   {
    "fieldname": "billing_status",
@@ -2630,7 +3014,7 @@
    "options": "Pending\nSubmitted\nApproved\nPaid",
    "read_only_depends_on": "eval:!doc.billing_ready && !doc.is_mobilization",
    "default": "Pending",
-   "permlevel": 7,
+   "permlevel": 8,
    "read_only": 1
   },
   {
@@ -2643,7 +3027,7 @@
    "label": "Invoice Number",
    "read_only_depends_on": "eval:!doc.billing_ready && !doc.is_mobilization",
    "no_copy": 1,
-   "permlevel": 7,
+   "permlevel": 8,
    "read_only": 1
   },
   {
@@ -2652,7 +3036,7 @@
    "label": "Invoice Date",
    "read_only_depends_on": "eval:!doc.billing_ready && !doc.is_mobilization",
    "no_copy": 1,
-   "permlevel": 7,
+   "permlevel": 8,
    "read_only": 1
   },
   {
@@ -2661,7 +3045,7 @@
    "label": "Invoice Amount",
    "read_only_depends_on": "eval:!doc.billing_ready && !doc.is_mobilization",
    "no_copy": 1,
-   "permlevel": 7,
+   "permlevel": 8,
    "read_only": 1
   },
   {
@@ -2676,7 +3060,8 @@
    "fieldtype": "Date",
    "label": "Due From (Clock-off + 180 days)",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 8
   },
   {
    "fieldname": "billing_40_ready",
@@ -2684,7 +3069,8 @@
    "label": "40% Billing Ready",
    "read_only": 1,
    "no_copy": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "permlevel": 8
   },
   {
    "fieldname": "cb_b40a",
@@ -2695,28 +3081,32 @@
    "fieldtype": "Check",
    "label": "Trenching Done",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 8
   },
   {
    "fieldname": "b40_retention",
    "fieldtype": "Check",
    "label": "Retention Cleared",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 8
   },
   {
    "fieldname": "b40_sd_bg",
    "fieldtype": "Check",
    "label": "SD / BG Cleared",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 8
   },
   {
    "fieldname": "b40_ftv",
    "fieldtype": "Check",
    "label": "FTV Done",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 8
   },
   {
    "fieldname": "cb_b40b",
@@ -2729,7 +3119,7 @@
    "options": "Pending\nSubmitted\nApproved\nPaid",
    "read_only_depends_on": "eval:!doc.billing_40_ready",
    "default": "Pending",
-   "permlevel": 7
+   "permlevel": 8
   },
   {
    "fieldname": "billing_40_invoice_no",
@@ -2737,7 +3127,7 @@
    "label": "40% Invoice No",
    "read_only_depends_on": "eval:!doc.billing_40_ready",
    "no_copy": 1,
-   "permlevel": 7
+   "permlevel": 8
   },
   {
    "fieldname": "billing_40_amount",
@@ -2746,7 +3136,7 @@
    "read_only_depends_on": "eval:!doc.billing_40_ready",
    "no_copy": 1,
    "description": "Defaults to 40% of the PO amount.",
-   "permlevel": 7
+   "permlevel": 8
   },
   {
    "fieldname": "sec_recovery",
@@ -2759,14 +3149,14 @@
    "fieldtype": "Currency",
    "label": "Retention Amount",
    "description": "Defaults to Retention % of the invoice amount.",
-   "permlevel": 7,
+   "permlevel": 8,
    "read_only": 1
   },
   {
    "fieldname": "retention_due_date",
    "fieldtype": "Date",
    "label": "Retention Due Date",
-   "permlevel": 7,
+   "permlevel": 8,
    "read_only": 1
   },
   {
@@ -2779,13 +3169,13 @@
    "label": "Retention Recovery Status",
    "options": "Pending\nRecovered",
    "default": "Pending",
-   "permlevel": 7
+   "permlevel": 8
   },
   {
    "fieldname": "retention_recovery_date",
    "fieldtype": "Date",
    "label": "Retention Recovery Date",
-   "permlevel": 7
+   "permlevel": 8
   },
   {
    "fieldname": "cb_rec2",
@@ -2796,7 +3186,8 @@
    "fieldtype": "Currency",
    "label": "SD / BG Outstanding (from ROW)",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 8
   },
   {
    "fieldname": "sd_bg_recovery_status",
@@ -2804,13 +3195,13 @@
    "label": "SD / BG Recovery Status",
    "options": "Pending\nPartly Recovered\nRecovered\nNA",
    "default": "Pending",
-   "permlevel": 7
+   "permlevel": 8
   },
   {
    "fieldname": "sd_bg_recovery_date",
    "fieldtype": "Date",
    "label": "SD / BG Recovery Date",
-   "permlevel": 7
+   "permlevel": 8
   }
  ],
  "index_web_pages_for_search": 0,
@@ -2851,7 +3242,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-11-28 23:45:00.000000",
+ "modified": "2026-12-01 20:30:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",
@@ -2862,9 +3253,9 @@
    "role": "System Manager",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
    "email": 1,
+   "export": 1,
    "share": 1,
    "write": 1,
    "create": 1,
@@ -2919,18 +3310,12 @@
    "permlevel": 8
   },
   {
-   "role": "System Manager",
-   "read": 1,
-   "write": 1,
-   "permlevel": 9
-  },
-  {
    "role": "UG Admin",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
    "email": 1,
+   "export": 1,
    "share": 1,
    "write": 1,
    "create": 1,
@@ -2985,122 +3370,479 @@
    "permlevel": 8
   },
   {
+   "role": "UG COO",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1
+  },
+  {
+   "role": "UG COO",
+   "read": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "UG COO",
+   "read": 1,
+   "permlevel": 2
+  },
+  {
+   "role": "UG COO",
+   "read": 1,
+   "permlevel": 3
+  },
+  {
+   "role": "UG COO",
+   "read": 1,
+   "permlevel": 4
+  },
+  {
+   "role": "UG COO",
+   "read": 1,
+   "permlevel": 5
+  },
+  {
+   "role": "UG COO",
+   "read": 1,
+   "permlevel": 6
+  },
+  {
+   "role": "UG COO",
+   "read": 1,
+   "permlevel": 7
+  },
+  {
+   "role": "UG COO",
+   "read": 1,
+   "permlevel": 8
+  },
+  {
+   "role": "UG Management Representative",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1
+  },
+  {
+   "role": "UG Management Representative",
+   "read": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "UG Management Representative",
+   "read": 1,
+   "permlevel": 2
+  },
+  {
+   "role": "UG Management Representative",
+   "read": 1,
+   "permlevel": 3
+  },
+  {
+   "role": "UG Management Representative",
+   "read": 1,
+   "permlevel": 4
+  },
+  {
+   "role": "UG Management Representative",
+   "read": 1,
+   "permlevel": 5
+  },
+  {
+   "role": "UG Management Representative",
+   "read": 1,
+   "permlevel": 6
+  },
+  {
+   "role": "UG Management Representative",
+   "read": 1,
+   "permlevel": 7
+  },
+  {
+   "role": "UG Management Representative",
+   "read": 1,
+   "permlevel": 8
+  },
+  {
+   "role": "UG Billing Invoicing",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1
+  },
+  {
+   "role": "UG Billing Invoicing",
+   "read": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "UG Billing Invoicing",
+   "read": 1,
+   "permlevel": 2
+  },
+  {
+   "role": "UG Billing Invoicing",
+   "read": 1,
+   "write": 1,
+   "permlevel": 3
+  },
+  {
+   "role": "UG Billing Invoicing",
+   "read": 1,
+   "permlevel": 4
+  },
+  {
+   "role": "UG Billing Invoicing",
+   "read": 1,
+   "permlevel": 5
+  },
+  {
+   "role": "UG Billing Invoicing",
+   "read": 1,
+   "permlevel": 6
+  },
+  {
+   "role": "UG Billing Invoicing",
+   "read": 1,
+   "permlevel": 7
+  },
+  {
+   "role": "UG Billing Invoicing",
+   "read": 1,
+   "write": 1,
+   "permlevel": 8
+  },
+  {
+   "role": "UG MIS",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1,
+   "create": 1,
+   "share": 1
+  },
+  {
+   "role": "UG MIS",
+   "read": 1,
+   "write": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "UG MIS",
+   "read": 1,
+   "write": 1,
+   "permlevel": 2
+  },
+  {
+   "role": "UG MIS",
+   "read": 1,
+   "write": 1,
+   "permlevel": 3
+  },
+  {
+   "role": "UG MIS",
+   "read": 1,
+   "permlevel": 4
+  },
+  {
+   "role": "UG MIS",
+   "read": 1,
+   "write": 1,
+   "permlevel": 5
+  },
+  {
+   "role": "UG MIS",
+   "read": 1,
+   "permlevel": 6
+  },
+  {
+   "role": "UG MIS",
+   "read": 1,
+   "permlevel": 7
+  },
+  {
+   "role": "UG Project Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1
+  },
+  {
+   "role": "UG Project Manager",
+   "read": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "UG Project Manager",
+   "read": 1,
+   "write": 1,
+   "permlevel": 2
+  },
+  {
+   "role": "UG Project Manager",
+   "read": 1,
+   "permlevel": 3
+  },
+  {
+   "role": "UG Project Manager",
+   "read": 1,
+   "permlevel": 4
+  },
+  {
+   "role": "UG Project Manager",
+   "read": 1,
+   "write": 1,
+   "permlevel": 5
+  },
+  {
+   "role": "UG Project Manager",
+   "read": 1,
+   "write": 1,
+   "permlevel": 6
+  },
+  {
+   "role": "UG Project Manager",
+   "read": 1,
+   "write": 1,
+   "permlevel": 7
+  },
+  {
+   "role": "UG FF1 ATC",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1
+  },
+  {
+   "role": "UG FF1 ATC",
+   "read": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "UG FF1 ATC",
+   "read": 1,
+   "permlevel": 2
+  },
+  {
+   "role": "UG FF1 ATC",
+   "read": 1,
+   "permlevel": 3
+  },
+  {
+   "role": "UG FF1 ATC",
+   "read": 1,
+   "write": 1,
+   "permlevel": 4
+  },
+  {
+   "role": "UG FF1 ATC",
+   "read": 1,
+   "permlevel": 5
+  },
+  {
+   "role": "UG FF1 ATC",
+   "read": 1,
+   "permlevel": 6
+  },
+  {
+   "role": "UG FF1 ATC",
+   "read": 1,
+   "write": 1,
+   "permlevel": 7
+  },
+  {
+   "role": "UG Material",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1
+  },
+  {
+   "role": "UG Material",
+   "read": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "UG Material",
+   "read": 1,
+   "permlevel": 2
+  },
+  {
+   "role": "UG Material",
+   "read": 1,
+   "permlevel": 3
+  },
+  {
+   "role": "UG Material",
+   "read": 1,
+   "permlevel": 4
+  },
+  {
+   "role": "UG Material",
+   "read": 1,
+   "write": 1,
+   "permlevel": 5
+  },
+  {
+   "role": "UG Material",
+   "read": 1,
+   "permlevel": 6
+  },
+  {
+   "role": "UG Material",
+   "read": 1,
+   "permlevel": 7
+  },
+  {
+   "role": "UG CFO",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "UG CFO",
+   "read": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "UG CFO",
+   "read": 1,
+   "permlevel": 2
+  },
+  {
+   "role": "UG CFO",
+   "read": 1,
+   "permlevel": 3
+  },
+  {
+   "role": "UG CFO",
+   "read": 1,
+   "permlevel": 4
+  },
+  {
+   "role": "UG CFO",
+   "read": 1,
+   "permlevel": 5
+  },
+  {
+   "role": "UG CFO",
+   "read": 1,
+   "permlevel": 6
+  },
+  {
+   "role": "UG CFO",
+   "read": 1,
+   "permlevel": 7
+  },
+  {
+   "role": "UG CFO",
+   "read": 1,
+   "permlevel": 8
+  },
+  {
+   "role": "UG Accounts",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1
+  },
+  {
+   "role": "UG Accounts",
+   "read": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "UG Accounts",
+   "read": 1,
+   "permlevel": 3
+  },
+  {
+   "role": "UG Accounts",
+   "read": 1,
+   "permlevel": 4
+  },
+  {
+   "role": "UG Accounts",
+   "read": 1,
+   "permlevel": 7
+  },
+  {
+   "role": "UG Accounts",
+   "read": 1,
+   "write": 1,
+   "permlevel": 8
+  },
+  {
+   "role": "UG Vendor",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1
+  },
+  {
+   "role": "UG Vendor",
+   "read": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "UG Vendor",
+   "read": 1,
+   "permlevel": 2
+  },
+  {
+   "role": "UG Vendor",
+   "read": 1,
+   "permlevel": 3
+  },
+  {
+   "role": "UG Vendor",
+   "read": 1,
+   "permlevel": 4
+  },
+  {
+   "role": "UG Vendor",
+   "read": 1,
+   "write": 1,
+   "permlevel": 6
+  },
+  {
+   "role": "UG Vendor",
+   "read": 1,
+   "permlevel": 7
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "permlevel": 9
+  },
+  {
    "role": "UG Admin",
    "read": 1,
    "write": 1,
    "permlevel": 9
   },
   {
-   "role": "UG Back Office",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "write": 1,
-   "create": 1
-  },
-  {
-   "role": "UG Back Office",
+   "role": "UG COO",
    "read": 1,
    "write": 1,
-   "permlevel": 1
-  },
-  {
-   "role": "UG Back Office",
-   "read": 1,
-   "permlevel": 2
-  },
-  {
-   "role": "UG Back Office",
-   "read": 1,
-   "permlevel": 3
-  },
-  {
-   "role": "UG Back Office",
-   "read": 1,
-   "permlevel": 4
-  },
-  {
-   "role": "UG Back Office",
-   "read": 1,
-   "permlevel": 5
-  },
-  {
-   "role": "UG Back Office",
-   "read": 1,
-   "permlevel": 6
-  },
-  {
-   "role": "UG Back Office",
-   "read": 1,
-   "permlevel": 7
-  },
-  {
-   "role": "UG Back Office",
-   "read": 1,
-   "write": 1,
-   "permlevel": 8
-  },
-  {
-   "role": "UG Back Office",
-   "read": 1,
    "permlevel": 9
   },
   {
-   "role": "UG Project Manager",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "write": 1
-  },
-  {
-   "role": "UG Project Manager",
-   "read": 1,
-   "permlevel": 1
-  },
-  {
-   "role": "UG Project Manager",
+   "role": "UG Management Representative",
    "read": 1,
    "write": 1,
-   "permlevel": 2
-  },
-  {
-   "role": "UG Project Manager",
-   "read": 1,
-   "write": 1,
-   "permlevel": 3
-  },
-  {
-   "role": "UG Project Manager",
-   "read": 1,
-   "permlevel": 4
-  },
-  {
-   "role": "UG Project Manager",
-   "read": 1,
-   "write": 1,
-   "permlevel": 5
-  },
-  {
-   "role": "UG Project Manager",
-   "read": 1,
-   "permlevel": 6
-  },
-  {
-   "role": "UG Project Manager",
-   "read": 1,
-   "permlevel": 7
-  },
-  {
-   "role": "UG Project Manager",
-   "read": 1,
-   "write": 1,
-   "permlevel": 8
+   "permlevel": 9
   },
   {
    "role": "UG Project Manager",
@@ -3109,72 +3851,47 @@
    "permlevel": 9
   },
   {
-   "role": "UG Supervisor",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "write": 1
-  },
-  {
-   "role": "UG Supervisor",
-   "read": 1,
-   "permlevel": 1
-  },
-  {
-   "role": "UG Supervisor",
-   "read": 1,
-   "permlevel": 2
-  },
-  {
-   "role": "UG Supervisor",
+   "role": "UG FF1 ATC",
    "read": 1,
    "write": 1,
-   "permlevel": 3
+   "permlevel": 9
   },
   {
-   "role": "UG Supervisor",
+   "role": "UG Billing Invoicing",
    "read": 1,
-   "permlevel": 4
+   "permlevel": 9
   },
   {
-   "role": "UG Supervisor",
+   "role": "UG MIS",
    "read": 1,
-   "write": 1,
-   "permlevel": 5
+   "permlevel": 9
   },
   {
-   "role": "UG Supervisor",
+   "role": "UG Material",
    "read": 1,
-   "permlevel": 6
+   "permlevel": 9
   },
   {
-   "role": "UG Supervisor",
+   "role": "UG CFO",
    "read": 1,
-   "permlevel": 7
+   "permlevel": 9
   },
   {
-   "role": "UG Supervisor",
+   "role": "UG Accounts",
    "read": 1,
-   "write": 1,
-   "permlevel": 8
+   "permlevel": 9
   },
   {
-   "role": "UG Supervisor",
+   "role": "UG Vendor",
    "read": 1,
-   "write": 1,
    "permlevel": 9
   },
   {
    "role": "UG Survey Team",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
    "email": 1,
-   "share": 1,
    "write": 1
   },
   {
@@ -3185,206 +3902,31 @@
   {
    "role": "UG Survey Team",
    "read": 1,
-   "permlevel": 2
-  },
-  {
-   "role": "UG Survey Team",
-   "read": 1,
    "write": 1,
-   "permlevel": 3
-  },
-  {
-   "role": "UG Survey Team",
-   "read": 1,
-   "permlevel": 4
-  },
-  {
-   "role": "UG Survey Team",
-   "read": 1,
-   "permlevel": 5
-  },
-  {
-   "role": "UG Survey Team",
-   "read": 1,
-   "permlevel": 6
-  },
-  {
-   "role": "UG Survey Team",
-   "read": 1,
-   "permlevel": 7
-  },
-  {
-   "role": "UG Survey Team",
-   "read": 1,
-   "permlevel": 8
-  },
-  {
-   "role": "UG Survey Team",
-   "read": 1,
-   "permlevel": 9
-  },
-  {
-   "role": "UG ROW Team",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "write": 1
-  },
-  {
-   "role": "UG ROW Team",
-   "read": 1,
-   "permlevel": 1
-  },
-  {
-   "role": "UG ROW Team",
-   "read": 1,
    "permlevel": 2
   },
   {
-   "role": "UG ROW Team",
+   "role": "UG Survey Team",
    "read": 1,
    "permlevel": 3
   },
   {
-   "role": "UG ROW Team",
-   "read": 1,
-   "write": 1,
-   "permlevel": 4
-  },
-  {
-   "role": "UG ROW Team",
-   "read": 1,
-   "permlevel": 5
-  },
-  {
-   "role": "UG ROW Team",
-   "read": 1,
-   "permlevel": 6
-  },
-  {
-   "role": "UG ROW Team",
-   "read": 1,
-   "permlevel": 7
-  },
-  {
-   "role": "UG ROW Team",
-   "read": 1,
-   "write": 1,
-   "permlevel": 8
-  },
-  {
-   "role": "UG ROW Team",
-   "read": 1,
-   "permlevel": 9
-  },
-  {
-   "role": "UG Material Team",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "UG Material Team",
-   "read": 1,
-   "permlevel": 1
-  },
-  {
-   "role": "UG Material Team",
-   "read": 1,
-   "permlevel": 2
-  },
-  {
-   "role": "UG Material Team",
-   "read": 1,
-   "permlevel": 3
-  },
-  {
-   "role": "UG Material Team",
+   "role": "UG Survey Team",
    "read": 1,
    "permlevel": 4
   },
   {
-   "role": "UG Material Team",
-   "read": 1,
-   "permlevel": 5
-  },
-  {
-   "role": "UG Material Team",
+   "role": "UG Survey Team",
    "read": 1,
    "permlevel": 6
   },
   {
-   "role": "UG Material Team",
+   "role": "UG Survey Team",
    "read": 1,
    "permlevel": 7
   },
   {
-   "role": "UG Material Team",
-   "read": 1,
-   "permlevel": 8
-  },
-  {
-   "role": "UG Material Team",
-   "read": 1,
-   "permlevel": 9
-  },
-  {
-   "role": "UG Warehouse",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "UG Warehouse",
-   "read": 1,
-   "permlevel": 1
-  },
-  {
-   "role": "UG Warehouse",
-   "read": 1,
-   "permlevel": 2
-  },
-  {
-   "role": "UG Warehouse",
-   "read": 1,
-   "permlevel": 3
-  },
-  {
-   "role": "UG Warehouse",
-   "read": 1,
-   "permlevel": 4
-  },
-  {
-   "role": "UG Warehouse",
-   "read": 1,
-   "permlevel": 5
-  },
-  {
-   "role": "UG Warehouse",
-   "read": 1,
-   "permlevel": 6
-  },
-  {
-   "role": "UG Warehouse",
-   "read": 1,
-   "permlevel": 7
-  },
-  {
-   "role": "UG Warehouse",
-   "read": 1,
-   "permlevel": 8
-  },
-  {
-   "role": "UG Warehouse",
+   "role": "UG Survey Team",
    "read": 1,
    "permlevel": 9
   },
@@ -3392,10 +3934,8 @@
    "role": "UG Execution Team",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
    "email": 1,
-   "share": 1,
    "write": 1
   },
   {
@@ -3427,6 +3967,7 @@
   {
    "role": "UG Execution Team",
    "read": 1,
+   "write": 1,
    "permlevel": 6
   },
   {
@@ -3437,234 +3978,104 @@
   {
    "role": "UG Execution Team",
    "read": 1,
-   "permlevel": 8
-  },
-  {
-   "role": "UG Execution Team",
-   "read": 1,
    "permlevel": 9
   },
   {
-   "role": "UG Vendor",
+   "role": "UG Group Director",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
-   "email": 1,
-   "share": 1,
-   "write": 1
+   "email": 1
   },
   {
-   "role": "UG Vendor",
+   "role": "UG Group Director",
    "read": 1,
    "permlevel": 1
   },
   {
-   "role": "UG Vendor",
+   "role": "UG Group Director",
    "read": 1,
    "permlevel": 2
   },
   {
-   "role": "UG Vendor",
+   "role": "UG Group Director",
    "read": 1,
    "permlevel": 3
   },
   {
-   "role": "UG Vendor",
+   "role": "UG Group Director",
    "read": 1,
    "permlevel": 4
   },
   {
-   "role": "UG Vendor",
-   "read": 1,
-   "write": 1,
-   "permlevel": 5
-  },
-  {
-   "role": "UG Vendor",
-   "read": 1,
-   "permlevel": 6
-  },
-  {
-   "role": "UG Vendor",
-   "read": 1,
-   "permlevel": 7
-  },
-  {
-   "role": "UG Vendor",
-   "read": 1,
-   "permlevel": 8
-  },
-  {
-   "role": "UG Vendor",
-   "read": 1,
-   "write": 1,
-   "permlevel": 9
-  },
-  {
-   "role": "UG ATC Manager",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
-   "write": 1
-  },
-  {
-   "role": "UG ATC Manager",
-   "read": 1,
-   "permlevel": 1
-  },
-  {
-   "role": "UG ATC Manager",
-   "read": 1,
-   "permlevel": 2
-  },
-  {
-   "role": "UG ATC Manager",
-   "read": 1,
-   "permlevel": 3
-  },
-  {
-   "role": "UG ATC Manager",
-   "read": 1,
-   "permlevel": 4
-  },
-  {
-   "role": "UG ATC Manager",
+   "role": "UG Group Director",
    "read": 1,
    "permlevel": 5
   },
   {
-   "role": "UG ATC Manager",
+   "role": "UG Group Director",
    "read": 1,
-   "write": 1,
    "permlevel": 6
   },
   {
-   "role": "UG ATC Manager",
+   "role": "UG Group Director",
    "read": 1,
    "permlevel": 7
   },
   {
-   "role": "UG ATC Manager",
+   "role": "UG Group Director",
    "read": 1,
-   "write": 1,
    "permlevel": 8
   },
   {
-   "role": "UG ATC Manager",
+   "role": "UG Group Director",
    "read": 1,
    "permlevel": 9
   },
   {
-   "role": "UG Billing",
+   "role": "UG Group Advisor",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
-   "email": 1,
-   "share": 1,
-   "write": 1
+   "email": 1
   },
   {
-   "role": "UG Billing",
+   "role": "UG Group Advisor",
    "read": 1,
    "permlevel": 1
   },
   {
-   "role": "UG Billing",
+   "role": "UG Group Advisor",
    "read": 1,
    "permlevel": 2
   },
   {
-   "role": "UG Billing",
+   "role": "UG Group Advisor",
    "read": 1,
    "permlevel": 3
   },
   {
-   "role": "UG Billing",
+   "role": "UG Group Advisor",
    "read": 1,
    "permlevel": 4
   },
   {
-   "role": "UG Billing",
+   "role": "UG Group Advisor",
    "read": 1,
    "permlevel": 5
   },
   {
-   "role": "UG Billing",
+   "role": "UG Group Advisor",
    "read": 1,
    "permlevel": 6
   },
   {
-   "role": "UG Billing",
-   "read": 1,
-   "write": 1,
-   "permlevel": 7
-  },
-  {
-   "role": "UG Billing",
-   "read": 1,
-   "permlevel": 8
-  },
-  {
-   "role": "UG Billing",
-   "read": 1,
-   "permlevel": 9
-  },
-  {
-   "role": "UG Management",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "UG Management",
-   "read": 1,
-   "permlevel": 1
-  },
-  {
-   "role": "UG Management",
-   "read": 1,
-   "permlevel": 2
-  },
-  {
-   "role": "UG Management",
-   "read": 1,
-   "permlevel": 3
-  },
-  {
-   "role": "UG Management",
-   "read": 1,
-   "permlevel": 4
-  },
-  {
-   "role": "UG Management",
-   "read": 1,
-   "permlevel": 5
-  },
-  {
-   "role": "UG Management",
-   "read": 1,
-   "permlevel": 6
-  },
-  {
-   "role": "UG Management",
+   "role": "UG Group Advisor",
    "read": 1,
    "permlevel": 7
   },
   {
-   "role": "UG Management",
-   "read": 1,
-   "permlevel": 8
-  },
-  {
-   "role": "UG Management",
+   "role": "UG Group Advisor",
    "read": 1,
    "permlevel": 9
   }

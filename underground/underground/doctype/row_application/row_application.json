@@ -148,6 +148,80 @@
   "restoration_photo",
   "cb_rest2",
   "restoration_remarks",
+  "sec_airtel_pay",
+  "row_no",
+  "airtel_payment_status",
+  "row_spoc",
+  "cost_model",
+  "cb_airtel_pay1",
+  "dn_acceptance_date",
+  "mail_received_on",
+  "sent_for_nfa_date",
+  "enfa_creation_date",
+  "cb_airtel_pay2",
+  "nfa_number",
+  "nfa_status",
+  "nfa_hold_reason",
+  "business_nfa_no",
+  "sec_airtel_dn",
+  "business_unit",
+  "circle",
+  "city",
+  "minor_category",
+  "execution_type",
+  "section_name",
+  "cb_airtel_dn1",
+  "section_length_m",
+  "total_route_m",
+  "rate_per_m",
+  "cost_category",
+  "cb_airtel_dn2",
+  "non_refundable_cost",
+  "gst_amount",
+  "total_refundable",
+  "total_dn_amount",
+  "sec_airtel_voucher",
+  "airtel_payment_mode",
+  "printing_location",
+  "supplier_code",
+  "supplier_site",
+  "supplier_request_no",
+  "locator_code",
+  "cb_airtel_voucher1",
+  "user_form_date",
+  "ticket_remarks",
+  "phd_date",
+  "sent_to_circle_rush",
+  "received_from_circle_rush",
+  "cb_airtel_voucher2",
+  "cdh_approval_date",
+  "cto_approval_date",
+  "voucher_no",
+  "bar_code",
+  "airtel_invoice_no",
+  "document_no",
+  "restoration_utr",
+  "sec_airtel_sdbg",
+  "sd_request_id",
+  "sd_invoice_no",
+  "sd_payment_date",
+  "sd_utr",
+  "airtel_sd_status",
+  "cb_airtel_sdbg1",
+  "bg_request_id",
+  "bg_handover_date",
+  "airtel_bg_status",
+  "airtel_permission_status",
+  "sec_airtel_ageing",
+  "payment_month",
+  "working_days",
+  "payment_ageing_days",
+  "ageing_slab",
+  "cb_airtel_ageing1",
+  "delay_reason",
+  "hold_delay_reason",
+  "final_remark",
+  "special_remark",
   "sec_row_cost",
   "row_cost",
   "cb_cost1",
@@ -986,6 +1060,388 @@
    "label": "Restoration Remarks"
   },
   {
+   "fieldname": "sec_airtel_pay",
+   "fieldtype": "Section Break",
+   "label": "Airtel ROW Payment",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "row_no",
+   "fieldtype": "Data",
+   "label": "ROW No",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "airtel_payment_status",
+   "fieldtype": "Select",
+   "label": "Payment Status (Airtel)",
+   "options": "\nNFA Pending\nWIP\nNTBIP\nOn Hold\nPayment Done\nCancelled",
+   "in_standard_filter": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "row_spoc",
+   "fieldtype": "Data",
+   "label": "ROW SPOC to Process"
+  },
+  {
+   "fieldname": "cost_model",
+   "fieldtype": "Select",
+   "label": "RCM / FCM",
+   "options": "\nRCM\nFCM"
+  },
+  {
+   "fieldname": "cb_airtel_pay1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "dn_acceptance_date",
+   "fieldtype": "Date",
+   "label": "Final DN Acceptance Date"
+  },
+  {
+   "fieldname": "mail_received_on",
+   "fieldtype": "Datetime",
+   "label": "Mail Received / Ticket Date"
+  },
+  {
+   "fieldname": "sent_for_nfa_date",
+   "fieldtype": "Date",
+   "label": "Sent for NFA Creation"
+  },
+  {
+   "fieldname": "enfa_creation_date",
+   "fieldtype": "Date",
+   "label": "eNFA Creation Date"
+  },
+  {
+   "fieldname": "cb_airtel_pay2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "nfa_number",
+   "fieldtype": "Data",
+   "label": "NFA Number"
+  },
+  {
+   "fieldname": "nfa_status",
+   "fieldtype": "Select",
+   "label": "NFA Status",
+   "options": "\nNeed to Create\nUnder Approval\nApproved\nOn Hold"
+  },
+  {
+   "fieldname": "nfa_hold_reason",
+   "fieldtype": "Small Text",
+   "label": "NFA Hold Reason"
+  },
+  {
+   "fieldname": "business_nfa_no",
+   "fieldtype": "Data",
+   "label": "Business NFA No (Approved CAF)"
+  },
+  {
+   "fieldname": "sec_airtel_dn",
+   "fieldtype": "Section Break",
+   "label": "DN Cost (Airtel)",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "business_unit",
+   "fieldtype": "Data",
+   "label": "Business Unit"
+  },
+  {
+   "fieldname": "circle",
+   "fieldtype": "Data",
+   "label": "Circle"
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Data",
+   "label": "City"
+  },
+  {
+   "fieldname": "minor_category",
+   "fieldtype": "Data",
+   "label": "Minor Category"
+  },
+  {
+   "fieldname": "execution_type",
+   "fieldtype": "Select",
+   "label": "Execution Type",
+   "options": "\nUG\nOH"
+  },
+  {
+   "fieldname": "section_name",
+   "fieldtype": "Data",
+   "label": "Section Name (as per CWIP)"
+  },
+  {
+   "fieldname": "cb_airtel_dn1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "section_length_m",
+   "fieldtype": "Float",
+   "label": "Section Length (m)"
+  },
+  {
+   "fieldname": "total_route_m",
+   "fieldtype": "Float",
+   "label": "Total Route (m)"
+  },
+  {
+   "fieldname": "rate_per_m",
+   "fieldtype": "Currency",
+   "label": "Rate / m (current DN)"
+  },
+  {
+   "fieldname": "cost_category",
+   "fieldtype": "Data",
+   "label": "Cost Category"
+  },
+  {
+   "fieldname": "cb_airtel_dn2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "non_refundable_cost",
+   "fieldtype": "Currency",
+   "label": "Non-refundable Cost"
+  },
+  {
+   "fieldname": "gst_amount",
+   "fieldtype": "Currency",
+   "label": "GST Amount"
+  },
+  {
+   "fieldname": "total_refundable",
+   "fieldtype": "Currency",
+   "label": "Total Refundable (SD + BG)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_dn_amount",
+   "fieldtype": "Currency",
+   "label": "Total DN Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_airtel_voucher",
+   "fieldtype": "Section Break",
+   "label": "Supplier & Voucher (Airtel)",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "airtel_payment_mode",
+   "fieldtype": "Data",
+   "label": "Mode of Payment (DD / URL / NEFT / Bharatkosh)"
+  },
+  {
+   "fieldname": "printing_location",
+   "fieldtype": "Data",
+   "label": "Printing Location"
+  },
+  {
+   "fieldname": "supplier_code",
+   "fieldtype": "Data",
+   "label": "Supplier Code"
+  },
+  {
+   "fieldname": "supplier_site",
+   "fieldtype": "Data",
+   "label": "Supplier Site Name"
+  },
+  {
+   "fieldname": "supplier_request_no",
+   "fieldtype": "Data",
+   "label": "Supplier Request No"
+  },
+  {
+   "fieldname": "locator_code",
+   "fieldtype": "Data",
+   "label": "Locator Code"
+  },
+  {
+   "fieldname": "cb_airtel_voucher1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "user_form_date",
+   "fieldtype": "Date",
+   "label": "Entry in User Form"
+  },
+  {
+   "fieldname": "ticket_remarks",
+   "fieldtype": "Small Text",
+   "label": "Ticket Raised (remarks)"
+  },
+  {
+   "fieldname": "phd_date",
+   "fieldtype": "Date",
+   "label": "PHD Date"
+  },
+  {
+   "fieldname": "sent_to_circle_rush",
+   "fieldtype": "Datetime",
+   "label": "Sent to Circle RUSH"
+  },
+  {
+   "fieldname": "received_from_circle_rush",
+   "fieldtype": "Datetime",
+   "label": "Received from Circle RUSH"
+  },
+  {
+   "fieldname": "cb_airtel_voucher2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cdh_approval_date",
+   "fieldtype": "Date",
+   "label": "CDH Approval Date"
+  },
+  {
+   "fieldname": "cto_approval_date",
+   "fieldtype": "Date",
+   "label": "CTO Approval Date"
+  },
+  {
+   "fieldname": "voucher_no",
+   "fieldtype": "Data",
+   "label": "Voucher No"
+  },
+  {
+   "fieldname": "bar_code",
+   "fieldtype": "Data",
+   "label": "Bar Code"
+  },
+  {
+   "fieldname": "airtel_invoice_no",
+   "fieldtype": "Data",
+   "label": "Invoice No"
+  },
+  {
+   "fieldname": "document_no",
+   "fieldtype": "Data",
+   "label": "Document No"
+  },
+  {
+   "fieldname": "restoration_utr",
+   "fieldtype": "Data",
+   "label": "Restoration UTR"
+  },
+  {
+   "fieldname": "sec_airtel_sdbg",
+   "fieldtype": "Section Break",
+   "label": "SD / BG (Airtel)",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "sd_request_id",
+   "fieldtype": "Data",
+   "label": "SD Request ID"
+  },
+  {
+   "fieldname": "sd_invoice_no",
+   "fieldtype": "Data",
+   "label": "SD Invoice No"
+  },
+  {
+   "fieldname": "sd_payment_date",
+   "fieldtype": "Date",
+   "label": "SD Payment Date"
+  },
+  {
+   "fieldname": "sd_utr",
+   "fieldtype": "Data",
+   "label": "SD UTR No"
+  },
+  {
+   "fieldname": "airtel_sd_status",
+   "fieldtype": "Data",
+   "label": "SD Status (Airtel)"
+  },
+  {
+   "fieldname": "cb_airtel_sdbg1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "bg_request_id",
+   "fieldtype": "Data",
+   "label": "BG Request ID"
+  },
+  {
+   "fieldname": "bg_handover_date",
+   "fieldtype": "Date",
+   "label": "BG Handover Date"
+  },
+  {
+   "fieldname": "airtel_bg_status",
+   "fieldtype": "Data",
+   "label": "BG Status (Airtel)"
+  },
+  {
+   "fieldname": "airtel_permission_status",
+   "fieldtype": "Data",
+   "label": "Permission Status (Airtel)"
+  },
+  {
+   "fieldname": "sec_airtel_ageing",
+   "fieldtype": "Section Break",
+   "label": "Payment Ageing & Remarks",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "payment_month",
+   "fieldtype": "Data",
+   "label": "Month",
+   "read_only": 1
+  },
+  {
+   "fieldname": "working_days",
+   "fieldtype": "Int",
+   "label": "Working Days",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payment_ageing_days",
+   "fieldtype": "Int",
+   "label": "Ageing (days)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ageing_slab",
+   "fieldtype": "Select",
+   "label": "Ageing Slab",
+   "options": "\n0 to 7 Days\n8 to 10 Days\n11 to 15 Days\n>15 Days",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb_airtel_ageing1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "delay_reason",
+   "fieldtype": "Small Text",
+   "label": "Reason for Delay (>2 days)"
+  },
+  {
+   "fieldname": "hold_delay_reason",
+   "fieldtype": "Small Text",
+   "label": "Hold / Delay Reason"
+  },
+  {
+   "fieldname": "final_remark",
+   "fieldtype": "Small Text",
+   "label": "Final Remark"
+  },
+  {
+   "fieldname": "special_remark",
+   "fieldtype": "Small Text",
+   "label": "Special Remark"
+  },
+  {
    "fieldname": "sec_row_cost",
    "fieldtype": "Section Break",
    "label": "ROW Cost"
@@ -1075,7 +1531,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-27 10:00:00.000000",
+ "modified": "2026-12-01 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "ROW Application",
@@ -1086,137 +1542,125 @@
    "role": "System Manager",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
    "email": 1,
-   "share": 1,
    "write": 1,
    "create": 1,
-   "delete": 1
+   "delete": 1,
+   "export": 1,
+   "share": 1
   },
   {
    "role": "UG Admin",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
    "email": 1,
-   "share": 1,
    "write": 1,
    "create": 1,
-   "delete": 1
+   "delete": 1,
+   "export": 1,
+   "share": 1
   },
   {
-   "role": "UG Back Office",
+   "role": "UG COO",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
-   "email": 1,
-   "share": 1,
-   "write": 1,
-   "create": 1
+   "email": 1
+  },
+  {
+   "role": "UG Management Representative",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "UG Billing Invoicing",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "UG MIS",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
   },
   {
    "role": "UG Project Manager",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
-   "email": 1,
-   "share": 1
+   "email": 1
   },
   {
-   "role": "UG Supervisor",
+   "role": "UG FF1 ATC",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
    "email": 1,
-   "share": 1
-  },
-  {
-   "role": "UG Survey Team",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "UG ROW Team",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1,
    "write": 1,
    "create": 1
   },
   {
-   "role": "UG Material Team",
+   "role": "UG Material",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
-   "email": 1,
-   "share": 1
-  },
-  {
-   "role": "UG Warehouse",
-   "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
+   "email": 1
   },
   {
    "role": "UG Execution Team",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
-   "email": 1,
-   "share": 1
+   "email": 1
+  },
+  {
+   "role": "UG CFO",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "UG Accounts",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
   },
   {
    "role": "UG Vendor",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
-   "email": 1,
-   "share": 1
+   "email": 1
   },
   {
-   "role": "UG ATC Manager",
+   "role": "UG Group Director",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
-   "email": 1,
-   "share": 1
+   "email": 1
   },
   {
-   "role": "UG Billing",
+   "role": "UG Group Advisor",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
-   "email": 1,
-   "share": 1
+   "email": 1
   },
   {
-   "role": "UG Management",
+   "role": "UG Survey Team",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
-   "email": 1,
-   "share": 1
+   "email": 1
   }
  ],
  "row_format": "Dynamic",

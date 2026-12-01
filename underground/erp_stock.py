@@ -1,4 +1,4 @@
-# Last edited: 2026-11-30
+# Last edited: 2026-12-01
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -704,6 +704,51 @@ def after_migrate():
 	migrate when ERPNext is installed (a fresh / cloud site never ran setup_stock from the bench)."""
 	if "erpnext" in frappe.get_installed_apps():
 		ensure_site_links()
+		setup_role_permissions()
+
+
+# 2026-12-01: ERPNext's Material Request and Stock Entry carry the material work, so the client's role sheet is set on
+# them too (Custom DocPerm, as the Role Permission Manager would): E = make / submit, V = see, absent = no access.
+MATERIAL_PERMS = {
+	"Material Request": {"E": ["UG Project Manager", "UG Execution Team", "UG Admin"],
+	                     "V": ["UG COO", "UG Management Representative", "UG Billing Invoicing", "UG MIS", "UG FF1 ATC",
+	                           "UG Material", "UG CFO", "UG Group Director", "UG Group Advisor"]},
+	"Stock Entry": {"E": ["UG MIS", "UG Material", "UG Admin"],
+	                "V": ["UG COO", "UG Management Representative", "UG Billing Invoicing", "UG Project Manager",
+	                      "UG FF1 ATC", "UG Execution Team", "UG CFO", "UG Group Director", "UG Group Advisor"]},
+}
+# what those forms look up (link fields): seen by everyone who has the forms
+LOOKUPS = ("Item", "Item Group", "Warehouse", "UOM", "Stock Entry Type", "Company", "Project")
+EDIT_FLAGS = ("read", "write", "create", "submit", "cancel", "amend", "report", "print", "email")
+VIEW_FLAGS = ("read", "report", "print", "email")
+ALL_FLAGS = EDIT_FLAGS + ("delete", "export", "import", "share", "select")
+
+
+def set_role_perm(doctype, role, flags):
+	from frappe.permissions import add_permission, setup_custom_perms, update_permission_property
+
+	setup_custom_perms(doctype)
+	if not frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 0, "if_owner": 0}):
+		add_permission(doctype, role, 0)
+	for flag in ALL_FLAGS:
+		update_permission_property(doctype, role, 0, flag, 1 if flag in flags else 0, validate=False)
+
+
+def setup_role_permissions():
+	roles = {r for r in frappe.get_all("Role", pluck="name")}
+	for doctype, spec in MATERIAL_PERMS.items():
+		for kind, flags in (("E", EDIT_FLAGS), ("V", VIEW_FLAGS)):
+			for role in spec[kind]:
+				if role in roles:
+					set_role_perm(doctype, role, flags)
+		# the sheet's "-" for this form (Accounts): no rule at all
+		frappe.db.delete("Custom DocPerm", {"parent": doctype, "role": "UG Accounts"})
+	users = {r for spec in MATERIAL_PERMS.values() for kind in spec.values() for r in kind if r in roles}
+	for doctype in LOOKUPS:
+		if frappe.db.exists("DocType", doctype):
+			for role in users:
+				set_role_perm(doctype, role, ("read", "select", "report"))
+	frappe.clear_cache()
 
 
 def migrate_legacy(stores):

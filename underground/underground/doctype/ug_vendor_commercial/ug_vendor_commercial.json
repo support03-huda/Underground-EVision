@@ -445,7 +445,8 @@
    "fieldtype": "Currency",
    "label": "100% Billing Amount",
    "options": "INR",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "pnl",
@@ -453,7 +454,8 @@
    "label": "P&L",
    "options": "INR",
    "read_only": 1,
-   "bold": 1
+   "bold": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "cb10",
@@ -474,7 +476,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-28 16:00:00.000000",
+ "modified": "2026-12-01 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Vendor Commercial",
@@ -484,65 +486,100 @@
    "role": "System Manager",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
    "email": 1,
-   "share": 1,
    "write": 1,
    "create": 1,
-   "delete": 1
+   "delete": 1,
+   "export": 1,
+   "share": 1
   },
   {
    "role": "UG Admin",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
    "email": 1,
-   "share": 1,
    "write": 1,
    "create": 1,
-   "delete": 1
+   "delete": 1,
+   "export": 1,
+   "share": 1
+  },
+  {
+   "role": "UG COO",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "UG Management Representative",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "UG Billing Invoicing",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "write": 1,
+   "create": 1
   },
   {
    "role": "UG Project Manager",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
    "email": 1,
-   "share": 1,
    "write": 1,
    "create": 1
   },
   {
-   "role": "UG Billing",
+   "role": "UG CFO",
    "read": 1,
    "report": 1,
-   "export": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "UG Accounts",
+   "read": 1,
+   "report": 1,
    "print": 1,
    "email": 1,
-   "share": 1,
    "write": 1,
    "create": 1
   },
   {
-   "role": "UG Back Office",
+   "role": "System Manager",
    "read": 1,
-   "report": 1,
-   "export": 1,
-   "print": 1,
-   "email": 1,
-   "share": 1
+   "permlevel": 1
   },
   {
-   "role": "UG Management",
+   "role": "UG Admin",
+   "read": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "UG COO",
+   "read": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "UG CFO",
+   "read": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "UG Group Director",
    "read": 1,
    "report": 1,
-   "export": 1,
    "print": 1,
-   "email": 1,
-   "share": 1
+   "email": 1
   }
  ],
  "sort_field": "modified",

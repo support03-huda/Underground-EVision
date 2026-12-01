@@ -1,4 +1,4 @@
-// Last edited: 2026-11-28
+// Last edited: 2026-12-01
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Daily Progress", {
@@ -21,6 +21,13 @@ frappe.ui.form.on("UG Daily Progress", {
 		if (frm.doc.approval_status !== "Approved") {
 			frm.add_custom_button(__("Approve"), () =>
 				frappe.call(path + "approve", { name: frm.doc.name }).then(() => frm.reload_doc()));
+		}
+		// 2026-12-01: send back to the team with remarks; they correct it and it comes back as Pending
+		if (frm.doc.approval_status === "Pending") {
+			frm.add_custom_button(__("Needs Correction"), () =>
+				frappe.prompt({ fieldname: "reason", fieldtype: "Small Text", label: __("Correction needed"), reqd: 1 }, (v) =>
+					frappe.call(path + "needs_correction", { name: frm.doc.name, reason: v.reason }).then(() => frm.reload_doc()),
+				__("Needs Correction")));
 		}
 		if (frm.doc.approval_status !== "Rejected") {
 			frm.add_custom_button(__("Reject"), () =>

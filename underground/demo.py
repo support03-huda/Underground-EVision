@@ -78,8 +78,8 @@ def create():
 DEMO_USERS = [
 	# email, name, role, UG Employee / UG Vendor it belongs to
 	("demo.pm@example.com", "Demo PM", "UG Project Manager", "Demo Project Manager"),
-	("demo.supervisor@example.com", "Demo Supervisor", "UG Supervisor", "Demo Supervisor"),
-	("demo.backoffice@example.com", "Demo Back Office", "UG Back Office", None),
+	("demo.supervisor@example.com", "Demo Supervisor", "UG Execution Team", "Demo Supervisor"),
+	("demo.backoffice@example.com", "Demo Back Office", "UG MIS", None),
 	("demo.vendor@example.com", "Demo Vendor", "UG Vendor", "Demo Civil Works"),
 ]
 

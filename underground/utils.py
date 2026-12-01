@@ -28,26 +28,29 @@ SETTINGS_DEFAULTS = {
 	"push_service_url": "https://exp.host/--/api/v2/push/send",
 }
 
-# Roles that see every site. Anyone else (UG Project Manager, UG Supervisor, UG Vendor) sees
+# Roles that see every site. Anyone else (UG Project Manager, UG Survey / Execution Team, UG Vendor) sees
 # only the sites assigned to them: see SITE_USER_FIELDS.
+# 2026-12-01: the roles of the client's role sheet; Site Team (field staff) sees only its own sites, like the PM
 ALL_SITE_ROLES = {
 	"System Manager",
 	"UG Admin",
-	"UG Back Office",
-	"UG Management",
-	"UG Survey Team",
-	"UG ROW Team",
-	"UG Material Team",
-	"UG Warehouse",
-	"UG Execution Team",
-	"UG ATC Manager",
-	"UG Billing",
+	"UG COO",
+	"UG Management Representative",
+	"UG Billing Invoicing",
+	"UG MIS",
+	"UG FF1 ATC",
+	"UG Material",
+	"UG CFO",
+	"UG Accounts",
+	"UG Group Director",  # 2026-12-01
+	"UG Group Advisor",
 }
 
 # Role -> the user field on a site (and its linked records) that assigns the site to that user.
 SITE_USER_FIELDS = {
 	"UG Project Manager": "pm_user",
-	"UG Supervisor": "supervisor_user",
+	"UG Execution Team": "supervisor_user",  # 2026-12-01: execution team = the site's Supervisor
+	"UG Survey Team": "survey_assigned_to",  # 2026-12-01: survey team = the survey assigned to them
 	"UG Vendor": "vendor_user",
 }
 
@@ -91,14 +94,16 @@ def fill_photo_locations(doc, method=None):
 # 2026-11-28: who may do what - UG Settings "Who Can Do What" (Role lists). These defaults are only the starting
 # values that setup_role_settings stores once; after that the lists on the screen decide.
 ROLE_DEFAULTS = {
+	# 2026-12-01: per the client's role sheet - E = does it, A (CFO) = approves
 	"roles_vendor_rate_send": ["UG Project Manager", "UG Admin"],
 	"roles_dpr_approve": ["UG Project Manager", "UG Admin"],  # 2026-11-28: approve Daily Progress (mobile app + desk)
-	"roles_vendor_rate_approve": ["UG Billing", "UG Billing Approver", "UG Admin"],
-	"roles_vendor_payment": ["UG Billing", "UG Admin"],
-	"roles_invoice_create": ["UG Billing", "UG Billing Approver", "UG Admin"],
-	"roles_invoice_approver": ["UG Billing Approver", "UG Admin"],
-	"roles_grn_approver": ["UG Material Team", "UG Admin"],
-	"roles_material_reco": ["UG Material Team", "UG Warehouse", "UG Billing", "UG Admin"],
+	"roles_survey_approve": ["UG MIS", "UG Admin"],  # 2026-12-01: survey verification & approval = MIS (process sheet step 04)
+	"roles_vendor_rate_approve": ["UG CFO", "UG Admin"],
+	"roles_vendor_payment": ["UG Accounts", "UG Admin"],
+	"roles_invoice_create": ["UG Billing Invoicing", "UG Accounts", "UG Admin"],
+	"roles_invoice_approver": ["UG CFO", "UG Admin"],
+	"roles_grn_approver": ["UG Material", "UG MIS", "UG Admin"],
+	"roles_material_reco": ["UG Material", "UG MIS", "UG Project Manager", "UG Admin"],
 }
 
 

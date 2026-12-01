@@ -42,7 +42,7 @@ frappe.ui.form.on("UG Billing Certificate", {
 		const d = frm.doc;
 		if (d.po_check === "Mismatch") frm.set_intro(frappe.utils.escape_html(d.po_check_note || ""), "red");
 		else if (d.po_check === "Matches") frm.set_intro(__("PO on the certificate matches the job's PO."), "green");
-		if (!frm.is_new() && ug_can("roles_invoice_create", ["UG Billing", "UG Billing Approver", "UG Admin", "System Manager"])) {
+		if (!frm.is_new() && ug_can("roles_invoice_create", ["UG Billing Invoicing", "UG CFO", "UG Admin", "System Manager"])) {
 			frm.add_custom_button(__("Invoice"), () => frappe.new_doc("UG Invoice", { billing_certificate: d.name }), __("Create")).addClass("btn-primary");
 		}
 		if (d.invoice) frm.add_custom_button(__("Invoice {0}", [d.invoice]), () => frappe.set_route("Form", "UG Invoice", d.invoice), __("View"));

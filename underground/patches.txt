@@ -1,6 +1,8 @@
 [pre_model_sync]
 # Patches added in this section will be executed before doctypes are migrated
 # Read docs to understand patches: https://frappeframework.com/docs/v14/user/en/database-migrations
+# 2026-12-01: UG roles -> the 10 roles of the client's role sheet (before the doctypes sync)
+underground.patches.roles_from_sheet
 
 [post_model_sync]
 # Patches added in this section will be executed after doctypes are migrated
@@ -37,3 +39,7 @@ underground.patches.parties_to_erpnext
 underground.patches.item_defaults_live_store
 # 2026-11-28: old Daily Progress counted as approved (mobile app adds PM approval)
 underground.patches.dpr_approval
+# 2026-12-01: site ageing from the PO Date (Day 0)
+underground.patches.ageing_from_po_date
+# 2026-12-01: surveys already Done count as approved (PM approval of the survey added)
+underground.patches.survey_approval

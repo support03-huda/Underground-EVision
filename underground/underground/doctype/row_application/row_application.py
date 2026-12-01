@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-12-01
 # Copyright (c) 2026, huda and contributors
 """ROW Application — one record per authority on a site's route (the ROW Tracker).
 
@@ -29,6 +29,27 @@ class ROWApplication(Document):
 		self.validate_route_length()
 		self.track_attempts()
 		self.set_calculated()
+		self.set_airtel_payment()  # 2026-12-01
+
+	def set_airtel_payment(self):
+		"""2026-12-01: totals and ageing of the Airtel ROW payment (as in the Airtel ROW payment dashboard): ageing from
+		the final DN acceptance (else the mail / ticket date) to the payment (or today while unpaid)."""
+		from underground.row_payment import ageing_slab, working_days
+
+		self.total_refundable = flt(self.sd_amount) + flt(self.bg_amount)
+		self.total_dn_amount = flt(self.non_refundable_cost) + flt(self.gst_amount) + flt(self.total_refundable)
+		start = self.dn_acceptance_date or (self.mail_received_on and getdate(self.mail_received_on))
+		paid = self.airtel_payment_status == "Payment Done" and self.payment_date
+		end = getdate(self.payment_date) if paid else getdate(today())
+		if start and self.airtel_payment_status != "Cancelled":
+			self.payment_ageing_days = max(date_diff(end, start), 0)
+			self.working_days = working_days(start, end)
+			self.ageing_slab = ageing_slab(self.payment_ageing_days)
+		else:
+			self.payment_ageing_days = self.working_days = 0
+			self.ageing_slab = None
+		month = self.payment_date if paid else start
+		self.payment_month = getdate(month).strftime("%b'%y") if month else None
 
 	def read_application_pdf(self):
 		"""A newly attached portal application PDF fills the Portal Application fields."""

@@ -40,7 +40,7 @@ frappe.ui.form.on("UG Material Request", {
 		if (frm.doc.stock_check) {
 			frm.set_intro(frappe.utils.escape_html(frm.doc.stock_check).split("\n").join("<br>"), "green");
 		}
-		const team = frappe.user.has_role(["UG Material Team", "UG Warehouse", "UG Admin", "System Manager"]);
+		const team = frappe.user.has_role(["UG Material", "UG Material", "UG Admin", "System Manager"]);
 		if (team && ["Requested", "Ordered"].includes(frm.doc.status)) {
 			frm.add_custom_button(__("Outward (Challan)"), () =>
 				frappe.call({ method: `${MR_METHOD}.make_outward`, args: { name: frm.doc.name } }).then(({ message }) => {
@@ -63,7 +63,7 @@ frappe.ui.form.on("UG Material Request", {
 					.then(() => frm.reload_doc())
 			).addClass("btn-primary");
 		}
-		const material_team = frappe.user.has_role(["UG Material Team", "UG Admin", "System Manager"]);
+		const material_team = frappe.user.has_role(["UG Material", "UG Admin", "System Manager"]);
 		if (frm.doc.status === "Requested" && material_team) {
 			frm.add_custom_button(__("Material Order"), () => make_order(frm), __("Create"));
 			frm.add_custom_button(__("Reject"), () =>

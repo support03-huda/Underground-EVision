@@ -174,7 +174,7 @@ def send_request(name):
 	label = doc.node_id or doc.ug_site
 	items = ", ".join(f"{row.item} {flt(row.net_qty or row.qty):g} {row.uom or ''}".strip() for row in doc.items)
 	result = check_stock_and_order(doc)
-	notify(doc, get_role_users("UG Material Team", "UG Back Office"),
+	notify(doc, get_role_users("UG Material", "UG MIS"),
 	       _("Material requested for site {0}").format(label),
 	       _("{0} requested material for site {1}: {2}.").format(frappe.utils.get_fullname(), label, items)
 	       + "<br>" + (result or "").replace("\n", "<br>"))
@@ -184,7 +184,7 @@ def send_request(name):
 @frappe.whitelist()
 def reject_request(name, reason):
 	"""The Material Team sends the request back with a reason."""
-	if not {"UG Material Team", "UG Admin", "System Manager"} & set(frappe.get_roles()):
+	if not {"UG Material", "UG Admin", "System Manager"} & set(frappe.get_roles()):
 		frappe.throw(_("Only the Material Team can reject a material request."), frappe.PermissionError)
 	reason = (reason or "").strip()
 	if not reason:

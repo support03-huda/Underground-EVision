@@ -22,7 +22,7 @@ frappe.ui.form.on("UG GRN", {
 				call("verify");
 			}).addClass("btn-primary");
 		}
-		if (frm.doc.grn_status === "Verified" && frappe.user.has_role(["UG Material Team", "UG Admin", "System Manager"])) {
+		if (frm.doc.grn_status === "Verified" && frappe.user.has_role(["UG Material", "UG Admin", "System Manager"])) {
 			frm.add_custom_button(__("Approve & Post Stock"), () =>
 				frappe.confirm(__("Post the accepted quantities to {0}?", [frm.doc.warehouse]), () => call("post"))).addClass("btn-primary");
 		}

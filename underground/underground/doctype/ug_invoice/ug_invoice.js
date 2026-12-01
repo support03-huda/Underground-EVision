@@ -2,7 +2,7 @@
 // Copyright (c) 2026, huda and contributors
 
 const INV_METHOD = "underground.underground.doctype.ug_invoice.ug_invoice";
-const INV_APPROVER = ["UG Billing Approver", "UG Admin", "System Manager"];
+const INV_APPROVER = ["UG CFO", "UG Admin", "System Manager"];
 
 frappe.ui.form.on("UG Invoice", {
 	setup(frm) {

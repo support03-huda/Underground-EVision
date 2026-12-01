@@ -1,4 +1,4 @@
-// Last edited: 2026-11-27  (2026-11-27: map popup shows Node ID only)
+// Last edited: 2026-12-01  (2026-12-01: satellite labels from Esri)
 // Copyright (c) 2026, huda and contributors
 // UG Dashboard in a Frappe UI look: tabs (Overview / Map / ROW / Finance / Areas), stat cards, charts,
 // lists of what needs attention, a map of every site coloured by health and an area-wise table.
@@ -407,10 +407,7 @@ class UGDashboard {
 		const tiles = frappe.utils.map_defaults.tiles;
 		const m = L.map($map[0], { scrollWheelZoom: false });
 		const street = L.tileLayer(tiles.default_tile.url, tiles.default_tile.options).addTo(m);
-		const satellite = L.layerGroup([
-			L.tileLayer(tiles.satellite_tile.url, tiles.satellite_tile.options),
-			L.tileLayer(tiles.labels_tail.url, tiles.labels_tail.options),
-		]);
+		const satellite = ug_satellite_layer();  // 2026-12-01: Esri labels (Stadia gave 401 on live)
 		L.control.layers({ [__("Street")]: street, [__("Satellite")]: satellite }).addTo(m);
 		const markers = map.points.map((p) => L.circleMarker([p.lat, p.lon], {
 			radius: 8, color: "#fff", weight: 2, fillColor: health[p.health].color, fillOpacity: 0.95,

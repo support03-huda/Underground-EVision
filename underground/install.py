@@ -1,4 +1,4 @@
-# Last edited: 2026-11-19
+# Last edited: 2026-12-01
 # Copyright (c) 2026, huda and contributors
 """Roles and starting masters for the UG Fiber ERP. Runs after install and after every
 migrate; it only adds what is missing, so admin edits to these records are kept."""
@@ -8,21 +8,25 @@ import json
 import frappe
 
 ROLES = [
-	"UG Admin",
-	"UG Back Office",
+	# 2026-12-01: the roles of the client's role sheet (Roles_visibility.docx, with Survey / Execution Team and the Group
+	# Director / Advisor of its role-wise access part), plus Vendor (outside party, mobile app),
+	# Admin (IT) and Download (who may export)
+	"UG COO",
+	"UG Management Representative",
+	"UG Billing Invoicing",
+	"UG MIS",
 	"UG Project Manager",
-	"UG Supervisor",
+	"UG FF1 ATC",
+	"UG Material",
 	"UG Survey Team",
-	"UG ROW Team",
-	"UG Material Team",
-	"UG Warehouse",
 	"UG Execution Team",
+	"UG CFO",
+	"UG Accounts",
+	"UG Group Director",
+	"UG Group Advisor",
 	"UG Vendor",
-	"UG ATC Manager",
-	"UG Billing",
-	"UG Management",
+	"UG Admin",
 	"UG Download",
-	"UG Billing Approver",
 ]
 
 WORK_TYPES = [
@@ -52,15 +56,15 @@ ROW_AUTHORITY_TYPES = [
 
 STAGE_SLAS = [
 	# stage, start_day, end_day, tentative, owner_role
-	("1 - PO Receipt", 0, 2, 0, "UG Back Office"),
-	("2 - KMZ and Team", 0, 9, 0, "UG Back Office"),
+	("1 - PO Receipt", 0, 2, 0, "UG MIS"),
+	("2 - KMZ and Team", 0, 9, 0, "UG MIS"),
 	("3 - Survey and Feasibility", 7, 18, 0, "UG Project Manager"),
-	("4 - SLD and Exceptions", 15, 35, 0, "UG Back Office"),
-	("5 - CWIP, ROW, Job ID, VLC", 18, 75, 0, "UG ROW Team"),
-	("6 - Material", 40, 65, 0, "UG Material Team"),
+	("4 - SLD and Exceptions", 15, 35, 0, "UG MIS"),
+	("5 - CWIP, ROW, Job ID, VLC", 18, 75, 0, "UG FF1 ATC"),
+	("6 - Material", 40, 65, 0, "UG Material"),
 	("7 - Execution", 65, 150, 1, "UG Project Manager"),
-	("8 - FF1, PP, ATC", 150, 160, 1, "UG ATC Manager"),
-	("9 - Closure and Billing", 160, 180, 1, "UG Back Office"),
+	("8 - FF1, PP, ATC", 150, 160, 1, "UG FF1 ATC"),
+	("9 - Closure and Billing", 160, 180, 1, "UG MIS"),
 ]
 
 PP_CATEGORIES = [

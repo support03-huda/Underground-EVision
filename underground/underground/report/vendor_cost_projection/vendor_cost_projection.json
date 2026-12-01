@@ -8,7 +8,7 @@
  "filters": [],
  "idx": 0,
  "is_standard": "Yes",
- "modified": "2026-11-25 10:00:00.000000",
+ "modified": "2026-12-01 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "Vendor Cost Projection",
@@ -18,11 +18,20 @@
  "report_name": "Vendor Cost Projection",
  "report_type": "Script Report",
  "roles": [
-  {"role": "System Manager"},
-  {"role": "UG Admin"},
-  {"role": "UG Project Manager"},
-  {"role": "UG Billing"},
-  {"role": "UG Back Office"},
-  {"role": "UG Management"}
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "UG Admin"
+  },
+  {
+   "role": "UG COO"
+  },
+  {
+   "role": "UG CFO"
+  },
+  {
+   "role": "UG Group Director"
+  }
  ]
 }

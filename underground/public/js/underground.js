@@ -175,3 +175,14 @@ window.ug_kmz_only = function (frm, fieldnames) {
 };
 frappe.ui.form.on("UG Site", { setup: (frm) => ug_kmz_only(frm, ["kmz_file", "post_survey_kmz"]) });
 frappe.ui.form.on("UG Zone", { setup: (frm) => ug_kmz_only(frm, ["boundary_kmz"]) });
+
+// 2026-12-01: satellite view = Esri imagery + Esri place names. Frappe's default labels come from Stadia Maps, which
+// answers 401 on any domain not registered with them (the live site), so the satellite view showed error tiles.
+window.ug_satellite_layer = function () {
+	const tiles = frappe.utils.map_defaults.tiles;
+	return L.layerGroup([
+		L.tileLayer(tiles.satellite_tile.url, tiles.satellite_tile.options),
+		L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+			{ attribution: "© Esri" }),
+	]);
+};

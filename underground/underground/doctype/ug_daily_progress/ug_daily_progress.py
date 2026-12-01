@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-12-01
 # Copyright (c) 2026, huda and contributors
 """UG Daily Progress — what the field team finished on one site in one day.
 
@@ -65,7 +65,10 @@ class UGDailyProgress(Document):
 		)
 		if before.approval_status == "Approved" and changed:
 			frappe.throw(_("This Daily Progress is approved and locked."))
+		# 2026-12-01: Rejected is final; Needs Correction goes back to the team, and a corrected DPR is Pending again
 		if before.approval_status == "Rejected" and changed:
+			frappe.throw(_("This Daily Progress was rejected. Enter a new one if the work was done."))
+		if before.approval_status == "Needs Correction" and changed:
 			self.update({"approval_status": "Pending", "approved_by": None, "approved_on": None})
 
 	def after_insert(self):
@@ -96,13 +99,15 @@ def set_approval(name, status, reason=None):
 	doc.flags.approval_change = True
 	doc.flags.ignore_permissions = True
 	doc.update({"approval_status": status, "approved_by": frappe.session.user, "approved_on": now_datetime(),
-	            "rejection_reason": reason if status == "Rejected" else None})
+	            "rejection_reason": reason if status in ("Rejected", "Needs Correction") else None})
 	doc.save()
 	from underground.vendor_billing import notify
 
 	label = frappe.format(doc.progress_date, {"fieldtype": "Date"})
 	if status == "Approved":
 		subject = _("Daily Progress {0} of {1} approved").format(label, doc.node_id or doc.ug_site)
+	elif status == "Needs Correction":  # 2026-12-01
+		subject = _("Daily Progress {0} of {1} needs correction: {2}").format(label, doc.node_id or doc.ug_site, reason)
 	else:
 		subject = _("Daily Progress {0} of {1} rejected: {2}").format(label, doc.node_id or doc.ug_site, reason)
 	notify([doc.vendor_user, doc.owner], subject, doc)
@@ -121,3 +126,11 @@ def reject(name, reason=None):
 	if not (reason or "").strip():
 		frappe.throw(_("Give the reason for rejecting."))
 	return set_approval(name, "Rejected", reason.strip())
+
+
+@frappe.whitelist()
+def needs_correction(name, reason=None):
+	"""2026-12-01: the PM returns the DPR to the team with remarks; the corrected DPR comes back as Pending."""
+	if not (reason or "").strip():
+		frappe.throw(_("Give the correction needed."))
+	return set_approval(name, "Needs Correction", reason.strip())

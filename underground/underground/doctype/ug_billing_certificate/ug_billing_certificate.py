@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-12-01
 # Copyright (c) 2026, huda and contributors
 """UG Billing Certificate — the ATC certificate received for a Job ID (2026-11-28: ATC only, no ATOC), uploaded by the ATC team.
 The PO number printed on it is checked against the job's POs (it is sometimes wrong). On upload the
@@ -82,7 +82,8 @@ class UGBillingCertificate(Document):
 				values["atc_date"] = self.certificate_date
 			if values:
 				frappe.db.set_value("UG Site", self.ug_site, values)
-		notify(role_users("UG Billing"), self, _("{0} received: Job {1}").format(self.certificate_type, self.job_id or self.ug_site),
+		notify([*role_users("UG Billing Invoicing"), *role_users("UG Material")], self,  # 2026-12-01: + Material (process sheet)
+		       _("{0} received: Job {1}").format(self.certificate_type, self.job_id or self.ug_site),
 		       _("{0} certificate {1} dated {2} is uploaded; the {0} billing is due.{3}").format(
 			       self.certificate_type, self.certificate_no, frappe.format_value(self.certificate_date, "Date"),
 			       " " + self.po_check_note if self.po_check == "Mismatch" else ""))

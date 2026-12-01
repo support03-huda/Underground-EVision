@@ -1,4 +1,4 @@
-// Last edited: 2026-11-24
+// Last edited: 2026-12-01
 // Copyright (c) 2026, huda and contributors
 // ROW Applications list: a dashboard above the list (stage cards, past SLA, work window,
 // restoration, cost). It follows the list's filters; a card click filters the list.
@@ -24,6 +24,22 @@ frappe.listview_settings["ROW Application"] = {
 	},
 
 	onload(list) {
+		// 2026-12-01: the Airtel ROW payment sheet (Evision - Payment dashboard_ROW.xlsx) into ROW Applications
+		if (frappe.user.has_role(["UG FF1 ATC", "UG MIS", "UG Admin", "System Manager"])) {
+			list.page.add_inner_button(__("Import Airtel ROW Payment Sheet"), () => new frappe.ui.FileUploader({
+				restrictions: { allowed_file_types: [".xlsx"] },
+				on_success: (file) => frappe.call({ method: "underground.row_payment.import_airtel_row_payment",
+					args: { file_url: file.file_url }, freeze: true, freeze_message: __("Reading the sheet...") })
+					.then(({ message: r }) => {
+						const list_of = (rows) => rows.length ? "<ul>" + rows.map((x) => `<li>${frappe.utils.escape_html(x)}</li>`).join("") + "</ul>" : "";
+						frappe.msgprint({ title: __("ROW Payment Sheet"), indicator: r.skipped.length ? "orange" : "green",
+							message: __("Updated: {0}, Created: {1}, Skipped: {2}", [r.updated.length, r.created.length, r.skipped.length])
+								+ list_of(r.skipped) });
+						list.refresh();
+					}),
+			}));
+			list.page.add_inner_button(__("ROW Payment Dashboard"), () => frappe.set_route("query-report", "ROW Payment Dashboard"));
+		}
 		if (!document.getElementById("ug-row-dash-css")) {
 			$(`<style id="ug-row-dash-css">
 				.ug-row-dash { padding: 12px 15px 4px; display: flex; flex-direction: column; gap: 12px; }

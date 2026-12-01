@@ -10,7 +10,7 @@ frappe.ui.form.on("UG Vendor Commercial", {
 		if (frm.is_new()) return;
 		const status = frm.doc.approval_status || "Draft";
 		const pm = ug_can("roles_vendor_rate_send", ["UG Project Manager", "UG Admin", "System Manager"]);
-		const finance = ug_can("roles_vendor_rate_approve", ["UG Billing", "UG Billing Approver", "UG Admin", "System Manager"]);
+		const finance = ug_can("roles_vendor_rate_approve", ["UG Billing Invoicing", "UG CFO", "UG Admin", "System Manager"]);
 		const call = (method, args) => frappe.call({ method: VB + method, args: Object.assign({ name: frm.doc.name }, args || {}), freeze: true })
 			.then(() => frm.reload_doc());
 

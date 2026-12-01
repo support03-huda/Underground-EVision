@@ -56,7 +56,7 @@ def mark_paid(name, paid_on=None, payment_mode=None, payment_ref=None):
 	from underground.utils import can
 
 	if not can("roles_vendor_payment"):  # 2026-11-28: UG Settings -> Who Can Do What
-		frappe.throw(_("Only Accounts (UG Billing) can mark a payment Paid."), frappe.PermissionError)
+		frappe.throw(_("Only Accounts (UG Billing Invoicing) can mark a payment Paid."), frappe.PermissionError)
 	doc = frappe.get_doc("UG Vendor Payment", name)
 	if doc.docstatus != 1:
 		frappe.throw(_("Submit the request first."))

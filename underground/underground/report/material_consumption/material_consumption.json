@@ -8,7 +8,7 @@
  "filters": [],
  "idx": 0,
  "is_standard": "Yes",
- "modified": "2026-11-20 15:00:00.000000",
+ "modified": "2026-12-01 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "Material Consumption",
@@ -18,15 +18,44 @@
  "report_name": "Material Consumption",
  "report_type": "Script Report",
  "roles": [
-  {"role": "System Manager"},
-  {"role": "UG Admin"},
-  {"role": "UG Back Office"},
-  {"role": "UG Material Team"},
-  {"role": "UG Warehouse"},
-  {"role": "UG Project Manager"},
-  {"role": "UG Supervisor"},
-  {"role": "UG Vendor"},
-  {"role": "UG Billing"},
-  {"role": "UG Management"}
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "UG Admin"
+  },
+  {
+   "role": "UG MIS"
+  },
+  {
+   "role": "UG Material"
+  },
+  {
+   "role": "UG Project Manager"
+  },
+  {
+   "role": "UG Execution Team"
+  },
+  {
+   "role": "UG Vendor"
+  },
+  {
+   "role": "UG Billing Invoicing"
+  },
+  {
+   "role": "UG Management Representative"
+  },
+  {
+   "role": "UG COO"
+  },
+  {
+   "role": "UG CFO"
+  },
+  {
+   "role": "UG Group Director"
+  },
+  {
+   "role": "UG Group Advisor"
+  }
  ]
 }

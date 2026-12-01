@@ -5,20 +5,46 @@
  "doctype": "Page",
  "icon": "package",
  "idx": 0,
- "modified": "2026-11-19 18:00:00.000000",
+ "modified": "2026-12-01 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "ug-inventory",
  "owner": "Administrator",
  "page_name": "ug-inventory",
  "roles": [
-  {"role": "System Manager"},
-  {"role": "UG Admin"},
-  {"role": "UG Back Office"},
-  {"role": "UG Project Manager"},
-  {"role": "UG Material Team"},
-  {"role": "UG Warehouse"},
-  {"role": "UG Management"}
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "UG Admin"
+  },
+  {
+   "role": "UG MIS"
+  },
+  {
+   "role": "UG Project Manager"
+  },
+  {
+   "role": "UG Material"
+  },
+  {
+   "role": "UG Management Representative"
+  },
+  {
+   "role": "UG COO"
+  },
+  {
+   "role": "UG CFO"
+  },
+  {
+   "role": "UG Accounts"
+  },
+  {
+   "role": "UG Group Director"
+  },
+  {
+   "role": "UG Group Advisor"
+  }
  ],
  "script": null,
  "standard": "Yes",
