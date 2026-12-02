@@ -549,7 +549,7 @@ SITE_PATH = "underground.underground.doctype.ug_site.ug_site"
 
 
 def site_access(doc):
-	from underground.underground.doctype.ug_site.ug_site import SECTIONS, section_list
+	from underground.underground.doctype.ug_site.ug_site import SECTIONS, locked_levels
 
 	doc.check_permission("read")
 	read = set(doc.get_permlevel_access("read") or []) | {0}
@@ -560,7 +560,7 @@ def site_access(doc):
 	plan = doc.meta.get_field(PLAN_FIELD)
 	if plan and cint(plan.permlevel) not in sections:
 		sections = {cint(plan.permlevel): "Deployment Plan & Management", **sections}
-	return sections, read, write, section_list(doc.get("locked_sections"))
+	return sections, read, write, locked_levels(doc)  # 2026-12-02: PO / KMZ lock separately on the desk
 
 
 def table_field(doc, df, f):
@@ -677,7 +677,10 @@ def save_site_section(site, level, values=None, lock=0):
 	values = frappe.parse_json(values) or {}
 	doc = frappe.get_doc("UG Site", site)
 	if cint(lock):
-		doc.section_lock_request = json.dumps([cint(level)])
+		# 2026-12-02: the app's section = a permission level; it locks all its parts (PO + KMZ for level 1)
+		from underground.underground.doctype.ug_site.ug_site import level_parts
+
+		doc.section_lock_request = json.dumps(level_parts(level))
 	_s, _read, write, _locked = site_access(doc)
 	if cint(level) not in write:
 		frappe.throw(_("Not permitted"), frappe.PermissionError)

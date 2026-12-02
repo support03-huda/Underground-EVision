@@ -1,4 +1,4 @@
-// Last edited: 2026-12-02  (2026-12-02: MIS may unlock sections too)
+// Last edited: 2026-12-02  (2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -1188,6 +1188,29 @@ frappe.ui.form.on("UG Site", {
 // reason), No keeps them as a draft. A section = one permission level of the client's role sheet (ug_site.py SECTIONS).
 const UG_SECTIONS = { 1: "PO & KMZ", 2: "Survey & SLD", 3: "CWIP / VLC / Job ID", 4: "ROW", 5: "Material",
 	6: "Execution & DPR", 7: "FF1 / PP / ATC", 8: "Client Billing", 9: "Site Closure" };
+// 2026-12-02: what "Save permanently" locks (ug_site.py LOCK_PARTS): level 1 split into PO and KMZ, the PM / supervisor
+// assignment never locked
+const UG_LOCK_PARTS = { ...UG_SECTIONS, 1: "PO", 10: "KMZ" };
+const UG_SPLIT_LEVEL = 1, UG_KMZ_PART = 10, UG_KMZ_FIRST = "kmz_received", UG_ASSIGN_FIRST = "project_manager";
+const UG_PART_LEVEL = (part) => (part === UG_KMZ_PART ? UG_SPLIT_LEVEL : part);
+
+function ug_part_map(meta) {
+	const out = {};
+	let part = UG_SPLIT_LEVEL;
+	meta.fields.forEach((df) => {
+		if (df.fieldname === UG_KMZ_FIRST) part = UG_KMZ_PART;
+		else if (df.fieldname === UG_ASSIGN_FIRST) part = null;
+		if (cint(df.permlevel) === UG_SPLIT_LEVEL) out[df.fieldname] = part;
+	});
+	return out;
+}
+
+function ug_lock_part(df, parts) {
+	const level = cint(df.permlevel);
+	if (level === UG_SPLIT_LEVEL) return df.fieldname in parts ? parts[df.fieldname] : UG_SPLIT_LEVEL;
+	return UG_LOCK_PARTS[level] ? level : null;
+}
+
 const UG_NOT_INPUT = ["Section Break", "Column Break", "Tab Break", "HTML", "Button", "Heading", "Fold"];
 const UG_ROW_META = ["name", "owner", "creation", "modified", "modified_by", "idx", "parent", "parentfield", "parenttype",
 	"doctype", "docstatus"];
@@ -1212,12 +1235,30 @@ function ug_plain(v, df) {
 function ug_changed_sections(frm) {
 	const before = frm._ug_snapshot || {};
 	const out = new Set();
+	const parts = ug_part_map(frm.meta);
 	frm.meta.fields.forEach((df) => {
-		const level = cint(df.permlevel);
-		if (!UG_SECTIONS[level] || UG_NOT_INPUT.includes(df.fieldtype) || df.read_only || df.hidden) return;
-		if (ug_plain(frm.doc[df.fieldname], df) !== ug_plain(before[df.fieldname], df)) out.add(level);
+		const part = ug_lock_part(df, parts);
+		if (part === null || UG_NOT_INPUT.includes(df.fieldtype) || df.read_only || df.hidden) return;
+		if (ug_plain(frm.doc[df.fieldname], df) !== ug_plain(before[df.fieldname], df)) out.add(part);
 	});
-	return [...out].sort();
+	return [...out].sort((a, b) => a - b);
+}
+
+// 2026-12-02: parts already filled but saved as a draft (not locked) - the next Save asks again for them
+function ug_draft_sections(frm) {
+	const out = new Set();
+	const parts = ug_part_map(frm.meta);
+	frm.meta.fields.forEach((df) => {
+		const part = ug_lock_part(df, parts);
+		if (part === null || UG_NOT_INPUT.includes(df.fieldtype) || df.read_only || df.hidden) return;
+		const v = frm.doc[df.fieldname];
+		const empty = v == null || v === "" || (Array.isArray(v) && !v.length)
+			|| (["Int", "Float", "Currency", "Percent", "Check", "Rating"].includes(df.fieldtype) && !flt(v))
+			|| (df.default != null && ug_plain(v, df) === ug_plain(df.default, df))
+			|| (df.fieldtype === "Select" && v === String(df.options || "").split("\n")[0]);  // the untouched first choice
+		if (!empty) out.add(part);
+	});
+	return [...out];
 }
 
 frappe.ui.form.on("UG Site", {
@@ -1237,15 +1278,19 @@ frappe.ui.form.on("UG Site", {
 		// only the sections locked now (read-only) or unlocked since (back to normal) are touched, so other
 		// read-only rules of the form stay as they are
 		const touch = new Set([...locked, ...(frm._ug_was_locked || [])]);
+		const parts = ug_part_map(frappe.get_meta("UG Site"));
 		frappe.get_meta("UG Site").fields.forEach((df) => {
-			const level = cint(df.permlevel);
-			if (UG_NOT_INPUT.includes(df.fieldtype) || !touch.has(level)) return;
-			frm.set_df_property(df.fieldname, "read_only", locked.includes(level) ? 1 : df.read_only || 0);
+			const part = ug_lock_part(df, parts);  // 2026-12-02: by lock part (PO / KMZ separately)
+			if (UG_NOT_INPUT.includes(df.fieldtype) || part === null || !touch.has(part)) return;
+			frm.set_df_property(df.fieldname, "read_only", locked.includes(part) ? 1 : df.read_only || 0);
 		});
 		frm._ug_was_locked = locked;
+		// 2026-12-02: Frappe appends a new banner on every refresh - drop our old one first (it showed 2-3 times)
+		frm.layout.message.find(".ug-lock-alert").closest(".form-message").remove();
+		if (!frm.layout.message.children().length) frm.layout.message.addClass("hidden");
 		if (locked.length) {
-			const names = locked.map((l) => __(UG_SECTIONS[l])).join(", ");
-			frm.dashboard.set_headline_alert(`<span class="indicator blue">${__("Saved permanently")}: ${frappe.utils.escape_html(names)}</span>`);
+			const names = locked.map((l) => __(UG_LOCK_PARTS[l])).join(", ");
+			frm.dashboard.set_headline_alert(`<span class="indicator blue ug-lock-alert">${__("Saved permanently")}: ${frappe.utils.escape_html(names)}</span>`);
 			// 2026-12-02: COO or the ERP admin (UG Admin); 2026-12-02: and MIS (ug_site.UNLOCK_ROLES)
 			if (frappe.user.has_role(["UG COO", "UG Admin", "UG MIS"]) || frappe.session.user === "Administrator") {
 				frm.add_custom_button(__("Unlock Section"), () => {
@@ -1253,7 +1298,7 @@ frappe.ui.form.on("UG Site", {
 						title: __("Unlock Section"),
 						fields: [
 							{ fieldname: "section", fieldtype: "Select", label: __("Section"), reqd: 1,
-								options: locked.map((l) => ({ value: String(l), label: __(UG_SECTIONS[l]) })) },
+								options: locked.map((l) => ({ value: String(l), label: __(UG_LOCK_PARTS[l]) })) },
 							{ fieldname: "reason", fieldtype: "Small Text", label: __("Reason"), reqd: 1 },
 						],
 						primary_action_label: __("Unlock"),
@@ -1271,7 +1316,9 @@ frappe.ui.form.on("UG Site", {
 	before_save(frm) {
 		frm.doc.section_lock_request = "";
 		const locked = ug_locked(frm);
-		const ask = ug_changed_sections(frm).filter((l) => !locked.includes(l) && frm.perm[l] && frm.perm[l].write);
+		// 2026-12-02: changed parts + parts still in draft, those this user may write
+		const ask = [...new Set([...ug_changed_sections(frm), ...ug_draft_sections(frm)])].sort((a, b) => a - b)
+			.filter((l) => !locked.includes(l) && frm.perm[UG_PART_LEVEL(l)] && frm.perm[UG_PART_LEVEL(l)].write);
 		if (!ask.length) return;
 		return new Promise((resolve) => {
 			let answered = false;
@@ -1282,7 +1329,7 @@ frappe.ui.form.on("UG Site", {
 				d.hide();
 				resolve();
 			};
-			const names = ask.map((l) => `<b>${frappe.utils.escape_html(__(UG_SECTIONS[l]))}</b>`).join(", ");
+			const names = ask.map((l) => `<b>${frappe.utils.escape_html(__(UG_LOCK_PARTS[l]))}</b>`).join(", ");
 			const d = new frappe.ui.Dialog({
 				title: __("Save Permanently?"),
 				fields: [{ fieldtype: "HTML", options: `<p>${__("Do you want to save {0} permanently?", [names])}</p>

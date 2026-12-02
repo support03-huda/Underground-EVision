@@ -421,12 +421,13 @@ class UGSite(Document):
 		blocked = sorted(changed & locked)
 		if blocked:
 			frappe.throw(_("{0} is saved permanently and cannot be changed. Ask the COO to unlock it.").format(
-				", ".join(_(SECTIONS[s]) for s in blocked)), title=_("Section Locked"))
+				", ".join(_(LOCK_PARTS[s]) for s in blocked)), title=_("Section Locked"))
 		writable = set(self.get_permlevel_access("write") or [])
-		new = sorted({s for s in request if s in SECTIONS and s in writable} - locked)
+		# 2026-12-02: a lock part (PO / KMZ / ...) may be locked by those who write its permission level
+		new = sorted({s for s in request if s in LOCK_PARTS and part_level(s) in writable} - locked)
 		if new:
 			self.locked_sections = json.dumps(sorted(locked | set(new)))
-			self.flags.lock_comments = [_("{0} saved permanently by {1}.").format(_(SECTIONS[s]), frappe.session.user) for s in new]
+			self.flags.lock_comments = [_("{0} saved permanently by {1}.").format(_(LOCK_PARTS[s]), frappe.session.user) for s in new]
 
 	def validate_node_id(self):
 		if self.node_id and frappe.db.exists("UG Site", {"node_id": self.node_id, "name": ("!=", self.name)}):
@@ -1870,6 +1871,46 @@ def add_punch_points(site, lines, pp_category, responsible_party=None, ff1_statu
 # 2026-12-01: sections of the client's role sheet = the UG Site permission levels (ug_site.json)
 SECTIONS = {1: "PO & KMZ", 2: "Survey & SLD", 3: "CWIP / VLC / Job ID", 4: "ROW", 5: "Material", 6: "Execution & DPR",
             7: "FF1 / PP / ATC", 8: "Client Billing", 9: "Site Closure"}
+# 2026-12-02: what "Save permanently" locks. Level 1 is split: PO and KMZ are locked separately (the user's rule: entering
+# the PO asks for the PO only) and the PM / supervisor assignment is never locked (reassignment after a rejection).
+# Other parts = their permission level. Keys are stored in locked_sections; ug_site.js has the same split.
+LOCK_PARTS = {**SECTIONS, 1: "PO", 10: "KMZ"}
+SPLIT_LEVEL, KMZ_PART = 1, 10
+KMZ_FIRST_FIELD, ASSIGN_FIRST_FIELD = "kmz_received", "project_manager"  # first field of each part, in form order
+
+
+def part_level(part):
+	return SPLIT_LEVEL if part == KMZ_PART else part
+
+
+def level_parts(level):
+	return [p for p in LOCK_PARTS if part_level(p) == cint(level)]
+
+
+def part_map(meta):
+	"""fieldname -> lock part for the fields of the split level (None = never locked)."""
+	out, part = {}, SPLIT_LEVEL
+	for df in meta.fields:
+		if df.fieldname == KMZ_FIRST_FIELD:
+			part = KMZ_PART
+		elif df.fieldname == ASSIGN_FIRST_FIELD:
+			part = None
+		if cint(df.permlevel) == SPLIT_LEVEL:
+			out[df.fieldname] = part
+	return out
+
+
+def lock_part(df, parts):
+	level = cint(df.permlevel)
+	if level == SPLIT_LEVEL:
+		return parts.get(df.fieldname, SPLIT_LEVEL)
+	return level if level in LOCK_PARTS else None
+
+
+def locked_levels(doc):
+	"""2026-12-02: permission levels fully saved permanently (all their parts) - for the mobile app's sections."""
+	locked = section_list(doc.get("locked_sections"))
+	return {level for level in SECTIONS if set(level_parts(level)) <= locked}
 # 2026-12-01: fields only some roles enter (checked on every save from the form / app), per the role-wise access
 # part of the client's sheet: (fields, roles, who)
 ADMINS = {"UG Admin", "System Manager"}
@@ -1940,11 +1981,11 @@ def table_rows(rows):
 
 
 def changed_sections(doc, before):
-	"""Sections whose fields the user changed in this save."""
-	out = set()
+	"""Lock parts whose fields the user changed in this save (2026-12-02: parts, PO / KMZ split)."""
+	out, parts = set(), part_map(doc.meta)
 	for df in doc.meta.fields:
-		level = cint(df.permlevel)
-		if level not in SECTIONS or df.fieldtype in NOT_INPUT or df.read_only or df.hidden:
+		level = lock_part(df, parts)
+		if level is None or df.fieldtype in NOT_INPUT or df.read_only or df.hidden:
 			continue
 		if df.fieldtype in ("Table", "Table MultiSelect"):
 			if table_rows(doc.get(df.fieldname)) != table_rows(before.get(df.fieldname) if before else []):
@@ -1971,10 +2012,10 @@ def unlock_section(site, section, reason):
 	section = cint(section)
 	locked = section_list(frappe.db.get_value("UG Site", site, "locked_sections"))
 	if section not in locked:
-		frappe.throw(_("{0} is not locked.").format(_(SECTIONS.get(section, section))))
+		frappe.throw(_("{0} is not locked.").format(_(LOCK_PARTS.get(section, section))))
 	frappe.db.set_value("UG Site", site, "locked_sections", json.dumps(sorted(locked - {section})))
 	frappe.get_doc("UG Site", site).add_comment(
-		"Info", _("{0} unlocked by {1}: {2}").format(_(SECTIONS[section]), frappe.session.user, reason.strip()))
+		"Info", _("{0} unlocked by {1}: {2}").format(_(LOCK_PARTS[section]), frappe.session.user, reason.strip()))
 	return sorted(locked - {section})
 
 
