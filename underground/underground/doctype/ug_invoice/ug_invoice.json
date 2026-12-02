@@ -515,7 +515,7 @@
   {
    "fieldname": "sec_einv",
    "fieldtype": "Section Break",
-   "label": "E-Invoice (Tally)"
+   "label": "E-Invoice"
   },
   {
    "fieldname": "irn",
@@ -850,7 +850,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-01 20:00:00.000000",
+ "modified": "2026-12-02 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Invoice",

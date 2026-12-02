@@ -1,4 +1,4 @@
-// Last edited: 2026-11-28
+// Last edited: 2026-12-02  (2026-12-02: Generate e-Invoice through India Compliance)
 // Copyright (c) 2026, huda and contributors
 
 const INV_METHOD = "underground.underground.doctype.ug_invoice.ug_invoice";
@@ -27,6 +27,12 @@ frappe.ui.form.on("UG Invoice", {
 	},
 
 	refresh(frm) {
+		// 2026-12-02: IRN through India Compliance (its Sales Invoice); IRN / Ack / QR come back here
+		if (frm.doc.docstatus === 1 && !frm.doc.irn && frm.doc.erp_sales_invoice) {
+			frm.add_custom_button(__("Generate e-Invoice"), () => frappe.call({ method: "underground.erp.e_invoice",
+				args: { invoice: frm.doc.name }, freeze: true, freeze_message: __("Getting the IRN...") })
+				.then(() => frm.reload_doc()));
+		}
 		const d = frm.doc;
 		const call = (method, args) => frappe.call({ method: `${INV_METHOD}.${method}`, args: { name: d.name, ...args }, freeze: true })
 			.then(() => frm.reload_doc());

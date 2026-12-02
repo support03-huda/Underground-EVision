@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-12-02
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext books for the UG billing (phase 1: billing + accounts).
 
@@ -276,6 +276,9 @@ def make_sales_invoice(doc, s):
 	site = frappe.get_doc("UG Site", doc.ug_site)
 	project = ensure_project(site, s)
 	si = frappe.new_doc("Sales Invoice")
+	# 2026-12-02: India Compliance - the GST addresses are set, so it fills company / customer GSTIN, place of supply and
+	# GST category from them and makes the e-invoice (IRN) on submit when e-invoicing is on in GST Settings
+	si.update(gst_addresses(s))
 	si.update({
 		"company": s.erp_company, "customer": s.erp_customer, "posting_date": doc.invoice_date, "set_posting_time": 1,
 		"due_date": add_days(getdate(doc.invoice_date), 30), "po_no": doc.po_number, "po_date": doc.po_date,
@@ -314,6 +317,89 @@ def make_sales_invoice(doc, s):
 	si.insert(set_name=doc.invoice_no)
 	si.submit()
 	return si.name
+
+
+def gst_addresses(s):
+	"""2026-12-02: the company's own address and the customer's billing / shipping addresses (ERPNext Address)."""
+	def party_address(link_doctype, link_name, **filters):
+		names = frappe.get_all("Dynamic Link", filters={"link_doctype": link_doctype, "link_name": link_name,
+		                                                "parenttype": "Address"}, pluck="parent")
+		if not names:
+			return None
+		rows = frappe.get_all("Address", filters={"name": ["in", names], "disabled": 0, **filters},
+		                      fields=["name", "address_type", "is_primary_address", "is_shipping_address"],
+		                      order_by="is_primary_address desc, creation asc")
+		return rows
+	out = {}
+	company_rows = party_address("Company", s.erp_company, is_your_company_address=1) or []
+	if company_rows:
+		out["company_address"] = company_rows[0].name
+	rows = party_address("Customer", s.erp_customer) or []
+	billing = next((r.name for r in rows if r.address_type == "Billing"), rows[0].name if rows else None)
+	shipping = next((r.name for r in rows if r.is_shipping_address or r.address_type == "Shipping"), billing)
+	if billing:
+		out["customer_address"] = billing
+	if shipping:
+		out["shipping_address_name"] = shipping
+	return out
+
+
+def e_invoice_log_on_update(log, method=None):
+	"""2026-12-02: doc_events "e-Invoice Log" (India Compliance) - the IRN, Ack No / Date and QR of a Sales Invoice made
+	from a UG Invoice are copied onto the UG Invoice, so its print and the portal pack carry them."""
+	if log.reference_doctype != "Sales Invoice" or not log.reference_name or log.get("is_cancelled"):
+		return
+	if log.get("is_generated_in_sandbox_mode"):
+		return
+	name = frappe.db.get_value("UG Invoice", {"erp_sales_invoice": log.reference_name, "docstatus": 1}, "name")
+	if name:
+		copy_irn(name, log)
+
+
+def copy_irn(invoice, log):
+	doc = frappe.get_doc("UG Invoice", invoice)
+	if doc.irn == log.irn and doc.qr_code:
+		return
+	doc.irn, doc.ack_no, doc.ack_date = log.irn, log.acknowledgement_number, log.acknowledged_on
+	if log.signed_qr_code:
+		import base64
+
+		from india_compliance.gst_india.utils.jinja import get_qr_code
+
+		f = frappe.get_doc({"doctype": "File", "file_name": f"irn-qr-{doc.name}.png", "attached_to_doctype": doc.doctype,
+		                    "attached_to_name": doc.name, "attached_to_field": "qr_code", "is_private": 1,
+		                    "content": base64.b64decode(get_qr_code(log.signed_qr_code))})
+		f.flags.ignore_permissions = True
+		f.insert()
+		doc.qr_code = f.file_url
+	doc.flags.ignore_permissions = True
+	doc.save()
+
+
+@frappe.whitelist(methods=["POST"])
+def e_invoice(invoice):
+	"""2026-12-02: "Generate e-Invoice" on an approved UG Invoice - India Compliance makes the IRN for its Sales Invoice
+	(or the IRN it already made is fetched), then IRN / Ack / QR are copied here."""
+	doc = frappe.get_doc("UG Invoice", invoice)
+	doc.check_permission("submit")
+	if doc.docstatus != 1:
+		frappe.throw(_("Approve the invoice first."))
+	if not doc.get("erp_sales_invoice"):
+		frappe.throw(_("This invoice has no ERPNext Sales Invoice yet (UG Settings -> Post to ERPNext)."))
+	if "india_compliance" not in frappe.get_installed_apps():
+		frappe.throw(_("India Compliance is not installed on this site."))
+	si = doc.erp_sales_invoice
+	if not frappe.db.get_value("Sales Invoice", si, "irn"):
+		if not frappe.db.get_single_value("GST Settings", "enable_e_invoice"):
+			frappe.throw(_("Turn on e-Invoice in GST Settings (India Compliance) first."))
+		from india_compliance.gst_india.utils.e_invoice import generate_e_invoice
+
+		generate_e_invoice(si)
+	irn = frappe.db.get_value("Sales Invoice", si, "irn")
+	if not irn:
+		frappe.throw(_("The e-invoice was not made: see the Sales Invoice {0}.").format(si))
+	copy_irn(doc.name, frappe.get_doc("e-Invoice Log", irn))
+	return irn
 
 
 def invoice_on_cancel(doc, method=None):

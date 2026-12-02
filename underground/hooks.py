@@ -1,4 +1,4 @@
-# Last edited: 2026-12-01
+# Last edited: 2026-12-02
 app_name = "underground"
 app_title = "Underground"
 app_publisher = "huda"
@@ -236,6 +236,8 @@ doc_events["UG Invoice"] = {"on_submit": "underground.erp.invoice_on_submit", "o
 doc_events["UG Payment Receipt"] = {"on_submit": "underground.erp.receipt_on_submit", "on_cancel": "underground.erp.receipt_on_cancel"}
 # 2026-11-28: cancelling the ERPNext Payment Entry of a vendor payment puts the UG Vendor Payment back to Unpaid
 doc_events.setdefault("Payment Entry", {})["on_cancel"] = "underground.erp.payment_entry_on_cancel"
+# 2026-12-02: the IRN / Ack / QR India Compliance makes for a Sales Invoice go back onto its UG Invoice
+doc_events.setdefault("e-Invoice Log", {})["on_update"] = "underground.erp.e_invoice_log_on_update"
 # 2026-11-30: every bell alert is also pushed to the user's phones (mobile app, underground.push)
 doc_events.setdefault("Notification Log", {})["after_insert"] = "underground.push.on_notification_log"
 
