@@ -1,4 +1,4 @@
-// Last edited: 2026-11-28
+// Last edited: 2026-12-02
 // Copyright (c) 2026, huda and contributors
 
 // 2026-11-21: Airtel Material Reco made by the system: refresh, files, mail to Airtel, approval
@@ -49,5 +49,23 @@ frappe.ui.form.on("UG Material Reco", {
 			frm.set_intro(__("Approved by Airtel {0} on {1}.", [d.approved_by_airtel || "", frappe.datetime.str_to_user(d.approved_on)]), "green");
 			if (d.approval_pdf) frm.add_custom_button(__("Approval Mail PDF"), () => window.open(d.approval_pdf), __("Reco Sheet"));
 		}
+	},
+});
+
+// 2026-12-02: review box - Airtel's approval of the reco; a rejected reco shows Airtel's remarks, revise and send again
+frappe.ui.form.on("UG Material Reco", {
+	refresh(frm) {
+		const d = frm.doc;
+		if (frm.is_new() || !["Sent to Airtel", "Approved", "Rejected"].includes(d.status)) return ug_review_box(frm, []);
+		const rejected = d.status === "Rejected";
+		ug_review_box(frm, [{
+			title: __("Airtel approval of the reconciliation"), status: __(d.status),
+			state: rejected ? "rejected" : d.status === "Approved" ? "approved" : "pending",
+			text: d.status === "Sent to Airtel" ? __("Waiting for Airtel") : rejected ? __("Correct the lines, make the sheet again (Reco Sheet) and send it (Airtel → Send to Airtel).") : "",
+			reason: d.rejection_reason, on: d.approved_on,
+			actions: rejected && frm.perm[0] && frm.perm[0].write ? [
+				{ label: __("Revise the Lines"), primary: 1, click: () => frm.scroll_to_field(frm.meta.fields.find((f) => f.fieldtype === "Table")?.fieldname) },
+			] : [],
+		}]);
 	},
 });

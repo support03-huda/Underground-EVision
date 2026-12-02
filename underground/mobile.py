@@ -1,4 +1,4 @@
-# Last edited: 2026-12-01
+# Last edited: 2026-12-02
 # Copyright (c) 2026, huda and contributors
 """2026-11-28: read helpers and a few thin write wrappers for the UG Field mobile app (React Native / Expo,
 source in the "DPR APP" project; logs in with the Frappe user, session cookie).
@@ -8,6 +8,7 @@ the desk), every write is doc.save() / insert() of the existing doctypes, so the
 billing and notifications run exactly as for a desk entry."""
 
 import base64
+import json
 
 import frappe
 from frappe import _
@@ -82,8 +83,10 @@ def my_sites():
 	"""The user's sites (desk permission rules) with today's DPR status."""
 	sites = frappe.get_list("UG Site", fields=SITE_LIST_FIELDS, filters={"final_ug_status": ["!=", "Truncated"]},
 	                        order_by="stage_overdue desc, modified desc", limit_page_length=0)
+	# 2026-12-02: roles without Daily Progress access (e.g. Survey Team) get the sites without today's DPR
 	todays = {d.ug_site: d for d in frappe.get_list("UG Daily Progress", fields=["name", "ug_site", "approval_status"],
-	                                                 filters={"progress_date": today()}, limit_page_length=0)}
+	                                                 filters={"progress_date": today()}, limit_page_length=0)
+	          } if frappe.has_permission("UG Daily Progress", "read") else {}
 	for s in sites:
 		d = todays.get(s.name)
 		s.today_dpr = d.name if d else None
@@ -96,8 +99,10 @@ def site_detail(site):
 	doc = frappe.get_doc("UG Site", site)
 	doc.check_permission("read")
 	out = {f: doc.get(f) for f in SITE_DETAIL_FIELDS}
+	# 2026-12-02: no Daily Progress access (e.g. Survey Team) = no DPR history, the rest of the site still opens
 	out["dprs"] = frappe.get_list("UG Daily Progress", fields=DPR_FIELDS, filters={"ug_site": site},
-	                              order_by="progress_date desc", limit_page_length=30)
+	                              order_by="progress_date desc", limit_page_length=30) \
+		if frappe.has_permission("UG Daily Progress", "read") else []
 	out["can_assign_vendor"] = bool(doc.has_permission("write") and doc.has_permlevel_access_to("execution_vendor", permission_type="write"))
 	out["can_survey"] = can_survey(doc)  # 2026-11-30
 	out["survey_actual_date"] = doc.get("survey_actual_date")  # 2026-11-30
@@ -156,8 +161,18 @@ def pm_pending():
 		                                       "approval_status", "rejection_reason", "total_length"],
 		                               limit_page_length=100)
 	user = frappe.session.user
-	out["assignments"] = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "pm_request_date"],
-	                                     filters={"pm_user": user, "pm_approval_status": "Pending"}, limit_page_length=100)
+	# 2026-12-02: the person's own assignments waiting for their acceptance (PM, Supervisor). The site itself is hidden
+	# from them until they accept (permission.HIDDEN_ASSIGNMENT), so this reads only their own rows, few fields
+	from underground.underground.doctype.ug_site.ug_site import ASSIGNMENTS
+
+	out["assignments"] = []
+	for kind, a in ASSIGNMENTS.items():
+		p = a["prefix"]
+		for r in frappe.get_all("UG Site", filters={a["user_field"]: user, f"{p}_approval_status": "Pending"},
+		                        fields=["name", "node_id", "node_name", "zone", "work_type", f"{p}_request_date as request_date"],
+		                        limit_page_length=100):
+			r.update({"kind": kind, "pm_request_date": r.request_date})
+			out["assignments"].append(r)
 	out["late"] = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "current_stage", "site_ageing",
 	                                                "stage_sla_end_day"],
 	                              filters={"stage_overdue": 1, "final_ug_status": "Active"}, limit_page_length=100)
@@ -185,10 +200,20 @@ def pm_pending():
 	                                   filters={"status": "Closed", "verification_status": "Pending Verification"},
 	                                   order_by="modified asc", limit_page_length=100) \
 		if getattr(ug_punch_point, "VERIFIERS", set()) & roles else []
+	# 2026-12-02: DPRs the PM sent back for correction (the team corrects and saves; it goes back to the PM)
+	# 2026-12-02: + Rejected (user's rule: anything rejected is corrected and sent again)
+	out["corrections"] = frappe.get_list("UG Daily Progress", fields=DPR_FIELDS,
+	                                     filters={"approval_status": ["in", ["Needs Correction", "Rejected"]]},
+	                                     order_by="progress_date asc", limit_page_length=100) \
+		if frappe.has_permission("UG Daily Progress", "write") else []
+	# 2026-12-02: everything else that was rejected / returned to this person, with the reason and where to correct it
+	out["rejected"] = rejected_for(user)
 	# 2026-12-01: surveys given to me (Assign Survey) and not done yet
-	out["my_surveys"] = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "survey_planned_date"],
-	                                    filters={"survey_assigned_to": user, "survey_status": ["!=", "Done"]},
-	                                    limit_page_length=100)
+	# 2026-12-02: lists filtered on fields of a level the role cannot read (e.g. UG Accounts: survey / execution) are
+	# refused by Frappe v16 - such a role simply gets an empty list
+	out["my_surveys"] = safe_list("UG Site", fields=["name", "node_id", "node_name", "survey_planned_date"],
+	                              filters={"survey_assigned_to": user, "survey_status": ["!=", "Done"]},
+	                              limit_page_length=100)
 	# 2026-12-01: open punch points on me or on my sites
 	if frappe.has_permission("UG Punch Point", "read"):
 		out["punch_points"] = frappe.get_list("UG Punch Point", fields=["name", "ug_site", "node_id", "pp_category", "status",
@@ -197,10 +222,21 @@ def pm_pending():
 		                                      or_filters={"responsible_person": user, "pm_user": user},
 		                                      order_by="date_assigned asc", limit_page_length=100)
 	# 2026-11-30: the PM's own active sites that still have no execution vendor (PM assigns it from the app)
-	out["no_vendor"] = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "current_stage", "pm_approval_status"],
-	                                   filters={"pm_user": user, "final_ug_status": "Active", "execution_vendor": ["is", "not set"]},
-	                                   limit_page_length=100)
+	out["no_vendor"] = safe_list("UG Site", fields=["name", "node_id", "node_name", "current_stage", "pm_approval_status"],
+	                             filters={"pm_user": user, "final_ug_status": "Active", "execution_vendor": ["is", "not set"]},
+	                             limit_page_length=100)
 	return out
+
+
+def safe_list(doctype, **kwargs):
+	"""2026-12-02: frappe.get_list, but [] when the user's role may not filter on those fields (permission level)."""
+	try:
+		return frappe.get_list(doctype, **kwargs)
+	except frappe.PermissionError:
+		# drop the "not permitted" message the query left for this request
+		if getattr(frappe.local, "message_log", None):
+			frappe.local.message_log = []
+		return []
 
 
 @frappe.whitelist(methods=["POST"])
@@ -272,6 +308,38 @@ def coo_can():
 	return bool({COO_ROLE, "UG Admin", "System Manager"} & set(frappe.get_roles()))
 
 
+def lock_levels():
+	"""2026-12-02: the sections that can be saved permanently (ug_site.SECTIONS)."""
+	from underground.underground.doctype.ug_site.ug_site import SECTIONS
+
+	return set(SECTIONS)
+
+
+def unlock_allowed():
+	"""2026-12-02: COO / ERP admin / MIS (ug_site.can_unlock)."""
+	from underground.underground.doctype.ug_site import ug_site
+
+	return bool(ug_site.can_unlock()) if hasattr(ug_site, "can_unlock") else False
+
+
+@frappe.whitelist(methods=["POST"])
+def lock_site_section(site, fieldname):
+	"""2026-12-02: "Save permanently" of the section that holds fieldname - used by the app after a survey and its
+	photos are sent (the desk's section_lock_request; the UG Site lock rules decide)."""
+	doc = frappe.get_doc("UG Site", site)
+	doc.check_permission("write")
+	df = doc.meta.get_field(fieldname)
+	if not df or cint(df.permlevel) not in lock_levels():
+		frappe.throw(_("{0} cannot be saved permanently.").format(fieldname))
+	# 2026-12-02: a survey waiting for approval (or rejected) is not locked - MIS could not approve it, nor the team correct it
+	if cint(df.permlevel) == cint(doc.meta.get_field("survey_approval_status").permlevel) \
+			and doc.get("survey_approval_status") in ("Pending", "Rejected"):
+		frappe.throw(_("The survey is waiting for approval: it can be saved permanently after it is approved."))
+	doc.section_lock_request = json.dumps([cint(df.permlevel)])
+	doc.save()
+	return {"locked_sections": doc.get("locked_sections")}
+
+
 def survey_locked(doc):
 	"""2026-12-01: is the section holding the survey fields locked (ug_site section lock; section = field permlevel)."""
 	from underground.underground.doctype.ug_site.ug_site import section_list
@@ -305,9 +373,13 @@ def survey_detail(site):
 		"survey_rejection_reason": doc.get("survey_rejection_reason"), "survey_photos_received": doc.get("survey_photos_received"),
 		"sld_file": doc.get("sld_file"), "kmz_type": doc.get("kmz_type"),
 		"can_approve": bool(can("roles_survey_approve") and doc.survey_status == "Done"),
+		# 2026-12-02: the approver's own survey is approved at once, so the app may offer "Save permanently" to them
+		"can_approve_role": bool(can("roles_survey_approve")),
 		"can_sld": bool(doc.has_permission("write") and doc.has_permlevel_access_to("sld_file", permission_type="write")),
 		# 2026-12-01: the Survey & SLD section saved permanently (UG Site section lock) - the app shows it read-only
 		"locked": survey_locked(doc),
+		# 2026-12-02: the survey section (its permission level) for "Save permanently?" and Unlock
+		"level": cint(doc.meta.get_field("survey_status").permlevel), "can_unlock": survey_locked(doc) and unlock_allowed(),
 	})
 	return out
 
@@ -318,6 +390,9 @@ def save_survey(site, values=None):
 	length over the PO length needs Length Extension, Survey Authorities make the ROW rows ...)."""
 	values = frappe.parse_json(values) or {}
 	doc = frappe.get_doc("UG Site", site)
+	# 2026-12-02: a survey saved permanently is not changed (nor sent again) from the app
+	if survey_locked(doc):
+		frappe.throw(_("Survey & SLD is saved permanently. Only the COO, Admin or MIS can unlock it."), title=_("Section Locked"))
 	for f in SURVEY_INPUT:
 		if f in values:
 			doc.set(f, values[f])
@@ -325,6 +400,7 @@ def save_survey(site, values=None):
 		wanted = [a for a in (values.get("survey_authorities") or []) if a]
 		if wanted != [r.authority_type for r in doc.survey_authorities]:
 			doc.set("survey_authorities", [{"authority_type": a} for a in wanted])
+	doc.flags.survey_resubmit = True  # 2026-12-02: a rejected survey saved here goes back for approval (ug_site)
 	doc.save()
 	return {"name": doc.name, "survey_status": doc.survey_status}
 
@@ -514,7 +590,8 @@ def set_child_rows(doc, df, value):
 		row.update({k: r.get(k) for k in inputs if k in r})
 		rows.append(row)
 	doc.set(df.fieldname, [])
-	for row in rows:
+	for i, row in enumerate(rows, 1):
+		row.idx = i  # 2026-12-02: the app's order (append keeps an old idx, which gave duplicates after a delete)
 		doc.append(df.fieldname, row)
 
 
@@ -577,7 +654,12 @@ def site_section(site, level):
 	values = {df.fieldname: doc.get(df.fieldname) for df in doc.meta.fields
 	          if cint(df.permlevel) in read and df.fieldtype in INPUT_TYPES + ("Link", "Attach", "Data", "Read Only")}
 	return {"name": doc.name, "node_id": doc.node_id, "level": level, "title": _(sections[level]), "can_write": editable,
-	        "locked": level in locked, "fields": fields, "doc": values, "actions": site_actions(doc, level, editable)}
+	        "locked": level in locked, "fields": fields, "doc": values, "actions": site_actions(doc, level, editable),
+	        # 2026-12-02: "Save permanently?" only for the real sections; Unlock for the COO / Admin / MIS
+	        "lockable": level in lock_levels(), "can_unlock": level in locked and unlock_allowed(),
+	        # 2026-12-02: the COO's decision on the deployment plan, shown on top of its section
+	        "decision": decision(doc) if (doc.meta.get_field(PLAN_FIELD) and level == cint(doc.meta.get_field(PLAN_FIELD).permlevel))
+	        else None}
 
 
 def section_field(doc, level, fieldname, types):
@@ -588,11 +670,14 @@ def section_field(doc, level, fieldname, types):
 
 
 @frappe.whitelist(methods=["POST"])
-def save_site_section(site, level, values=None):
+def save_site_section(site, level, values=None, lock=0):
 	"""2026-12-01: the section's changed fields = UG Site doc.save(), so every desk rule (gates, section lock, rollups,
-	notifications) runs. Only input fields of this section, and only when the user may write it."""
+	notifications) runs. Only input fields of this section, and only when the user may write it.
+	2026-12-02: lock=1 = "Save permanently" (the same section_lock_request as the desk's "Save Permanently?" box)."""
 	values = frappe.parse_json(values) or {}
 	doc = frappe.get_doc("UG Site", site)
+	if cint(lock):
+		doc.section_lock_request = json.dumps([cint(level)])
 	_s, _read, write, _locked = site_access(doc)
 	if cint(level) not in write:
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
@@ -637,6 +722,64 @@ NO_VALUE = ("Section Break", "Column Break", "Tab Break", "HTML", "Button", "Hea
 
 
 MR_PATH = "underground.underground.doctype.ug_material_request.ug_material_request"
+
+
+# 2026-12-02: where each doctype keeps its approval: (status field, {status: tone}, reason, by, on). Tone: ok / bad / wait.
+DECISIONS = {
+	"UG Material Request": [("status", {"Rejected": "bad", "Requested": "wait", "Ordered": "ok", "Dispatched": "ok"},
+	                         # 2026-12-02: the request has no "rejected by / on" fields - no name shown rather than the requester's
+	                         "rejection_reason", None, None)],
+	"UG Punch Point": [("verification_status", {"Returned": "bad", "Pending Verification": "wait", "Verified": "ok"},
+	                    "verification_remarks", "verified_by", "verified_on")],
+	"ROW Application": [("permission_status", {"Rejected": "bad", "Received": "ok"}, "rejection_reason", None, "rejection_date")],
+	"UG Site": [("deployment_plan_status", {"Rejected": "bad", "Pending COO": "wait", "Approved": "ok"},
+	             "deployment_coo_remarks", "deployment_approved_by", "deployment_approved_on")],
+}
+
+
+def decision(doc):
+	"""2026-12-02: the record's last approval decision for the app's banner (None when there is none)."""
+	for status_f, tones, reason_f, by_f, on_f in DECISIONS.get(doc.doctype, []):
+		status = doc.get(status_f)
+		if status in tones:
+			return {"status": status, "tone": tones[status], "reason": doc.get(reason_f) if tones[status] == "bad" else None,
+			        "by": frappe.utils.get_fullname(doc.get(by_f)) if by_f and doc.get(by_f) else None,
+			        "on": doc.get(on_f) if on_f else None}
+	return None
+
+
+def rejected_for(user):
+	"""2026-12-02: rejected / returned items this person corrects and sends again (their own sites by permission)."""
+	out = []
+
+	def add(rows, kind, doctype, reason_f, screen):
+		for r in rows:
+			out.append({"kind": kind, "doctype": doctype, "name": r.name, "site": r.get("ug_site") or r.name,
+			            "node_id": r.get("node_id"), "reason": r.get(reason_f), "screen": screen})
+
+	# survey rejected by MIS -> the surveyor / the site's PM
+	add(safe_list("UG Site", fields=["name", "node_id", "survey_rejection_reason"],
+	                    filters={"survey_approval_status": "Rejected"},
+	                    or_filters={"survey_done_by": user, "survey_assigned_to": user, "pm_user": user}, limit_page_length=100),
+	    "Survey", "UG Site", "survey_rejection_reason", "survey")
+	# deployment plan rejected by the COO -> PM (own sites) / MIS
+	from underground.underground.doctype.ug_site import ug_site
+
+	if getattr(ug_site, "DEPLOY_SENDERS", set()) & set(frappe.get_roles()):
+		add(safe_list("UG Site", fields=["name", "node_id", "deployment_coo_remarks"],
+		                    filters={"deployment_plan_status": "Rejected"}, limit_page_length=100),
+		    "Deployment Plan", "UG Site", "deployment_coo_remarks", "plan")
+	# material request rejected by the Material Team
+	if frappe.has_permission("UG Material Request", "write"):
+		add(safe_list("UG Material Request", fields=["name", "ug_site", "node_id", "rejection_reason"],
+		                    filters={"status": "Rejected"}, limit_page_length=100),
+		    "Material Request", "UG Material Request", "rejection_reason", "record")
+	# punch point returned by ROW & ATC
+	if frappe.has_permission("UG Punch Point", "write"):
+		add(safe_list("UG Punch Point", fields=["name", "ug_site", "node_id", "verification_remarks"],
+		                    filters={"verification_status": "Returned", "status": ["!=", "Closed"]}, limit_page_length=100),
+		    "Punch Point", "UG Punch Point", "verification_remarks", "record")
+	return out
 
 
 def record_actions(doc, write):
@@ -742,7 +885,8 @@ def record(doctype, name=None, site=None):
 	          if cint(df.permlevel) in read and df.fieldtype not in NO_VALUE + ("Table", "Table MultiSelect")}
 	return {"doctype": doctype, "title": _(doctype), "name": doc.name if name else None, "is_new": not name,
 	        "can_write": bool(write), "docstatus": doc.docstatus, "fields": fields, "doc": values,
-	        "actions": record_actions(doc, bool(write))}
+	        "actions": record_actions(doc, bool(write)),
+	        "decision": decision(doc)}  # 2026-12-02: approved / rejected, with the reason, shown on top
 
 
 @frappe.whitelist(methods=["POST"])
@@ -765,18 +909,7 @@ def save_record(doctype, name=None, values=None, site=None):
 		if df.fieldtype != "Table":
 			doc.set(fieldname, value)
 			continue
-		# child rows: edit the kept rows in place (their read-only figures stay), add the new ones, drop the removed ones
-		child = frappe.get_meta(df.options)
-		inputs = [c.fieldname for c in child.fields if c.fieldtype in CHILD_INPUT and not c.read_only]
-		old = {r.name: r for r in doc.get(fieldname) or []}
-		rows = []
-		for r in value or []:
-			row = old.get(r.get("name")) or frappe.new_doc(df.options, parent_doc=doc, parentfield=fieldname)
-			row.update({k: r.get(k) for k in inputs if k in r})
-			rows.append(row)
-		doc.set(fieldname, [])
-		for row in rows:
-			doc.append(fieldname, row)
+		set_child_rows(doc, df, value)  # 2026-12-02: one shared helper (keeps the row order)
 	if name:
 		doc.save()
 	else:

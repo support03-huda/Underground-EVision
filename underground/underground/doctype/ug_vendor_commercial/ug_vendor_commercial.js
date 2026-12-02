@@ -1,4 +1,4 @@
-// Last edited: 2026-11-28
+// Last edited: 2026-12-02
 // 2026-11-25: Site Commercial - quick button to raise a payment request.
 // 2026-11-25: PM sends the rate to Finance; Finance approves / rejects; approved rate locked (Revise Rate reopens).
 const ug_can = (key, fallback) => frappe.user.has_role(((frappe.boot.ug_roles || {})[key]) || fallback);  // 2026-11-28: UG Settings -> Who Can Do What
@@ -72,3 +72,27 @@ function calc(frm) {
 	frm.set_value("total_length", len);
 	if (frm.doc.approval_status !== "Approved") frm.set_value("projected_cost", len * flt(frm.doc.vendor_rate));
 }
+
+// 2026-12-02: review box - rate approval by Finance (CFO), with the reason; PM edits and sends again
+frappe.ui.form.on("UG Vendor Commercial", {
+	refresh(frm) {
+		const d = frm.doc;
+		if (frm.is_new() || !d.approval_status || d.approval_status === "Draft") return ug_review_box(frm, []);
+		const rejected = d.approval_status === "Rejected";
+		const pm = frappe.user.has_role(((frappe.boot.ug_roles || {}).roles_vendor_rate_send) || ["UG Project Manager", "UG Admin"]);
+		ug_review_box(frm, [{
+			title: __("Vendor rate approval (Finance)"), status: __(d.approval_status),
+			state: rejected ? "rejected" : d.approval_status === "Approved" ? "approved" : "pending",
+			text: d.approval_status === "Pending Approval" ? __("Waiting for the CFO") : "",
+			reason: d.rejection_reason, by: d.approved_by || d.sent_by, on: d.approved_on || d.sent_on,
+			actions: rejected && pm ? [
+				{ label: __("Edit the Rate"), primary: 1, click: () => ug_goto_field(frm, "vendor_rate") },
+				{ label: __("Send for Approval Again"), click: () => {
+					if (frm.is_dirty()) return frappe.msgprint(__("Save first."));
+					frappe.call({ method: "underground.vendor_billing.send_for_approval", args: { name: d.name }, freeze: true })
+						.then(() => frm.reload_doc());
+				} },
+			] : [],
+		}]);
+	},
+});

@@ -1,4 +1,4 @@
-// Last edited: 2026-12-01  (2026-12-01: Billing tab Job Progress on one line, zoom-safe)
+// Last edited: 2026-12-02  (2026-12-02: MIS may unlock sections too)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -1246,7 +1246,8 @@ frappe.ui.form.on("UG Site", {
 		if (locked.length) {
 			const names = locked.map((l) => __(UG_SECTIONS[l])).join(", ");
 			frm.dashboard.set_headline_alert(`<span class="indicator blue">${__("Saved permanently")}: ${frappe.utils.escape_html(names)}</span>`);
-			if (frappe.user.has_role("UG COO") || frappe.session.user === "Administrator") {
+			// 2026-12-02: COO or the ERP admin (UG Admin); 2026-12-02: and MIS (ug_site.UNLOCK_ROLES)
+			if (frappe.user.has_role(["UG COO", "UG Admin", "UG MIS"]) || frappe.session.user === "Administrator") {
 				frm.add_custom_button(__("Unlock Section"), () => {
 					const d = new frappe.ui.Dialog({
 						title: __("Unlock Section"),
@@ -1338,3 +1339,62 @@ function ug_deployment_buttons(frm) {
 			({ remarks }) => decide(0, remarks), __("Reject Deployment Plan"), __("Reject")), group);
 	}
 }
+
+// 2026-12-02: review box - PM / Supervisor allocation, survey and deployment plan, with fix / resend buttons
+frappe.ui.form.on("UG Site", {
+	refresh(frm) {
+		if (frm.is_new()) return;
+		const d = frm.doc;
+		const path = "underground.underground.doctype.ug_site.ug_site.";
+		const reload = () => frm.reload_doc();
+		const can_write = (lvl) => frm.perm[lvl] && frm.perm[lvl].write;
+		const items = [];
+		[["Project Manager", "pm", "project_manager"], ["Supervisor", "sup", "supervisor"]].forEach(([kind, p, field]) => {
+			const status = d[`${p}_approval_status`];
+			if (!status || status === "Closed") return;
+			const rejected = ["Rejected", "Rejected by COO"].includes(status);
+			const waiting = { "With COO": __("Waiting for the COO to approve {0}", [d[field]]),
+				Pending: __("Waiting for {0} to accept the site", [d[field]]) }[status];
+			items.push({
+				title: __("{0} allocation", [__(kind)]) + (d[field] ? ` – ${d[field]}` : ""), status: __(status),
+				state: rejected ? "rejected" : status === "In Progress" ? "approved" : "pending",
+				text: waiting, reason: d[`${p}_approval_remarks`], on: d[`${p}_approved_on`],
+				actions: rejected && can_write(1) ? [
+					{ label: __("Assign Another {0}", [__(kind)]), primary: 1, click: () => ug_goto_field(frm, field) },
+					{ label: __("Ask Again for Approval"), click: () => frappe.call({ method: path + "resend_assignment_request",
+						args: { site: d.name, kind }, freeze: true }).then(reload) },
+				] : [],
+			});
+		});
+		if (d.survey_approval_status) {
+			const rejected = d.survey_approval_status === "Rejected";
+			items.push({
+				title: __("Survey"), status: __(d.survey_approval_status),
+				state: rejected ? "rejected" : d.survey_approval_status === "Approved" ? "approved" : "pending",
+				text: d.survey_approval_status === "Pending" ? __("Waiting for MIS to verify the survey") : "",
+				reason: d.survey_rejection_reason, by: d.survey_approved_by, on: d.survey_approved_on,
+				actions: rejected && can_write(2) ? [
+					{ label: __("Fix the Survey"), primary: 1, click: () => ug_goto_field(frm, "survey_length") },
+					{ label: __("Resubmit for Approval"), click: () => frappe.call({ method: path + "resubmit_survey",
+						args: { site: d.name }, freeze: true }).then(reload) },
+				] : [],
+			});
+		}
+		if (["Pending COO", "Approved", "Rejected"].includes(d.deployment_plan_status)) {
+			const rejected = d.deployment_plan_status === "Rejected";
+			const sender = frappe.user.has_role(["UG MIS", "UG Project Manager", "UG Admin", "System Manager"]);
+			items.push({
+				title: __("Deployment Plan"), status: __(d.deployment_plan_status),
+				state: rejected ? "rejected" : d.deployment_plan_status === "Approved" ? "approved" : "pending",
+				text: d.deployment_plan_status === "Pending COO" ? __("Waiting for the COO") : "",
+				reason: d.deployment_coo_remarks, by: d.deployment_approved_by, on: d.deployment_approved_on,
+				actions: rejected && sender ? [
+					{ label: __("Edit the Plan"), primary: 1, click: () => ug_goto_field(frm, "deployment_plan") },
+					{ label: __("Send to COO Again"), click: () => frappe.call({ method: path + "send_deployment_plan",
+						args: { site: d.name }, freeze: true }).then(reload) },
+				] : [],
+			});
+		}
+		ug_review_box(frm, items);
+	},
+});

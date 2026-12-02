@@ -1,4 +1,4 @@
-# Last edited: 2026-12-01
+# Last edited: 2026-12-02
 # Copyright (c) 2026, huda and contributors
 """2026-12-01: the UG roles become the 10 roles of the client's role sheet (Roles_visibility.docx). Old roles are
 renamed / merged into the new ones, so every user, permission row and "Who Can Do What" list follows by itself:
@@ -32,8 +32,11 @@ def execute():
 	for old, new in RENAMES:
 		if not frappe.db.exists("Role", old):
 			continue
-		frappe.rename_doc("Role", old, new, merge=bool(frappe.db.exists("Role", new)), force=True,
-		                  ignore_permissions=True, show_alert=False)
+		# 2026-12-02: the model's rename_doc (frappe.rename_doc takes no ignore_permissions)
+		from frappe.model.rename_doc import rename_doc
+
+		rename_doc(doctype="Role", old=old, new=new, merge=bool(frappe.db.exists("Role", new)), force=True,
+		           ignore_permissions=True, show_alert=False, rebuild_search=False)
 		frappe.db.set_value("Role", new, "role_name", new, update_modified=False)
 
 	# rows that became doubles after two old roles merged into one

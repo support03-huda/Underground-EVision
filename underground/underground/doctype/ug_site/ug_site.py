@@ -1,4 +1,4 @@
-# Last edited: 2026-12-01
+# Last edited: 2026-12-02
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -546,7 +546,10 @@ class UGSite(Document):
 			self.update({f: None for f in SURVEY_APPROVAL_FIELDS})
 			return
 		photos = lambda d: len([r for r in d.get("survey_photos") or [] if r.photo])
+		# 2026-12-02: a rejected survey saved again from the survey screen (app: flags.survey_resubmit) goes back for
+		# approval even with no field changed
 		changed = (not before or before.survey_status != "Done" or not self.survey_approval_status
+		           or (before.survey_approval_status == "Rejected" and self.flags.get("survey_resubmit"))
 		           or any(self.has_value_changed(f) for f in SURVEY_WORK_FIELDS) or photos(self) != photos(before))
 		if not changed:
 			return
@@ -1396,11 +1399,13 @@ def send_assignment_request(site, kind):
 	name = person.get(a["name_field"])
 	email = person.email or (person.user and frappe.db.get_value("User", person.user, "email"))
 	label = " ".join(filter(None, [site.node_id, site.node_name])) or site.name
-	url = get_url_to_form("UG Site", site.name)
+	# 2026-12-02: the assigned person sees the site only after accepting it (permission.py), so the request opens the
+	# Assignments board on the Underground workspace, where they Approve / Reject
+	url = frappe.utils.get_url("/app/underground")
 	lat = flt(site.survey_latitude) or flt(site.kmz_latitude)
 	lon = flt(site.survey_longitude) or flt(site.kmz_longitude)
 	rows = [
-		(_("Site"), f'<a href="{url}">{site.name}</a> ({label})'),
+		(_("Site"), f"{site.name} ({label})"),
 		(_("PO"), site.po_number),
 		(_("Work Type"), site.work_type),
 		(_("Area"), site.zone),
@@ -1422,7 +1427,8 @@ def send_assignment_request(site, kind):
 		f"<p>{_('Dear {0},').format(name)}</p>"
 		f"<p>{_('This site has been assigned to you as {0}. Please check the route and approve or reject it.').format(_(kind))}</p>"
 		f"<table>{table}</table><p>{kmz_note}</p>"
-		f'<p><a href="{url}">{_("Open the site")}</a> {_("and use {0} → Approve or Reject.").format(_(kind))}</p>'
+		f'<p><a href="{url}">{_("Open the Assignments board")}</a> '
+		f'{_("(Underground workspace) and click Approve or Reject on this site. The site opens for you once you approve it.")}</p>'
 	)
 
 	if person.user:
@@ -1433,6 +1439,7 @@ def send_assignment_request(site, kind):
 				"type": "Alert",
 				"document_type": "UG Site",
 				"document_name": site.name,
+				"link": "/app/underground",  # 2026-12-02: to the Assignments board (the site is hidden until accepted)
 				"subject": subject[:140],
 				"email_content": message,
 			}
@@ -1482,6 +1489,9 @@ def set_survey_approval(site, status, reason=None):
 		frappe.throw(_("You are not allowed to approve surveys."), frappe.PermissionError)
 	doc = frappe.get_doc("UG Site", site)
 	doc.check_permission("read")
+	# 2026-12-02: an approver role without level-2 write would have its decision quietly reset on save
+	if not doc.has_permlevel_access_to("survey_approval_status", permission_type="write"):
+		frappe.throw(_("Your role cannot change the survey approval (no write on Survey & SLD)."), frappe.PermissionError)
 	if doc.survey_status != "Done":
 		frappe.throw(_("The survey of this site is not Done yet."))
 	# 2026-12-01: a survey section saved permanently (section lock) is not approved / rejected again
@@ -1639,6 +1649,14 @@ def get_assignments():
 		fields += [a["field"], a["user_field"], f"{p}_approval_status", f"{p}_request_date", f"{p}_approved_on",
 		           f"{p}_closed_on", f"{p}_approval_remarks"]
 	sites = frappe.get_list("UG Site", fields=fields, limit_page_length=0, order_by="modified desc")
+	# 2026-12-02: the user's own assignments too while not yet accepted (the site itself is hidden from them until then),
+	# so they can Approve / Reject here
+	seen = {s.name for s in sites}
+	for a in ASSIGNMENTS.values():
+		for own in frappe.get_all("UG Site", filters={a["user_field"]: user}, fields=fields, order_by="modified desc"):
+			if own.name not in seen:
+				sites.append(own)
+				seen.add(own.name)
 	rows = []
 	for site in sites:
 		for kind, a in ASSIGNMENTS.items():
@@ -1866,6 +1884,8 @@ FIELD_GUARDS = [
 	(("advisory_remarks",), {"UG Group Advisor", *ADMINS}, "the Group Advisor"),
 ]
 UNLOCK_ROLE = "UG COO"
+# 2026-12-02: who may open a section saved permanently - the COO, the ERP admin and MIS (user's rule)
+UNLOCK_ROLES = {UNLOCK_ROLE, "UG Admin", "UG MIS"}
 NOT_INPUT = ("Section Break", "Column Break", "Tab Break", "HTML", "Button", "Heading", "Fold")
 NUMBERS = ("Int", "Float", "Currency", "Percent", "Check", "Rating")
 ROW_META = {"name", "owner", "creation", "modified", "modified_by", "idx", "parent", "parentfield", "parenttype", "doctype",
@@ -1880,18 +1900,20 @@ def section_list(value):
 
 
 def is_user_edit(doc):
-	"""2026-12-01: the save comes from this site's own form, or the app's survey screens (not a background update)."""
-	form = frappe.form_dict or {}
-	cmd = form.get("cmd") or ""
-	if cmd.startswith("underground.mobile."):
-		return form.get("site") == doc.name
-	if cmd in ("frappe.desk.form.save.savedocs", "frappe.client.save"):
-		try:
-			sent = json.loads(form.get("doc")) if isinstance(form.get("doc"), str) else (form.get("doc") or {})
-		except ValueError:
-			return False
-		return sent.get("doctype") == "UG Site" and (doc.is_new() or sent.get("name") == doc.name)
-	return False
+	"""2026-12-02: every save made by a person counts (desk form, app, API v1 / v2, set_value, bulk edit, list bulk Edit,
+	Data Import) - so the section locks and the role guards cannot be skipped. Not counted: migrate / patch / install /
+	tests, saves the code marks with doc.flags.system_update, and Administrator jobs with no web request
+	(scheduler, bench). Rollups from linked records use db_update and never come here."""
+	if doc.flags.get("system_update"):
+		return False
+	if any(frappe.flags.get(f) for f in ("in_migrate", "in_patch", "in_install", "in_fixtures", "in_test", "in_setup_wizard")):
+		return False
+	user = frappe.session.user if getattr(frappe.local, "session", None) else None
+	if not user or user == "Guest":
+		return False
+	if user == "Administrator" and getattr(frappe.local, "request", None) is None:
+		return False
+	return True
 
 
 def plain(value, fieldtype=None):
@@ -1932,11 +1954,18 @@ def changed_sections(doc, before):
 	return out
 
 
+def can_unlock():
+	"""2026-12-02: may this user open a locked section (the desk button and the mobile app use this)."""
+	return bool(UNLOCK_ROLES & set(frappe.get_roles())) or frappe.session.user == "Administrator"
+
+
 @frappe.whitelist(methods=["POST"])
 def unlock_section(site, section, reason):
 	"""2026-12-01: only the COO opens a section saved permanently, with the reason (kept in the site's history)."""
-	if UNLOCK_ROLE not in frappe.get_roles() and frappe.session.user != "Administrator":
-		frappe.throw(_("Only the COO can unlock a section."), frappe.PermissionError)
+	# 2026-12-02: the ERP admin (UG Admin) may unlock too, as the COO's stand-in
+	# 2026-12-02: and MIS (UNLOCK_ROLES)
+	if not can_unlock():
+		frappe.throw(_("Only the COO, the ERP admin or MIS can unlock a section."), frappe.PermissionError)
 	if not (reason or "").strip():
 		frappe.throw(_("Give the reason for unlocking."))
 	section = cint(section)
@@ -2007,3 +2036,25 @@ def decide_deployment_plan(site, approve, remarks=None):
 	notify([doc.pm_user, *get_role_users("UG MIS")], _("Site {0}: deployment plan {1}{2}").format(
 		doc.node_id or doc.name, _(status).lower(), f": {remarks}" if remarks else "")[:140], doc)
 	return status
+
+
+@frappe.whitelist(methods=["POST"])
+def resubmit_survey(site):
+	"""2026-12-02: a rejected survey, corrected, goes back to the approvers (UG Settings "Approve Survey")."""
+	doc = frappe.get_doc("UG Site", site)
+	doc.check_permission("write")
+	# 2026-12-02: only those who may change the survey (level 2 write) resubmit it - otherwise Frappe would quietly
+	# keep the old status while the comment / alert still went out
+	if not doc.has_permlevel_access_to("survey_approval_status", permission_type="write"):
+		frappe.throw(_("Only the survey team, the PM or MIS can resubmit the survey."), frappe.PermissionError)
+	if doc.survey_approval_status != "Rejected":
+		frappe.throw(_("Only a rejected survey is resubmitted."))
+	level = cint(doc.meta.get_field("survey_approval_status").permlevel)
+	if level in section_list(doc.get("locked_sections")):
+		frappe.throw(_("{0} is saved permanently and cannot be changed. Ask the COO to unlock it.").format(
+			_(SECTIONS.get(level, ""))), title=_("Section Locked"))
+	doc.db_set({"survey_approval_status": "Pending", "survey_approved_by": None, "survey_approved_on": None,
+	            "survey_done_by": frappe.session.user})
+	doc.add_comment("Info", _("Survey resubmitted for approval by {0}.").format(frappe.session.user))
+	notify_survey_approval(doc)
+	return doc.survey_approval_status

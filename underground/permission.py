@@ -1,4 +1,4 @@
-# Last edited: 2026-12-01
+# Last edited: 2026-12-02
 # Copyright (c) 2026, huda and contributors
 """Record-level access: a Project Manager, Supervisor or Vendor sees only the sites assigned to
 them (and those sites' ROW Applications, Daily Progress, Punch Points and Material Requests, where
@@ -21,20 +21,49 @@ def user_fields(doctype, user):
 	return fields
 
 
+# 2026-12-02: user's rule - an assigned PM / Supervisor / Vendor sees the site only once the assignment is approved.
+# While it is with the COO, waiting for the person's own acceptance, or rejected, the site is hidden from them (they
+# accept it from the assignment request / the app's My Work, which do not need the site to be visible).
+HIDDEN_ASSIGNMENT = ("With COO", "Pending", "Rejected", "Rejected by COO")
+
+
+def approval_field(doctype, field):
+	"""UG Site: the approval status field of an assignment user field (pm_user -> pm_approval_status ...), else None."""
+	if doctype != "UG Site":
+		return None
+	from underground.underground.doctype.ug_site.ug_site import ASSIGNMENTS
+
+	for a in ASSIGNMENTS.values():
+		if a["user_field"] == field:
+			return f"{a['prefix']}_approval_status"
+	return None
+
+
 def get_conditions(doctype, user=None):
 	user = user or frappe.session.user
 	if sees_all_sites(user):
 		return ""
 	fields = user_fields(doctype, user) or ["pm_user"]
 	user = frappe.db.escape(user)
-	return "(" + " or ".join(f"`tab{doctype}`.`{field}` = {user}" for field in fields) + ")"
+	hidden = ", ".join(frappe.db.escape(s) for s in HIDDEN_ASSIGNMENT)
+	parts = []
+	for field in fields:
+		cond = f"`tab{doctype}`.`{field}` = {user}"
+		status = approval_field(doctype, field)
+		if status:  # 2026-12-02: only approved assignments
+			cond = f"({cond} and ifnull(`tab{doctype}`.`{status}`, '') not in ({hidden}))"
+		parts.append(cond)
+	return "(" + " or ".join(parts) + ")"
 
 
 def has_site_permission(doc, ptype=None, user=None, debug=False):
 	user = user or frappe.session.user
 	if sees_all_sites(user) or doc.is_new():
 		return True
-	return any(doc.get(field) == user for field in user_fields(doc.doctype, user) or ["pm_user"])
+	# 2026-12-02: an assignment not yet approved does not give access (see HIDDEN_ASSIGNMENT)
+	return any(doc.get(field) == user and not (approval_field(doc.doctype, field)
+	                                           and doc.get(approval_field(doc.doctype, field)) in HIDDEN_ASSIGNMENT)
+	           for field in user_fields(doc.doctype, user) or ["pm_user"])
 
 
 def has_app_permission():

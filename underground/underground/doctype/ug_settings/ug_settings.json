@@ -25,6 +25,7 @@
   "billing_40_after_days",
   "send_emails",
   "push_service_url",
+  "push_access_token",
   "sec_stock",
   "allow_negative_stock",
   "return_due_days",
@@ -202,6 +203,11 @@
    "label": "Mobile App Push Service URL",
    "options": "URL",
    "default": "https://exp.host/--/api/v2/push/send"
+  },
+  {
+   "fieldname": "push_access_token",
+   "fieldtype": "Password",
+   "label": "Mobile App Push Access Token (Expo)"
   },
   {
    "fieldname": "sec_stock",
@@ -542,7 +548,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-01 20:00:00.000000",
+ "modified": "2026-12-02 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

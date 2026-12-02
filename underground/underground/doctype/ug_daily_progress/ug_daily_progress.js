@@ -1,4 +1,4 @@
-// Last edited: 2026-12-01
+// Last edited: 2026-12-02
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Daily Progress", {
@@ -43,5 +43,26 @@ frappe.ui.form.on("UG Daily Progress", {
 			const show = message && (message.ibd_included || ["IBD", "FTTB"].includes(message.work_type));
 			frm.set_value("show_ibd", show ? 1 : 0);
 		});
+	},
+});
+
+// 2026-12-02: review box - approved / waiting / rejected or needs correction with the PM's remarks, fix and resend
+frappe.ui.form.on("UG Daily Progress", {
+	refresh(frm) {
+		const d = frm.doc;
+		if (frm.is_new() || !d.approval_status) return;
+		const back = ["Rejected", "Needs Correction"].includes(d.approval_status);
+		ug_review_box(frm, [{
+			title: __("PM approval"), status: __(d.approval_status),
+			state: back ? "rejected" : d.approval_status === "Approved" ? "approved" : "pending",
+			text: d.approval_status === "Pending" ? __("Waiting for the Project Manager") : "",
+			reason: d.rejection_reason, by: d.approved_by, on: d.approved_on,
+			actions: back && frm.perm[0] && frm.perm[0].write ? [
+				{ label: __("Correct the DPR"), primary: 1, click: () => ug_goto_field(frm, "td_km") },
+				{ label: __("Resubmit for Approval"), click: () => frappe.call({
+					method: "underground.underground.doctype.ug_daily_progress.ug_daily_progress.resubmit",
+					args: { name: d.name }, freeze: true }).then(() => frm.reload_doc()) },
+			] : [],
+		}]);
 	},
 });

@@ -1,4 +1,4 @@
-// Last edited: 2026-11-04
+// Last edited: 2026-12-02
 // Assignments board (Custom HTML Block "UG Assignments" on the Underground workspace).
 // Runs inside the block's shadow root: `root_element` is provided by Frappe.
 const TABS = [
@@ -61,7 +61,9 @@ function render() {
 }
 
 function row_html(r, tab, show_remarks) {
-	const site = `<div class="ug-site" data-site="${esc(r.site)}">${esc(r.node_id || r.site)}</div>
+	// 2026-12-02: the assigned person opens the site only after accepting it (until then: Approve / Reject here)
+	const hidden = r.mine && !["In Progress", "Closed"].includes(r.status) ? ' data-hidden="1"' : "";
+	const site = `<div class="ug-site" data-site="${esc(r.site)}"${hidden}>${esc(r.node_id || r.site)}</div>
 		<div class="ug-muted">${esc([r.site, r.node_name].filter(Boolean).join(" · "))}</div>`;
 	const kind = esc(__(r.kind));
 	const cells = [
@@ -100,7 +102,11 @@ root_element.addEventListener("click", (event) => {
 		return;
 	}
 	const site = event.target.closest("[data-site]");
-	if (site) frappe.set_route("Form", "UG Site", site.dataset.site);
+	if (site && site.dataset.hidden) {
+		frappe.show_alert({ message: __("Approve the assignment first: the site opens for you after that."), indicator: "orange" });
+	} else if (site) {
+		frappe.set_route("Form", "UG Site", site.dataset.site);
+	}
 	if (event.target.closest(".ug-refresh")) load();
 });
 $(".ug-kind").addEventListener("change", (event) => {

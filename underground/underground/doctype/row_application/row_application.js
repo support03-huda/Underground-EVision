@@ -1,4 +1,4 @@
-// Last edited: 2026-11-27
+// Last edited: 2026-12-02
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("ROW Application", {
@@ -122,3 +122,26 @@ function render_row_progress(frm) {
 		<div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:14px">${facts}</div>`, __("ROW Progress"));
 	frm.dashboard.show();
 }
+
+// 2026-12-02: review box - the authority's decision; a rejected application shows why, and reapplies on the same record
+frappe.ui.form.on("ROW Application", {
+	refresh(frm) {
+		const d = frm.doc;
+		if (frm.is_new() || !["Received", "Rejected", "Reapplied"].includes(d.permission_status)) return ug_review_box(frm, []);
+		const rejected = d.permission_status === "Rejected";
+		ug_review_box(frm, [{
+			title: __("Permission from {0}", [d.row_authority || d.authority_type || __("the authority")]),
+			status: __(d.permission_status),
+			state: rejected ? "rejected" : d.permission_status === "Received" ? "approved" : "pending",
+			text: d.permission_status === "Reapplied" ? __("Reapplied (attempt {0}) - waiting for the authority", [d.attempt_no || 2]) : "",
+			reason: d.rejection_reason, on: rejected ? d.rejection_date : d.permission_date,
+			actions: rejected && frm.perm[0] && frm.perm[0].write ? [
+				{ label: __("Reapply"), primary: 1, click: () => {
+					frm.set_value({ permission_status: "Reapplied", reapplied_date: frappe.datetime.get_today() });
+					ug_goto_field(frm, "application_date");
+					frappe.show_alert({ message: __("Update the application details and Save."), indicator: "blue" });
+				} },
+			] : [],
+		}]);
+	},
+});

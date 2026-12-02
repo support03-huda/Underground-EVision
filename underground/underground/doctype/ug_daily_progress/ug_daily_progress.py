@@ -1,4 +1,4 @@
-# Last edited: 2026-12-01
+# Last edited: 2026-12-02
 # Copyright (c) 2026, huda and contributors
 """UG Daily Progress — what the field team finished on one site in one day.
 
@@ -65,11 +65,14 @@ class UGDailyProgress(Document):
 		)
 		if before.approval_status == "Approved" and changed:
 			frappe.throw(_("This Daily Progress is approved and locked."))
-		# 2026-12-01: Rejected is final; Needs Correction goes back to the team, and a corrected DPR is Pending again
-		if before.approval_status == "Rejected" and changed:
-			frappe.throw(_("This Daily Progress was rejected. Enter a new one if the work was done."))
-		if before.approval_status == "Needs Correction" and changed:
+		# 2026-12-01: Rejected was final; Needs Correction goes back to the team, and a corrected DPR is Pending again
+		# 2026-12-02: user's rule - anything rejected can be corrected and sent again: a save by the team of a Rejected
+		# or Needs Correction DPR (numbers, chainage, remarks or photos) makes it Pending, and the PM is told (on_update)
+		# 2026-12-02: a PM / admin touching it on the desk (e.g. a remark) does not send it back by itself - only the
+		# team's save, or a change of the numbers
+		if before.approval_status in ("Needs Correction", "Rejected") and (changed or not can(APPROVE_KEY)):
 			self.update({"approval_status": "Pending", "approved_by": None, "approved_on": None})
+			self.flags.resubmitted = True
 
 	def after_insert(self):
 		# 2026-11-28: the site's PM is told a DPR waits for approval (bell)
@@ -79,6 +82,14 @@ class UGDailyProgress(Document):
 			frappe.format(self.progress_date, {"fieldtype": "Date"}), self.node_id or self.ug_site), self)
 
 	def on_update(self):
+		# 2026-12-02: a corrected DPR goes back to the PM for approval (bell + phone), with the correction asked
+		if self.flags.get("resubmitted"):
+			from underground.vendor_billing import notify
+
+			notify([self.pm_user], _("Daily Progress {0} of {1} corrected and sent again for approval (asked: {2})").format(
+				frappe.format(self.progress_date, {"fieldtype": "Date"}), self.node_id or self.ug_site,
+				self.rejection_reason or "-")[:140], self)
+			self.add_comment("Info", _("Corrected and sent again for approval by {0}").format(frappe.session.user))
 		refresh_site(self.ug_site)
 		previous = self.get_doc_before_save()
 		if previous and previous.ug_site != self.ug_site:
@@ -110,7 +121,8 @@ def set_approval(name, status, reason=None):
 		subject = _("Daily Progress {0} of {1} needs correction: {2}").format(label, doc.node_id or doc.ug_site, reason)
 	else:
 		subject = _("Daily Progress {0} of {1} rejected: {2}").format(label, doc.node_id or doc.ug_site, reason)
-	notify([doc.vendor_user, doc.owner], subject, doc)
+	# 2026-12-02: also the site's Supervisor (Execution Team), with the PM's remark in the alert
+	notify([doc.vendor_user, doc.get("supervisor_user"), doc.owner], subject[:140], doc)
 	return doc.approval_status
 
 
@@ -134,3 +146,17 @@ def needs_correction(name, reason=None):
 	if not (reason or "").strip():
 		frappe.throw(_("Give the correction needed."))
 	return set_approval(name, "Needs Correction", reason.strip())
+
+
+@frappe.whitelist(methods=["POST"])
+def resubmit(name):
+	"""2026-12-02: send a rejected / "needs correction" DPR back to the PM as it is (after the team has checked it)."""
+	doc = frappe.get_doc("UG Daily Progress", name)
+	doc.check_permission("write")
+	if doc.approval_status not in ("Rejected", "Needs Correction"):
+		frappe.throw(_("Only a rejected DPR, or one that needs correction, is resubmitted."))
+	doc.flags.approval_change = True
+	doc.flags.resubmitted = True
+	doc.update({"approval_status": "Pending", "approved_by": None, "approved_on": None})
+	doc.save()
+	return doc.approval_status

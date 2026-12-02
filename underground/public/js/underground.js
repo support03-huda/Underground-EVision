@@ -1,4 +1,4 @@
-// Last edited: 2026-12-01
+// Last edited: 2026-12-02
 // Copyright (c) 2026, huda and contributors
 // Loaded on every desk page (hooks.app_include_js).
 
@@ -186,3 +186,59 @@ window.ug_satellite_layer = function () {
 			{ attribution: "© Esri" }),
 	]);
 };
+
+// 2026-12-02: review box at the top of a form - each approval of the record: Approved (green), waiting (orange) or
+// Rejected (red) with the reason, who and when, and the buttons to fix it and send it back for approval.
+// items: [{title, state: "approved"|"pending"|"rejected", text, reason, by, on, actions: [{label, primary, click}]}]
+window.ug_review_box = function (frm, items) {
+	const $w = $(frm.layout.wrapper);
+	$w.find(".ug-review").remove();
+	items = (items || []).filter(Boolean);
+	if (!items.length || frm.is_new()) return;
+	const esc = frappe.utils.escape_html;
+	const colour = { approved: "green", pending: "orange", rejected: "red" };
+	const label = { approved: __("Approved"), pending: __("Waiting for approval"), rejected: __("Rejected") };
+	const $box = $('<div class="ug-review"></div>');
+	items.forEach((it) => {
+		const when = [it.by ? __("by {0}", [esc(frappe.user.full_name(it.by) || it.by)]) : "",
+			it.on ? frappe.datetime.str_to_user(it.on) : ""].filter(Boolean).join(" · ");
+		const $row = $(`<div class="ug-review-item ${it.state}">
+			<div class="ug-review-head">
+				<span class="indicator-pill ${colour[it.state] || "gray"}">${esc(it.status || label[it.state] || "")}</span>
+				<b>${esc(it.title)}</b>
+				${when ? `<span class="ug-review-when">${when}</span>` : ""}
+			</div>
+			${it.text ? `<div class="ug-review-text">${esc(it.text)}</div>` : ""}
+			${it.reason ? `<div class="ug-review-reason"><b>${it.state === "rejected" ? __("Reason") : __("Remarks")}:</b> ${esc(it.reason)}</div>` : ""}
+			<div class="ug-review-actions"></div>
+		</div>`);
+		(it.actions || []).forEach((a) => {
+			$(`<button class="btn btn-xs ${a.primary ? "btn-primary" : "btn-default"}">${esc(a.label)}</button>`)
+				.on("click", a.click).appendTo($row.find(".ug-review-actions"));
+		});
+		$box.append($row);
+	});
+	$w.prepend($box);
+};
+// scroll to a field (opening its tab) - the "fix it" button of a review item
+window.ug_goto_field = function (frm, fieldname) {
+	const f = frm.get_field(fieldname);
+	if (!f) return;
+	const tab = f.tab || (f.df && frm.layout.tabs && frm.layout.tabs.find((t) => t.fields_dict && t.fields_dict[fieldname]));
+	if (tab && tab.set_active) tab.set_active();
+	frm.scroll_to_field(fieldname);
+};
+frappe.dom.set_style(`
+.ug-review { display: flex; flex-direction: column; gap: 8px; margin-bottom: var(--margin-md); }
+.ug-review-item { border: 1px solid var(--border-color); border-left: 4px solid var(--gray-400); border-radius: var(--border-radius-md);
+	padding: 8px 12px; background: var(--card-bg); }
+.ug-review-item.approved { border-left-color: var(--green-500); }
+.ug-review-item.pending { border-left-color: var(--orange-500); }
+.ug-review-item.rejected { border-left-color: var(--red-500); background: var(--red-50, var(--card-bg)); }
+.ug-review-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ug-review-when { color: var(--text-muted); font-size: var(--text-sm); }
+.ug-review-text, .ug-review-reason { margin-top: 4px; font-size: var(--text-sm); }
+.ug-review-reason { color: var(--red-700, var(--text-color)); }
+.ug-review-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.ug-review-actions:empty { display: none; }
+`);
