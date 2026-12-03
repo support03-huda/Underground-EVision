@@ -1,4 +1,4 @@
-# Last edited: 2026-12-01
+# Last edited: 2026-12-03
 # Copyright (c) 2026, huda and contributors
 """Roles and starting masters for the UG Fiber ERP. Runs after install and after every
 migrate; it only adds what is missing, so admin edits to these records are kept."""
@@ -105,28 +105,31 @@ def create_roles():
 
 
 BOARD_NAME = "UG Assignments"
+APPROVALS_BLOCK = "UG Pending Approvals"  # 2026-12-03
 
 
 def setup_assignment_board():
 	"""Before migrate (the workspace links it) and after: the Assignments board on the Underground
 	workspace is a Custom HTML Block built from underground/board/assignments.*, refreshed every time."""
-	read = lambda ext: open(frappe.get_app_path("underground", "board", f"assignments.{ext}"), encoding="utf-8").read()
-	values = {
-		"html": read("html"),
-		"script": read("js"),
-		"style": read("css"),
-		"private": 0,
-		"roles": [{"role": role} for role in ("System Manager", *ROLES)],
-	}
-	if frappe.db.exists("Custom HTML Block", BOARD_NAME):
-		doc = frappe.get_doc("Custom HTML Block", BOARD_NAME)
-		doc.set("roles", [])
-		doc.update(values)
-		doc.save(ignore_permissions=True)
-	else:
-		doc = frappe.get_doc({"doctype": "Custom HTML Block", "__newname": BOARD_NAME, **values})
-		doc.name = BOARD_NAME
-		doc.insert(ignore_permissions=True)
+	# 2026-12-03: and the "Pending for my approval" block (underground/board/approvals.*)
+	for name, base in ((BOARD_NAME, "assignments"), (APPROVALS_BLOCK, "approvals")):
+		read = lambda ext: open(frappe.get_app_path("underground", "board", f"{base}.{ext}"), encoding="utf-8").read()
+		values = {
+			"html": read("html"),
+			"script": read("js"),
+			"style": read("css"),
+			"private": 0,
+			"roles": [{"role": role} for role in ("System Manager", *ROLES)],
+		}
+		if frappe.db.exists("Custom HTML Block", name):
+			doc = frappe.get_doc("Custom HTML Block", name)
+			doc.set("roles", [])
+			doc.update(values)
+			doc.save(ignore_permissions=True)
+		else:
+			doc = frappe.get_doc({"doctype": "Custom HTML Block", "__newname": name, **values})
+			doc.name = name
+			doc.insert(ignore_permissions=True)
 	frappe.db.commit()
 
 

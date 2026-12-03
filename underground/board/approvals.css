@@ -1,0 +1,62 @@
+/* Last edited: 2026-12-03 - "Pending for my approval" block */
+.ug-appr {
+	padding: 16px;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-lg, 12px);
+	background: var(--card-bg, var(--fg-color));
+	color: var(--text-color);
+}
+.ug-appr-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 10px;
+}
+.ug-appr-title {
+	font-size: var(--text-lg, 16px);
+	font-weight: 600;
+}
+.ug-appr-body {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	gap: 8px;
+}
+.ug-appr-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	text-align: left;
+	padding: 10px 12px;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius, 8px);
+	background: var(--fg-color);
+	color: var(--text-color);
+	cursor: pointer;
+}
+.ug-appr-row:hover,
+.ug-appr-row:focus-visible {
+	border-color: var(--primary, #2490ef);
+	outline: none;
+}
+.ug-appr-count {
+	min-width: 32px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: var(--red-100, #fde8e8);
+	color: var(--red-600, #c53030);
+	font-weight: 700;
+	text-align: center;
+}
+.ug-appr-label {
+	flex: 1;
+	font-size: var(--text-md, 13px);
+}
+.ug-appr-go {
+	color: var(--text-muted);
+}
+.ug-appr-empty {
+	color: var(--text-muted);
+	font-size: var(--text-sm, 12px);
+}
