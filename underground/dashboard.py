@@ -1,4 +1,4 @@
-# Last edited: 2026-11-24
+# Last edited: 2026-12-03
 # Copyright (c) 2026, huda and contributors
 """Data for the UG Dashboard page (underground/page/ug_dashboard): KPI cards, money, site map,
 stage and ageing charts, area table, weekly progress and the "needs attention" lists. Everything
@@ -22,6 +22,19 @@ BILLED = ("Submitted", "Approved", "Paid")
 AGEING_BUCKETS = [(0, 30, "0-30"), (31, 90, "31-90"), (91, 120, "91-120"), (121, 150, "121-150"),
                   (151, 180, "151-180"), (181, 100000, "180+")]
 WEEKS = 12
+
+
+# 2026-12-03: count for the home-page number cards on UG Site (type "Custom"). The card's filters use
+# fields in locked sections (billing_ready is Billing, level 8), and a "Document Type" card made a PM
+# get "no permission to access field". Here only the count comes back, over the sites the user may open.
+@frappe.whitelist()
+def site_card(filters=None):
+	filters = frappe.parse_json(filters) or []
+	visible = frappe.get_list("UG Site", pluck="name", limit_page_length=0)
+	if not visible:
+		return 0
+	conditions = [f[1:] if len(f) == 4 else f for f in filters] + [["name", "in", visible]]
+	return frappe.db.count("UG Site", filters=conditions)
 
 
 @frappe.whitelist()
