@@ -1,4 +1,4 @@
-// Last edited: 2026-12-02  (2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-03  (2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -1212,8 +1212,6 @@ function ug_lock_part(df, parts) {
 }
 
 const UG_NOT_INPUT = ["Section Break", "Column Break", "Tab Break", "HTML", "Button", "Heading", "Fold"];
-const UG_ROW_META = ["name", "owner", "creation", "modified", "modified_by", "idx", "parent", "parentfield", "parenttype",
-	"doctype", "docstatus"];
 
 function ug_locked(frm) {
 	try {
@@ -1221,44 +1219,6 @@ function ug_locked(frm) {
 	} catch (e) {
 		return [];
 	}
-}
-
-function ug_plain(v, df) {
-	if (["Int", "Float", "Currency", "Percent", "Check", "Rating"].includes(df && df.fieldtype)) return flt(v);
-	if (Array.isArray(v)) {
-		return JSON.stringify(v.map((r) => Object.keys(r).filter((k) => !UG_ROW_META.includes(k) && !k.startsWith("_"))
-			.sort().map((k) => [k, r[k] == null ? "" : String(r[k])])));
-	}
-	return v == null ? "" : String(v).trim();
-}
-
-function ug_changed_sections(frm) {
-	const before = frm._ug_snapshot || {};
-	const out = new Set();
-	const parts = ug_part_map(frm.meta);
-	frm.meta.fields.forEach((df) => {
-		const part = ug_lock_part(df, parts);
-		if (part === null || UG_NOT_INPUT.includes(df.fieldtype) || df.read_only || df.hidden) return;
-		if (ug_plain(frm.doc[df.fieldname], df) !== ug_plain(before[df.fieldname], df)) out.add(part);
-	});
-	return [...out].sort((a, b) => a - b);
-}
-
-// 2026-12-02: parts already filled but saved as a draft (not locked) - the next Save asks again for them
-function ug_draft_sections(frm) {
-	const out = new Set();
-	const parts = ug_part_map(frm.meta);
-	frm.meta.fields.forEach((df) => {
-		const part = ug_lock_part(df, parts);
-		if (part === null || UG_NOT_INPUT.includes(df.fieldtype) || df.read_only || df.hidden) return;
-		const v = frm.doc[df.fieldname];
-		const empty = v == null || v === "" || (Array.isArray(v) && !v.length)
-			|| (["Int", "Float", "Currency", "Percent", "Check", "Rating"].includes(df.fieldtype) && !flt(v))
-			|| (df.default != null && ug_plain(v, df) === ug_plain(df.default, df))
-			|| (df.fieldtype === "Select" && v === String(df.options || "").split("\n")[0]);  // the untouched first choice
-		if (!empty) out.add(part);
-	});
-	return [...out];
 }
 
 frappe.ui.form.on("UG Site", {
@@ -1313,43 +1273,8 @@ frappe.ui.form.on("UG Site", {
 			}
 		}
 	},
-	before_save(frm) {
-		frm.doc.section_lock_request = "";
-		const locked = ug_locked(frm);
-		// 2026-12-02: changed parts + parts still in draft, those this user may write
-		const ask = [...new Set([...ug_changed_sections(frm), ...ug_draft_sections(frm)])].sort((a, b) => a - b)
-			.filter((l) => !locked.includes(l) && frm.perm[UG_PART_LEVEL(l)] && frm.perm[UG_PART_LEVEL(l)].write);
-		if (!ask.length) return;
-		return new Promise((resolve) => {
-			let answered = false;
-			const finish = (lock) => {
-				if (answered) return;
-				answered = true;
-				if (lock) frm.doc.section_lock_request = JSON.stringify(ask);
-				d.hide();
-				resolve();
-			};
-			const names = ask.map((l) => `<b>${frappe.utils.escape_html(__(UG_LOCK_PARTS[l]))}</b>`).join(", ");
-			const d = new frappe.ui.Dialog({
-				title: __("Save Permanently?"),
-				fields: [{ fieldtype: "HTML", options: `<p>${__("Do you want to save {0} permanently?", [names])}</p>
-					<p class="text-muted">${__("Yes: locked, no more changes (only the COO can unlock). No: saved as a draft.")}</p>` }],
-				primary_action_label: __("Yes, Save Permanently"),
-				primary_action: () => finish(true),
-				secondary_action_label: __("No, Save as Draft"),
-				secondary_action: () => finish(false),
-			});
-			d.onhide = () => {
-				// closed with X / Esc: nothing is saved
-				if (!answered) {
-					answered = true;
-					frappe.validated = false;
-					resolve();
-				}
-			};
-			d.show();
-		});
-	},
+	// 2026-12-03: "Save Permanently?" box removed (user's call) - every Save is a normal save; sections already
+	// locked stay read-only until unlocked
 });
 
 // 2026-12-01: fields only some roles enter (ug_site.py FIELD_GUARDS); System Manager / UG Admin always may

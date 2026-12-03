@@ -1,4 +1,4 @@
-# Last edited: 2026-11-30
+# Last edited: 2026-12-03
 # Copyright (c) 2026, huda and contributors
 """Where a geo-tagged site photo was taken.
 
@@ -18,6 +18,8 @@ LAT_RE = re.compile(r"\blat(?:itude)?\b\s*[:=]?\s*(-?\d{1,2}[.,]\d{3,})", re.I)
 LON_RE = re.compile(r"\b(?:lon|lng|long|longitude)\b\s*[:=]?\s*(-?\d{1,3}[.,]\d{3,})", re.I)
 # 'Lat 19.162774° Long 74.23267°' without labels on the same line: '19.162774°N 74.23267°E'
 PAIR_RE = re.compile(r"(\d{1,2}\.\d{4,})\s*°?\s*([NS])\b[\s,]+(\d{1,3}\.\d{4,})\s*°?\s*([EW])\b", re.I)
+# 2026-12-03: GPS Map Camera style '18.66684, 72.86850 (±7m)' - a bare pair, no labels and no N / E
+BARE_RE = re.compile(r"(?<![\d.])(-?\d{1,2}\.\d{4,})\s*,\s*(-?\d{1,3}\.\d{4,})(?![\d.])")
 NOTE_RE = re.compile(r"^\s*note\s*[:\-]\s*(.+)$", re.I | re.M)
 
 
@@ -77,6 +79,10 @@ def parse_stamp(text):
 		if pair:
 			latitude = float(pair.group(1)) * (-1 if pair.group(2).upper() == "S" else 1)
 			longitude = float(pair.group(3)) * (-1 if pair.group(4).upper() == "W" else 1)
+		else:
+			bare = BARE_RE.search(text)  # 2026-12-03
+			if bare:
+				latitude, longitude = float(bare.group(1)), float(bare.group(2))
 	if latitude is not None and not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
 		latitude = longitude = None
 	note = NOTE_RE.search(text)
