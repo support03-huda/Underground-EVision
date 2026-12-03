@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-12-03
 # Copyright (c) 2026, huda and contributors
 # 2026-11-25: Vendor Payment Request by the PM against a site slab. No approval: the system stops a request
 # that is more than the slab allows today. Accounts then marks it Paid.
@@ -56,7 +56,8 @@ def mark_paid(name, paid_on=None, payment_mode=None, payment_ref=None):
 	from underground.utils import can
 
 	if not can("roles_vendor_payment"):  # 2026-11-28: UG Settings -> Who Can Do What
-		frappe.throw(_("Only Accounts (UG Billing Invoicing) can mark a payment Paid."), frappe.PermissionError)
+		# 2026-12-03: message named the wrong role (the roles come from UG Settings -> Who Can Do What)
+		frappe.throw(_("Only Accounts can mark a payment Paid (UG Settings -> Who Can Do What)."), frappe.PermissionError)
 	doc = frappe.get_doc("UG Vendor Payment", name)
 	if doc.docstatus != 1:
 		frappe.throw(_("Submit the request first."))

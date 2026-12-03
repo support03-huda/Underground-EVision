@@ -29,7 +29,7 @@
    "fieldname": "designation",
    "fieldtype": "Select",
    "label": "Designation",
-   "options": "Project Manager\nSupervisor\nExecution SPOC\nSurvey\nBack Office\nROW\nATC Manager\nOther",
+   "options": "COO\nManagement Coordinator\nMIS\nProject Manager\nSupervisor\nExecution SPOC\nSurvey\nROW / ATC\nMaterial\nBilling & Invoicing\nCFO\nAccounts\nHR\nGroup Director\nGroup Advisor\nOther",
    "in_list_view": 1,
    "in_standard_filter": 1
   },
@@ -75,7 +75,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-01 20:00:00.000000",
+ "modified": "2026-12-03 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Employee",

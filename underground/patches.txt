@@ -43,3 +43,5 @@ underground.patches.dpr_approval
 underground.patches.ageing_from_po_date
 # 2026-12-01: surveys already Done count as approved (PM approval of the survey added)
 underground.patches.survey_approval
+# 2026-12-03: employee designations as per the role sheet
+underground.patches.employee_designations

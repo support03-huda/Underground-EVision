@@ -1,4 +1,4 @@
-# Last edited: 2026-12-01
+# Last edited: 2026-12-03
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -719,6 +719,23 @@ MATERIAL_PERMS = {
 }
 # what those forms look up (link fields): seen by everyone who has the forms
 LOOKUPS = ("Item", "Item Group", "Warehouse", "UOM", "Stock Entry Type", "Company", "Project")
+# 2026-12-03: demo test - the auto Material Request on a survey save looks up Item as the survey team, and the
+# finance roles posting Sales Invoice / Payment Entry look up accounts: read-only lookups for them too
+SITE_LOOKUP_ROLES = ("UG Survey Team", "UG Vendor", "UG Accounts")
+FINANCE_ROLES = ("UG CFO", "UG Accounts", "UG Billing Invoicing")
+FINANCE_LOOKUPS = ("Account", "Company", "Customer", "Cost Center", "Sales Taxes and Charges Template", "Mode of Payment",
+                   "Project", "Item", "Address", "Supplier", "Bank Account", "Currency", "Fiscal Year")
+# 2026-12-03: the books made from the UG documents - Accounts posts the payments (receipts and vendor payments),
+# CFO and Billing see them
+FINANCE_PERMS = {
+	"Payment Entry": {"E": ["UG Accounts"], "V": ["UG CFO", "UG Billing Invoicing"]},
+	"Sales Invoice": {"E": [], "V": ["UG Accounts", "UG CFO", "UG Billing Invoicing"]},
+	"Journal Entry": {"E": [], "V": ["UG Accounts", "UG CFO"]},
+}
+# 2026-12-03: stock reports for the store and MIS (report roles + the ledger they read)
+STOCK_REPORTS = ("Stock Balance", "Stock Ledger")
+STOCK_REPORT_ROLES = ("UG Material", "UG MIS", "UG COO", "UG Project Manager")
+STOCK_LEDGERS = ("Stock Ledger Entry", "Bin")
 EDIT_FLAGS = ("read", "write", "create", "submit", "cancel", "amend", "report", "print", "email")
 VIEW_FLAGS = ("read", "report", "print", "email")
 ALL_FLAGS = EDIT_FLAGS + ("delete", "export", "import", "share", "select")
@@ -744,11 +761,47 @@ def setup_role_permissions():
 		# the sheet's "-" for this form (Accounts): no rule at all
 		frappe.db.delete("Custom DocPerm", {"parent": doctype, "role": "UG Accounts"})
 	users = {r for spec in MATERIAL_PERMS.values() for kind in spec.values() for r in kind if r in roles}
+	users |= {r for r in SITE_LOOKUP_ROLES if r in roles}  # 2026-12-03
 	for doctype in LOOKUPS:
 		if frappe.db.exists("DocType", doctype):
 			for role in users:
 				set_role_perm(doctype, role, ("read", "select", "report"))
+	for doctype, spec in FINANCE_PERMS.items():  # 2026-12-03
+		for kind, flags in (("E", EDIT_FLAGS), ("V", VIEW_FLAGS)):
+			for role in spec[kind]:
+				if role in roles and (kind == "E" or not has_perm_row(doctype, role)):
+					set_role_perm(doctype, role, flags)
+	# 2026-12-03: finance roles read what Sales Invoice / Payment Entry posting looks up
+	for doctype in FINANCE_LOOKUPS:
+		if frappe.db.exists("DocType", doctype):
+			for role in FINANCE_ROLES:
+				if role in roles and not has_perm_row(doctype, role):
+					set_role_perm(doctype, role, ("read", "select", "report"))
+	# 2026-12-03: Stock Balance / Stock Ledger for the store, MIS, COO and PM
+	for doctype in STOCK_LEDGERS:
+		for role in STOCK_REPORT_ROLES:
+			if role in roles and not has_perm_row(doctype, role):
+				set_role_perm(doctype, role, ("read", "report", "print", "export"))
+	for report in STOCK_REPORTS:
+		if not frappe.db.exists("Report", report):
+			continue
+		existing = frappe.db.get_value("Custom Role", {"report": report}, "name")
+		doc = frappe.get_doc("Custom Role", existing) if existing else frappe.get_doc(
+			{"doctype": "Custom Role", "report": report,
+			 "roles": [{"role": r.role} for r in frappe.get_doc("Report", report).roles]})
+		have = {r.role for r in doc.roles}
+		for role in STOCK_REPORT_ROLES:
+			if role in roles and role not in have:
+				doc.append("roles", {"role": role})
+		doc.save(ignore_permissions=True) if existing else doc.insert(ignore_permissions=True)
 	frappe.clear_cache()
+
+
+def has_perm_row(doctype, role):
+	"""2026-12-03: the role already has a rule on the doctype (do not narrow a wider one)."""
+	return bool(frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 0})
+	            or (not frappe.db.exists("Custom DocPerm", {"parent": doctype})
+	                and frappe.db.exists("DocPerm", {"parent": doctype, "role": role, "permlevel": 0})))
 
 
 def migrate_legacy(stores):
