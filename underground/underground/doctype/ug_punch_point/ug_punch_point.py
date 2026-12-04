@@ -1,4 +1,4 @@
-# Last edited: 2026-12-01
+# Last edited: 2026-12-04  (verify / return logged for the Approval Inbox)
 # Copyright (c) 2026, huda and contributors
 """UG Punch Point — one Airtel punch point (a line of the ATC Tracker).
 
@@ -87,6 +87,9 @@ def verify_punch_point(name, ok, remarks=None):
 	if not ok:
 		doc.status = "Open"
 	doc.save()
+	from underground.approvals import log_decision  # 2026-12-04: Approval Inbox counts / timeline
+
+	log_decision(doc.doctype, doc.name, "Approved" if ok else "Sent Back", _("Punch Point"), remarks)
 	if not ok:
 		from underground.vendor_billing import notify
 

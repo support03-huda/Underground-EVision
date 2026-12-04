@@ -282,6 +282,9 @@ def approve_rate(name):
 		frappe.throw(_("Nothing to approve."))
 	set_status(doc, "Approved", approved_rate=doc.vendor_rate, approved_by=frappe.session.user,
 	           approved_on=frappe.utils.now_datetime())
+	from underground.approvals import log_decision  # 2026-12-04: Approval Inbox counts / timeline
+
+	log_decision(doc.doctype, doc.name, "Approved", _("Vendor Rate"))
 	notify([doc.pm_user, doc.sent_by], _("Vendor rate for {0} approved: payment requests are open").format(doc.site), doc)
 	return doc.approval_status
 
@@ -297,6 +300,9 @@ def reject_rate(name, reason=None):
 		frappe.throw(_("Nothing to reject."))
 	set_status(doc, "Rejected", approved_by=frappe.session.user, approved_on=frappe.utils.now_datetime(),
 	           rejection_reason=reason)
+	from underground.approvals import log_decision  # 2026-12-04: Approval Inbox counts / timeline
+
+	log_decision(doc.doctype, doc.name, "Rejected", _("Vendor Rate"), reason)
 	notify([doc.pm_user, doc.sent_by], _("Vendor rate for {0} rejected: {1}").format(doc.site, reason), doc)
 	return doc.approval_status
 

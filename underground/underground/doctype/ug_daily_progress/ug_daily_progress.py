@@ -141,6 +141,9 @@ def set_approval(name, status, reason=None):
 	doc.update({"approval_status": status, "approved_by": frappe.session.user, "approved_on": now_datetime(),
 	            "rejection_reason": reason if status in ("Rejected", "Needs Correction") else None})
 	doc.save()
+	from underground.approvals import log_decision  # 2026-12-04: Approval Inbox counts / timeline
+
+	log_decision(doc.doctype, doc.name, "Sent Back" if status == "Needs Correction" else status, _("Daily Progress"), reason)
 	from underground.vendor_billing import notify
 
 	label = frappe.format(doc.progress_date, {"fieldtype": "Date"})

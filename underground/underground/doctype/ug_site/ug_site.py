@@ -1572,6 +1572,9 @@ def set_survey_approval(site, status, reason=None):
 	            "survey_rejection_reason": (reason or "").strip() if status == "Rejected" else None})
 	doc.flags.survey_approval_action = True
 	doc.save()
+	from underground.approvals import log_decision  # 2026-12-04
+
+	log_decision("UG Site", doc.name, status, _("Survey"), reason)
 	from underground.vendor_billing import notify
 
 	label = " ".join(filter(None, [doc.node_id, doc.node_name])) or doc.name
@@ -1636,6 +1639,9 @@ def respond_assignment(site, kind, approve, remarks=None):
 		frappe.throw(_("Give the reason for rejecting."))
 	status = "In Progress" if approve else "Rejected"
 	doc.db_set({f"{p}_approval_status": status, f"{p}_approved_on": today(), f"{p}_approval_remarks": remarks})
+	from underground.approvals import log_decision  # 2026-12-04
+
+	log_decision("UG Site", doc.name, "Approved" if approve else "Rejected", _("{0} Assignment").format(_(kind)), remarks)
 	note = _("{0} {1}: {2}.").format(_(kind), doc.get(a["field"]), _("approved, work in progress") if approve else _("rejected"))
 	if remarks:
 		note += " " + _("Remarks: {0}").format(frappe.utils.escape_html(remarks))
@@ -1851,6 +1857,9 @@ def coo_decide_assignment(site, kind, approve, remarks=None):
 	if not approve and not remarks:
 		frappe.throw(_("Give the reason for rejecting."))
 	person, label = doc.get(a["field"]), doc.node_id or doc.name
+	from underground.approvals import log_decision  # 2026-12-04
+
+	log_decision("UG Site", doc.name, "Approved" if approve else "Rejected", _("PM Allocation"), remarks)
 	if approve:
 		doc.db_set({f"{p}_approval_status": "Pending", f"{p}_request_date": today(), f"{p}_approval_remarks": None})
 		doc.add_comment("Comment", _("COO approved {0} {1}; asked {1} to approve.").format(_(kind), person))
@@ -2171,6 +2180,9 @@ def decide_deployment_plan(site, approve, remarks=None):
 	if not approve and not remarks:
 		frappe.throw(_("Give the reason for rejecting."))
 	status = "Approved" if approve else "Rejected"
+	from underground.approvals import log_decision  # 2026-12-04
+
+	log_decision("UG Site", doc.name, status, _("Deployment Plan"), remarks)
 	doc.db_set({"deployment_plan_status": status, "deployment_coo_remarks": remarks or None,
 	            "deployment_approved_by": frappe.session.user, "deployment_approved_on": frappe.utils.now_datetime()})
 	doc.add_comment("Info", _("Deployment plan {0} by {1}. {2}").format(_(status).lower(), frappe.session.user, remarks))

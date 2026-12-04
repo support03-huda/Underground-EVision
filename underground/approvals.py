@@ -332,10 +332,21 @@ def _run(kind, doctype, name, action, remarks, sub):
 		frappe.throw(_("This action is not available here."))
 	if remarks and not took_remarks:
 		frappe.get_doc(doctype, name).add_comment("Comment", remarks)
-	frappe.get_doc({"doctype": "UG Approval Log", "user": frappe.session.user,
-	                "action": {"approve": "Approved", "reject": "Rejected", "send_back": "Sent Back"}[action],
-	                "kind": INBOX_KINDS[kind][0], "reference_doctype": doctype, "reference_name": name,
-	                "remarks": remarks or None}).insert(ignore_permissions=True)
+	# 2026-12-04: the assignment / survey / DPR / punch point / rate / plan steps log themselves (also from the mobile
+	# app and the forms); the rest is logged here
+	if kind in ("vendor_payment", "invoice", "material"):
+		log_decision(doctype, name, {"approve": "Approved", "reject": "Rejected", "send_back": "Sent Back"}[action],
+		             INBOX_KINDS[kind][0], remarks)
+
+
+def log_decision(doctype, name, action, kind, remarks=None):
+	"""2026-12-04: one UG Approval Log line (Approved / Rejected / Sent Back) - the Approval Inbox's "today" counts and
+	timeline. Called by every approval step, wherever it is taken (desk, mobile app, inbox)."""
+	if not frappe.db.table_exists("UG Approval Log"):
+		return
+	frappe.get_doc({"doctype": "UG Approval Log", "user": frappe.session.user, "action": action, "kind": kind,
+	                "reference_doctype": doctype, "reference_name": name, "remarks": remarks or None}
+	               ).insert(ignore_permissions=True)
 
 
 @frappe.whitelist(methods=["POST"])

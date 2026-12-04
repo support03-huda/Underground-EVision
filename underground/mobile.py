@@ -1,4 +1,4 @@
-# Last edited: 2026-12-02
+# Last edited: 2026-12-04  (alerts / pushes say which screen to open when the site is still hidden)
 # Copyright (c) 2026, huda and contributors
 """2026-11-28: read helpers and a few thin write wrappers for the UG Field mobile app (React Native / Expo,
 source in the "DPR APP" project; logs in with the Frappe user, session cookie).
@@ -531,9 +531,30 @@ def unregister_push(token):
 
 @frappe.whitelist()
 def notifications(limit=50):
-	return frappe.get_list("Notification Log", filters={"for_user": frappe.session.user},
+	rows = frappe.get_list("Notification Log", filters={"for_user": frappe.session.user},
 	                       fields=["name", "subject", "document_type", "document_name", "read", "creation"],
 	                       order_by="creation desc", limit_page_length=cint(limit) or 50)
+	for r in rows:
+		r.screen = open_screen(frappe.session.user, r.document_type, r.document_name)  # 2026-12-04
+	return rows
+
+
+def open_screen(user, doctype, name):
+	"""2026-12-04: a site assigned to the user is hidden from them until they accept it, and a site they were taken off
+	is no longer theirs - a tap on such an alert opens My Work ("approvals": Accept / Reject there) or stays on Alerts,
+	instead of a site that cannot open. None = open the record as usual."""
+	if doctype != "UG Site" or not name or not frappe.db.exists("UG Site", name):
+		return None
+	from underground.underground.doctype.ug_site.ug_site import ASSIGNMENTS
+
+	fields = [f for a in ASSIGNMENTS.values() for f in (a["user_field"], f"{a['prefix']}_approval_status")]
+	site = frappe.db.get_value("UG Site", name, fields, as_dict=True) or {}
+	for a in ASSIGNMENTS.values():
+		if site.get(a["user_field"]) == user and site.get(f"{a['prefix']}_approval_status") == "Pending":
+			return "approvals"
+	if not frappe.has_permission("UG Site", "read", name, user=user):
+		return "alerts"
+	return None
 
 
 # ---------------------------------------------------------------- 2026-12-01: UG Site sections (role sheet)

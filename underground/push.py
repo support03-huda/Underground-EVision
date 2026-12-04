@@ -1,4 +1,4 @@
-# Last edited: 2026-12-02
+# Last edited: 2026-12-04  (push data carries the screen to open for a site still hidden from the user)
 # Copyright (c) 2026, huda and contributors
 """2026-11-30: phone push notifications for the mobile app. Every bell alert (Notification Log) the system already makes -
 DPR approved / rejected, vendor rate sent / approved, site assigned, payment paid, SLA alerts ... - is also pushed to the
@@ -45,6 +45,12 @@ def send(log):
 	n = frappe.db.get_value("Notification Log", log, ["for_user", "subject", "document_type", "document_name"], as_dict=True)
 	title = frappe._(n.document_type) if n.document_type else frappe._("Alert")
 	data = {"log": log, "doctype": n.document_type, "name": n.document_name, "site": site_of(n.document_type, n.document_name)}
+	# 2026-12-04: a site not accepted yet (or taken away) cannot open: the app goes to My Work / Alerts instead
+	from underground.mobile import open_screen
+
+	screen = open_screen(n.for_user, n.document_type, n.document_name)
+	if screen:
+		data.update({"screen": screen, "site": None})
 	push_to_user(n.for_user, title, text(n.subject)[:240], data)
 
 
