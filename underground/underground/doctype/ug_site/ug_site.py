@@ -1037,7 +1037,7 @@ class UGSite(Document):
 		if self.execution_release_date and self.changed("execution_release_date") and not self.is_new():
 			if getdate(self.execution_release_date) > getdate(today()):
 				frappe.throw(_("Execution Release Date cannot be in the future."))
-			first = frappe.db.get_value("UG Daily Progress", {"ug_site": self.name}, "min(progress_date)")
+			first = frappe.db.get_value("UG Daily Progress", {"ug_site": self.name}, "progress_date", order_by="progress_date asc")
 			if first and getdate(self.execution_release_date) > getdate(first):
 				frappe.throw(_("Execution Release Date cannot be after the first Daily Progress ({0}).").format(
 					frappe.format(first, {"fieldtype": "Date"})))

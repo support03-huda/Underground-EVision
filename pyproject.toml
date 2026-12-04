@@ -7,15 +7,10 @@ description = "RKBG Infratech underground module"
 requires-python = ">=3.14"
 readme = "README.md"
 dynamic = ["version"]
+# 2026-12-04: OCR is a normal dependency again so Frappe Cloud installs it on deploy: without it the live site could
+# not read the ATC PDF or the location printed on survey photos. onnxruntime now has Python 3.14 builds (dev: 1.31.1).
 dependencies = [
     # "frappe~=16.0.0" # Installed and managed by bench.
-]
-
-# 2026-11-30: OCR made optional so the app installs on Frappe Cloud (onnxruntime has no build for every Python).
-# Without it the survey photo location is simply left blank. Install with: pip install "underground[ocr]"
-[project.optional-dependencies]
-# Reads the location a geo-tag camera app prints on survey photos (offline OCR).
-ocr = [
     "rapidocr~=3.10",
     "onnxruntime>=1.20",
 ]
