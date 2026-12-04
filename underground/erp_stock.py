@@ -1,4 +1,4 @@
-# Last edited: 2026-12-03
+# Last edited: 2026-12-04
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -329,6 +329,18 @@ def erp_movements(to_date=None, exclude=None):
 
 
 # ------------------------------------------------------------ Stock Entry hooks
+def stocked_item(group):
+	"""2026-12-04: the UG Material Item of this group with the most stock in the stores (None if none in stock)."""
+	items = frappe.get_all("UG Material Item", filters={"item_group": group}, pluck="name")
+	stores = [w.name for w in store_list()]
+	if not items or not stores:
+		return None
+	row = frappe.db.sql(
+		"""select item_code, sum(actual_qty) qty from `tabBin` where item_code in %s and warehouse in %s
+		group by item_code having qty > 0 order by qty desc limit 1""", (items, stores))
+	return row[0][0] if row else None
+
+
 def item_groups():
 	return dict(frappe.get_all("UG Material Item", fields=["name", "item_group"], as_list=True))
 
@@ -613,7 +625,10 @@ def erp_auto_material_request(site):
 		short = metres - asked.get(group, 0)
 		if short < 1:
 			continue
-		item = used_item.get(group) or frappe.db.get_value("UG Material Item", {"item_group": group}, "name", order_by="creation asc")
+		# 2026-12-04: test run 2 - the request took the first item of the group ("Optical Fiber Cable"), which the stores
+		# do not have, so the PM changed it by hand every time. Now: the item the stores hold most of, else the first.
+		item = (used_item.get(group) or stocked_item(group)
+		        or frappe.db.get_value("UG Material Item", {"item_group": group}, "name", order_by="creation asc"))
 		if not item:
 			continue
 		lines.append({"item_code": item, "qty": flt(to_item_units(short, uoms.get(item)), 3), "uom": uoms.get(item)})

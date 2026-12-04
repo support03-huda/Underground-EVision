@@ -230,6 +230,7 @@
   "airtel_booking_date",
   "cb_airtel_booking",
   "airtel_booking_ref",
+  "sec_airtel_orders",
   "airtel_bookings",
   "sec_material_summary",
   "material_received_qty",
@@ -1961,6 +1962,11 @@
    "depends_on": "eval:doc.airtel_booking_status=='Booked'"
   },
   {
+   "fieldname": "sec_airtel_orders",
+   "fieldtype": "Section Break",
+   "hide_border": 1
+  },
+  {
    "fieldname": "airtel_bookings",
    "fieldtype": "Table",
    "label": "Airtel Portal Orders",
@@ -3249,7 +3255,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-03 16:30:00.000000",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

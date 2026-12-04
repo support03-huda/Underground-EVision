@@ -90,14 +90,21 @@ class UGBillingCertificate(Document):
 		from underground.underground.doctype.ug_invoice.ug_invoice import notify, role_users
 
 		if self.certificate_type == "ATC":
-			site = frappe.db.get_value("UG Site", self.ug_site, ["atc_status", "atc_date"], as_dict=True)
+			site = frappe.db.get_value("UG Site", self.ug_site, ["atc_status", "atc_date", "clock_off_date"], as_dict=True)
 			values = {}
 			if site and site.atc_status != "Approved":
 				values["atc_status"] = "Approved"
 			if site and not site.atc_date:
 				values["atc_date"] = self.certificate_date
+			# 2026-12-04: test run 2 - the AT clearance date on the certificate is the clock-off; it was left blank
+			if site and not site.clock_off_date and self.get("at_clearance_date"):
+				values["clock_off_date"] = self.at_clearance_date
 			if values:
 				frappe.db.set_value("UG Site", self.ug_site, values)
+				# 2026-12-04: and the site's stage / Billing Ready follow at once (they waited for the next site save)
+				from underground.underground.doctype.ug_site.ug_site import refresh_site
+
+				refresh_site(self.ug_site)
 		notify([*role_users("UG Billing Invoicing"), *role_users("UG Material")], self,  # 2026-12-01: + Material (process sheet)
 		       _("{0} received: Job {1}").format(self.certificate_type, self.job_id or self.ug_site),
 		       _("{0} certificate {1} dated {2} is uploaded; the {0} billing is due.{3}").format(

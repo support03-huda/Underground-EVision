@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-12-04
 # Copyright (c) 2026, huda and contributors
 """Vendor billing (2026-11-25): the vendor cost of a site (Vendor Rate x Total Length) is paid in slabs,
 each a percent of the whole cost (percents in UG Settings):
@@ -65,6 +65,10 @@ def eligibility(site, slab, amount, total_length, vendor):
 	"""2026-11-25: (amount the vendor can get today for this slab, why). T&D and Cable Blowing open in step
 	with the progress (Daily Progress); the rest open fully once their stage is reached."""
 	scope_km = flt(site.get("td_scope_km")) or flt(total_length) / 1000
+	# 2026-12-04: test run 2 - the work ended at 880 m against a PO scope of 900 m, so T&D / Blowing stayed at 98%
+	# for good. Once the final civil length is entered, that is the scope.
+	if flt(site.get("final_civil_length")):
+		scope_km = flt(site.get("final_civil_length")) / 1000
 	if slab == "Mobilisation":
 		return (amount, "Open") if vendor else (0, "Vendor not set")
 	if slab == "T&D + Chamber":

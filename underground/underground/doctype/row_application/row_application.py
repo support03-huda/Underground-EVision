@@ -1,4 +1,4 @@
-# Last edited: 2026-12-01
+# Last edited: 2026-12-04
 # Copyright (c) 2026, huda and contributors
 """ROW Application — one record per authority on a site's route (the ROW Tracker).
 
@@ -30,6 +30,14 @@ class ROWApplication(Document):
 		self.track_attempts()
 		self.set_calculated()
 		self.set_airtel_payment()  # 2026-12-01
+		self.validate_permission_letter()  # 2026-12-04
+
+	def validate_permission_letter(self):
+		"""2026-12-04: test run 2 - a ROW was marked Permission Received with no permission letter attached. The
+		letter is needed when it is marked Received (data imports are left alone)."""
+		if (self.permission_status == "Received" and not self.permission_letter and not frappe.flags.in_import
+				and self.has_value_changed("permission_status")):
+			frappe.throw(_("Attach the Permission Letter before marking the permission Received."))
 
 	def set_airtel_payment(self):
 		"""2026-12-01: totals and ageing of the Airtel ROW payment (as in the Airtel ROW payment dashboard): ageing from

@@ -260,7 +260,8 @@ class UGSite(Document):
 				indicator="orange",
 				alert=True,
 			)
-		elif not zone and not self.zone:
+		# 2026-12-04: test run 2 - this came on every save of a site with no area; now only when the location is new / moved
+		elif not zone and not self.zone and (moved or self.is_new()):
 			frappe.msgprint(
 				_("No area found for this location. Add the area boundary or centre in UG Zone, or pick the area by hand."),
 				indicator="orange",
@@ -969,6 +970,10 @@ class UGSite(Document):
 		# VLC comes early (with CWIP, before the survey); material starts once Airtel approves the Job ID.
 		if self.material_dispatched or (self.job_id and self.job_id_approval_status == "Approved"):
 			return STAGES[5]
+		# 2026-12-04: test run 2 - the CWIP ID comes with the PO, so a feasible site jumped from Survey straight to
+		# stage 5 and "4 - SLD and Exceptions" never showed. It stays at SLD until the SLD is prepared (or uploaded).
+		if not (self.sld_prepared or self.airtel_works_upload_status == "Accepted"):
+			return STAGES[3]
 		if self.cwip_id or self.vlc_code or self.row_count or self.job_id or self.airtel_works_upload_status == "Accepted":
 			return STAGES[4]
 		if self.site_feasibility == "Feasible":
@@ -1012,6 +1017,30 @@ class UGSite(Document):
 		return norm(self.get(fieldname)) != norm(previous.get(fieldname))
 
 	def validate_gates(self):
+		# 2026-12-04: test run 2 - a survey was marked Done (and approved) with no length, feasibility or photo.
+		# Done now needs the survey date, the feasibility, a photo, and the length when Feasible.
+		if self.survey_status == "Done" and self.changed("survey_status"):
+			missing = []
+			if not self.survey_actual_date:
+				missing.append(_("Survey Actual Date"))
+			if not self.site_feasibility:
+				missing.append(_("Site Feasibility"))
+			if self.site_feasibility == "Feasible" and not flt(self.survey_length):
+				missing.append(_("Survey Length"))
+			if not any(row.photo for row in self.get("survey_photos") or []):
+				missing.append(_("at least one survey photo"))
+			if missing:
+				frappe.throw(_("Before marking the survey Done, fill:") + "<br>• " + "<br>• ".join(missing),
+				             title=_("Survey not complete"))
+		# 2026-12-04: test run 2 - the release date could be moved after Daily Progress already entered; it may not be
+		# later than the first DPR date (nor in the future)
+		if self.execution_release_date and self.changed("execution_release_date") and not self.is_new():
+			if getdate(self.execution_release_date) > getdate(today()):
+				frappe.throw(_("Execution Release Date cannot be in the future."))
+			first = frappe.db.get_value("UG Daily Progress", {"ug_site": self.name}, "min(progress_date)")
+			if first and getdate(self.execution_release_date) > getdate(first):
+				frappe.throw(_("Execution Release Date cannot be after the first Daily Progress ({0}).").format(
+					frappe.format(first, {"fieldtype": "Date"})))
 		# 2026-12-04: test run - OTDR "Passed" went in with no report attached
 		if self.otdr_status == "Passed" and not self.otdr_report and self.changed("otdr_status"):
 			frappe.throw(_("Attach the OTDR report before marking OTDR / Testing Passed."))
@@ -1052,8 +1081,10 @@ class UGSite(Document):
 			missing.append(_("ROW permissions all received (or ROW not required)"))
 		if not self.job_id or self.job_id_mapping_status != "Correct":
 			missing.append(_("Job ID mapped (mapping status Correct)"))
-		if not self.material_dispatched:
-			missing.append(_("material dispatched"))
+		# 2026-12-04: test run 2 - with Material Dispatched now meaning "everything sent", a site with part of its
+		# material (24F 649 of 918 m) could not be released. Release needs some material at the site, not all of it.
+		if not (self.material_dispatched or flt(self.material_received_qty) > 0):
+			missing.append(_("material at the site"))
 		if not (self.execution_vendor or self.team_vendor):
 			missing.append(_("execution vendor / team assigned"))
 		if missing:

@@ -1,4 +1,4 @@
-// Last edited: 2026-12-03  (2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-04  (2026-12-04: KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -421,7 +421,11 @@ function fill_from_kmz(frm) {
 	}).then(({ message: kmz }) => {
 		if (!kmz) return;
 		const notes = [...(kmz.warnings || [])];
-		if (kmz.node_id && frm.doc.node_id && kmz.node_id !== frm.doc.node_id) {
+		// 2026-12-04: test run 2 - the KMZ gives "PATAS" for node "PATAS/KHADKIGAON": the same node, only shorter.
+		// Compared on letters / digits only, a node that starts with the other's name is no mismatch.
+		const ug_norm = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+		const [kn, sn] = [ug_norm(kmz.node_id), ug_norm(frm.doc.node_id)];
+		if (kn && sn && !(kn.startsWith(sn) || sn.startsWith(kn))) {
 			notes.push(__("This KMZ is for node {0}, but the site is node {1}. Check the file.", [kmz.node_id, frm.doc.node_id]));
 		}
 		const set = {
