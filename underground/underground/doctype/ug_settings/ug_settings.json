@@ -7,6 +7,7 @@
  "field_order": [
   "sec_depth",
   "standard_trench_depth",
+  "photo_max_distance_km",
   "sec_alerts",
   "kmz_due_day",
   "feasibility_due_day",
@@ -98,6 +99,12 @@
    "fieldtype": "Float",
    "label": "Standard Trench Depth (m)",
    "default": "1.2"
+  },
+  {
+   "fieldname": "photo_max_distance_km",
+   "fieldtype": "Float",
+   "label": "Photo Max Distance (km)",
+   "default": "5"
   },
   {
    "fieldname": "sec_alerts",
@@ -548,7 +555,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-02 13:00:00.000000",
+ "modified": "2026-12-04 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

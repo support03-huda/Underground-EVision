@@ -49,6 +49,32 @@ class UGDailyProgress(Document):
 			frappe.throw(_("Progress cannot be negative."))
 		self.show_ibd = int(bool(site.ibd_included) or site.work_type in ("IBD", "FTTB"))
 		self.check_approval()  # 2026-11-28
+		self.check_cable_at_site()  # 2026-12-04
+
+	def check_cable_at_site(self):
+		"""2026-12-04: test run 3 - 880 m of cable blowing was approved while only 649 m of cable had reached the
+		site. The blowing so far (approved DPRs + this one) is checked against the cable received at the site; more
+		is shown as a warning (cable may also come from outside the ERP), not stopped."""
+		if not flt(self.cable_blowing_km):
+			return
+		from underground.erp_stock import item_groups
+		from underground.underground.doctype.ug_material_request.ug_material_request import to_metres
+
+		groups = item_groups()
+		uoms = dict(frappe.get_all("UG Material Item", fields=["name", "uom"], as_list=True))
+		rows = frappe.get_all("UG Site Material", filters={"parent": self.ug_site, "parenttype": "UG Site"},
+		                      fields=["item", "received_qty"])
+		cable_m = sum(to_metres(flt(r.received_qty), uoms.get(r.item)) for r in rows if groups.get(r.item) == "Cable")
+		if not cable_m:
+			return
+		done_km = sum(flt(k) for k in frappe.get_all("UG Daily Progress", filters={"ug_site": self.ug_site,
+		              "approval_status": "Approved", "name": ("!=", self.name)}, pluck="cable_blowing_km"))
+		blown_m = (flt(done_km) + flt(self.cable_blowing_km)) * 1000
+		if blown_m > cable_m + 1:
+			frappe.msgprint(_("Cable blowing so far is {0} m, but only {1} m of cable has reached the site ({2} m more). "
+			                  "Check the material sent to the site.").format(flt(blown_m, 1), flt(cable_m, 1),
+			                                                                 flt(blown_m - cable_m, 1)),
+			                indicator="orange", title=_("More Cable Than Received"))
 
 	def check_approval(self):
 		"""2026-11-28: status changes only through Approve / Reject; an approved DPR is locked; a changed

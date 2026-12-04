@@ -1,4 +1,4 @@
-// Last edited: 2026-12-04  (2026-12-04: KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-04  (2026-12-04: Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -845,7 +845,10 @@ const UG_STEPS = [
 		done: (d) => d.row_required === "No" || UG_ROW_DONE.includes(d.row_overall_status) },
 	{ short: __("Job ID"), tab: "tab_job", stage: "5 - CWIP, ROW, Job ID, VLC",
 		done: (d) => !!d.job_id && d.job_id_approval_status === "Approved" },
-	{ short: __("Material"), tab: "tab_material", stage: "6 - Material", done: (d) => !!cint(d.material_dispatched) },
+	// 2026-12-04: test run 3 - part of the cable never came, so Material stayed open on a Completed site; a site
+	// released for execution (it needs material at the site) has its Material step done
+	{ short: __("Material"), tab: "tab_material", stage: "6 - Material",
+		done: (d) => !!cint(d.material_dispatched) || !!d.execution_release_date },
 	{ short: __("Execution"), tab: "tab_execution", stage: "7 - Execution",
 		done: (d) => d.otdr_status === "Passed" || !["", null, undefined, "Pending"].includes(d.ff1_submission_status) },
 	{ short: __("FF1 / PP"), tab: "tab_ff1", stage: "8 - FF1, PP, ATC",
@@ -870,7 +873,8 @@ const UG_STEP_EXTRA = [
 		[d.row_required === "Yes" && !UG_ROW_DONE.includes(d.row_overall_status), ug_is(d.row_overall_status, __("ROW permissions"))]]) },
 	{ date: () => null, left: (d) => ug_left([[!d.job_id, __("Enter the Job ID")],
 		[d.job_id_approval_status !== "Approved", ug_is(d.job_id_approval_status, __("Job ID approval"))]]) },
-	{ date: (d) => d.airtel_booking_date, left: (d) => ug_left([[!cint(d.material_dispatched), __("Send material to the site")]]) },
+	{ date: (d) => d.airtel_booking_date, left: (d) => ug_left([[!cint(d.material_dispatched) && !d.execution_release_date,
+		__("Send material to the site")]]) },
 	{ date: (d) => d.final_length_date || d.execution_start_date, left: (d) => ug_left([[d.otdr_status !== "Passed", ug_is(d.otdr_status, __("OTDR test"))]]) },
 	{ date: (d) => d.pp_closure_date || d.ff1_submission_date, left: (d) => ug_left([
 		[d.ff1_submission_status !== "Accepted", ug_is(d.ff1_submission_status, __("FF1 submission"))],

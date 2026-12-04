@@ -50,6 +50,8 @@ class UGMaterialReco(Document):
 		if self.approval_mail and self.status in ("Draft", "Sent to Airtel"):
 			self.status = "Approved"
 			self.approved_on = self.approved_on or today()
+		if self.has_value_changed("status"):
+			check_sent_on(self)  # 2026-12-04: only when it turns Approved, old recos are left alone
 		# 2026-11-21: totals of each line as in Airtel's sheet
 		for row in self.lines:
 			meta = frappe.db.get_value("UG Material Item", row.item, ["reco_column", "uom"], as_dict=True) or {}
@@ -59,6 +61,16 @@ class UGMaterialReco(Document):
 			row.total_consumption = flt(flt(row.consumed_open) + flt(row.consumed_hdd) + flt(row.wastage_norm)
 			                            + flt(row.extra_wastage) + flt(row.mapa), 3)
 			row.recover = flt(row.balance - row.total_consumption - flt(row.old_inv_qty), 3)  # 2026-11-28: less Old Inv
+		self.warn_shortage()
+
+	def warn_shortage(self):
+		"""2026-12-04: test run 3 - a line used more than reached the site (negative "recover") and nothing said so."""
+		short = [_("{0}: {1} {2} more used than received").format(row.item, flt(-row.recover, 3), row.uom or "")
+		         for row in self.lines if flt(row.recover) < 0]
+		if short:
+			frappe.msgprint("<br>".join(short) + "<br>" + _("Book the missing receipt / transfer to the site, or check the "
+			                                               "consumption, before sending to Airtel."),
+			                indicator="orange", title=_("Material Short at Site"))
 
 	def on_update(self):
 		# 2026-11-21: the site's Reconciliation follows the reco
@@ -183,8 +195,13 @@ class UGMaterialReco(Document):
 			group_items = [i for i in sorted(received) if (items.get(i) or {}).get("item_group") == group]
 			if not length or not group_items or any(flt(consumed.get(i)) for i in group_items):
 				continue
-			for item in group_items:
+			for n, item in enumerate(group_items):
 				take = min(length, max(0, flt(received.get(item)) - flt(transferred.get(item))))
+				# 2026-12-04: test run 3 - ATC said 885 m of cable, only 649 m reached the site: capping at 649 hid the
+				# 236 m gap. The last item of the group takes whatever ATC length is left, so the gap shows as a
+				# negative "recover" (more used than received) and is warned about on save.
+				if n == len(group_items) - 1:
+					take = length
 				if take <= 0:
 					continue
 				consumed[item] = flt(take, 3)
@@ -642,7 +659,15 @@ def mark_approved(name, approved_by=None, approved_on=None):
 	return doc.status
 
 
+def check_sent_on(doc):
+	"""2026-12-04: test run 3 - a reco mailed outside the ERP was approved and the site's MRS mail date stayed blank.
+	Approving needs the Sent On date (filled by itself when it is sent from here)."""
+	if doc.status == "Approved" and not doc.sent_on:
+		frappe.throw(_("Enter Sent On (the date the reco was mailed to Airtel) before approving."))
+
+
 def approve(doc, approved_by=None, approved_on=None):
+	check_sent_on(doc)  # 2026-12-04
 	doc.db_set({"status": "Approved", "approved_by_airtel": approved_by or doc.approved_by_airtel,
 	            "approved_on": approved_on or doc.approved_on or today()})
 	doc.reload()

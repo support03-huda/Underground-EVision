@@ -1,4 +1,4 @@
-# Last edited: 2026-12-03
+# Last edited: 2026-12-04
 # Copyright (c) 2026, huda and contributors
 """Shared helpers for the UG Fiber ERP: settings, stage SLA and alert recipients."""
 
@@ -8,6 +8,7 @@ from frappe.utils import flt
 SETTINGS_DEFAULTS = {
 	"standard_trench_depth": 1.2,
 	"kmz_due_day": 7,
+	"photo_max_distance_km": 5,  # 2026-12-04: starting value only; UG Settings decides
 	"feasibility_due_day": 21,
 	"cwip_due_day": 25,
 	"site_overdue_day": 150,
@@ -91,6 +92,47 @@ def fill_photo_locations(doc, method=None):
 			elif row.get("__islocal"):
 				frappe.msgprint(frappe._("Row {0} of {1}: no location found on the photo. Enter latitude and longitude by hand.").format(
 					row.idx, frappe._(df.label)), indicator="orange", alert=True)
+		check_photo_distance(doc, df)
+
+
+def site_points(site):
+	"""2026-12-04: (lon, lat) points of a site: KMZ site and start points and the KMZ route."""
+	s = frappe.db.get_value("UG Site", site, ["kmz_latitude", "kmz_longitude", "kmz_start_latitude", "kmz_start_longitude",
+	                                          "survey_latitude", "survey_longitude", "kmz_map"], as_dict=True) or {}
+	points = [(flt(s.get(f"{p}_longitude")), flt(s.get(f"{p}_latitude"))) for p in ("kmz", "kmz_start", "survey")]
+	try:
+		for feature in (frappe.parse_json(s.get("kmz_map") or "{}") or {}).get("features", []):
+			geometry = feature.get("geometry") or {}
+			coords = geometry.get("coordinates") or []
+			coords = [coords] if geometry.get("type") == "Point" else coords
+			points += [(flt(c[0]), flt(c[1])) for c in coords if isinstance(c, (list, tuple)) and len(c) >= 2]
+	except Exception:
+		pass
+	return [p for p in points if p[0] and p[1]]
+
+
+def check_photo_distance(doc, df):
+	"""2026-12-04: test run 3 - a photo taken ~200 km from the site went in with no word. A new photo farther than
+	UG Settings -> Photo Max Distance (km) from the site's KMZ points / route is warned about."""
+	from underground.kmz_reader import haversine
+
+	rows = [r for r in doc.get(df.fieldname) if r.get("__islocal") and flt(r.latitude) and flt(r.longitude)]
+	site = doc.name if doc.doctype == "UG Site" else doc.get("ug_site")
+	limit = flt(get_setting("photo_max_distance_km"))
+	if not rows or not site or not limit:
+		return
+	points = site_points(site) if doc.doctype != "UG Site" or not doc.is_new() else []
+	if doc.doctype == "UG Site":
+		points = [(flt(doc.get(f"{p}_longitude")), flt(doc.get(f"{p}_latitude"))) for p in ("kmz", "kmz_start")] + points
+		points = [p for p in points if p[0] and p[1]]
+	if not points:
+		return
+	for row in rows:
+		km = min(haversine(row.longitude, row.latitude, lon, lat) for lon, lat in points) / 1000
+		if km > limit:
+			frappe.msgprint(frappe._("Row {0} of {1}: the photo was taken {2} km from the site (more than {3} km). "
+			                         "Is it the right photo?").format(row.idx, frappe._(df.label), flt(km, 1), flt(limit, 1)),
+			                indicator="orange", title=frappe._("Photo Far From Site"))
 
 
 # 2026-11-28: who may do what - UG Settings "Who Can Do What" (Role lists). These defaults are only the starting

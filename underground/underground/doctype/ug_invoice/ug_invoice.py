@@ -908,8 +908,11 @@ def job_finance(site):
 	"""Physical progress and financial progress of one job, for the site's Billing tab."""
 	frappe.has_permission("UG Site", "read", site, throw=True)
 	s = frappe.get_doc("UG Site", site)
-	td = flt(s.td_cumulative_km) / flt(s.td_scope_km) * 100 if flt(s.td_scope_km) else 0
-	optical_km = flt(s.po_optical_length) / 1000
+	# 2026-12-04: test run 3 - this showed 97.8% (PO 900 m) while the vendor slabs showed 100% (final 880 m).
+	# Once the final lengths are entered they are the scope here too.
+	scope_km = flt(s.final_civil_length) / 1000 or flt(s.td_scope_km)
+	td = flt(s.td_cumulative_km) / scope_km * 100 if scope_km else 0
+	optical_km = (flt(s.final_optical_length) or flt(s.po_optical_length)) / 1000
 	blow = flt(s.cable_blowing_cumulative_km) / optical_km * 100 if optical_km else 0
 	physical = [
 		(_("Survey and SLD"), 100 if s.sld_prepared else 50 if s.site_feasibility == "Feasible" else 0),

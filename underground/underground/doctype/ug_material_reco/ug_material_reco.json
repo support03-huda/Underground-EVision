@@ -262,8 +262,8 @@
    "fieldname": "sent_on",
    "fieldtype": "Datetime",
    "label": "Sent On",
-   "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "read_only_depends_on": "eval:doc.sent_to"
   },
   {
    "fieldname": "cb3",
@@ -322,7 +322,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-01 20:00:00.000000",
+ "modified": "2026-12-04 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Material Reco",
