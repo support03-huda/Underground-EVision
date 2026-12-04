@@ -659,15 +659,16 @@ def mark_approved(name, approved_by=None, approved_on=None):
 	return doc.status
 
 
-def check_sent_on(doc):
+def check_sent_on(doc, approving=False):
 	"""2026-12-04: test run 3 - a reco mailed outside the ERP was approved and the site's MRS mail date stayed blank.
-	Approving needs the Sent On date (filled by itself when it is sent from here)."""
-	if doc.status == "Approved" and not doc.sent_on:
+	Approving needs the Sent On date (filled by itself when it is sent from here).
+	2026-12-04 (test run 4): Mark Approved checks before the status changes, so it passes approving=True."""
+	if (approving or doc.status == "Approved") and not doc.sent_on:
 		frappe.throw(_("Enter Sent On (the date the reco was mailed to Airtel) before approving."))
 
 
 def approve(doc, approved_by=None, approved_on=None):
-	check_sent_on(doc)  # 2026-12-04
+	check_sent_on(doc, approving=True)  # 2026-12-04
 	doc.db_set({"status": "Approved", "approved_by_airtel": approved_by or doc.approved_by_airtel,
 	            "approved_on": approved_on or doc.approved_on or today()})
 	doc.reload()

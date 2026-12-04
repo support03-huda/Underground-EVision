@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-12-04
 # Copyright (c) 2026, huda and contributors
 """2026-11-28: delete ALL UG sites (test / sample data) with everything made for them, but KEEP the store stock
 (opening receipts into the store warehouses Pune Warje / Raigad), masters and settings. Unlike dev_reset this does
@@ -131,6 +131,8 @@ def purge(confirm=None, step=None, only=None):
 			prefixes |= {o.split(".")[0] for o in options.splitlines() if o.strip()}
 		state = (frappe.db.get_single_value("UG Settings", "state_code") or "MH").strip().upper()
 		prefixes.add(f"{state}-")
+		# 2026-12-04: sites named with a district code (MH12-UG-...) start again too
+		prefixes |= {f"{c.strip().upper()}-" for c in frappe.get_all("UG District", pluck="area_code") if (c or "").strip()}
 		for prefix in prefixes:
 			frappe.db.sql("delete from `tabSeries` where name like %s", (prefix.replace("%", r"\%") + "%",))
 		out["Series reset"] = sorted(prefixes)
