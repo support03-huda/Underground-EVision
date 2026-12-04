@@ -1,4 +1,4 @@
-# Last edited: 2026-12-04  (Assignments board: COO approves PMs there, number cards by status)
+# Last edited: 2026-12-04  (Assignments board: COO approves PMs there; every assignment change notified)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -122,6 +122,7 @@ class UGSite(Document):
 			notify_coo(self, kind)
 		if self.flags.get("vendor_assigned"):  # 2026-11-30
 			notify_vendor_assigned(self)
+		notify_unassigned(self)  # 2026-12-04
 		if self.flags.get("survey_approval_request"):  # 2026-12-01
 			notify_survey_approval(self)
 		changed = {f: self.get(f) for f in PROPAGATED_FIELDS if self.has_value_changed(f)}
@@ -1590,6 +1591,21 @@ def reject_survey(site, reason):
 	return set_survey_approval(site, "Rejected", reason)
 
 
+def notify_unassigned(site):
+	"""2026-12-04: user's ask - every assignment change is notified: the Project Manager / Supervisor / Vendor taken off
+	a site (another person picked, or cleared) is told."""
+	from underground.vendor_billing import notify
+
+	before = site.get_doc_before_save()
+	if not before:
+		return
+	label = " ".join(filter(None, [site.node_id, site.node_name])) or site.name
+	for kind, a in ASSIGNMENTS.items():
+		old_user = before.get(a["user_field"])
+		if old_user and site.has_value_changed(a["field"]) and old_user != site.get(a["user_field"]):
+			notify([old_user], _("You are no longer the {0} of site {1}").format(_(kind), label)[:140], site)
+
+
 def notify_vendor_assigned(site):
 	"""2026-11-30: the vendor's login gets "<PM> has assigned site <node> to you on <date time>" (bell alert, and a phone
 	push through underground.push). Date / time in the system's format."""
@@ -1667,7 +1683,7 @@ def get_assignment(site, kind):
 	return doc, a
 
 
-def notify_assignment_change(doc, kind, subject, note, action=None):
+def notify_assignment_change(doc, kind, subject, note, action=None, skip_assignee=False):
 	"""Tell the Admins, the Back Office and the site's Project Manager."""
 	from frappe.utils import get_url_to_form
 
@@ -1676,6 +1692,11 @@ def notify_assignment_change(doc, kind, subject, note, action=None):
 	message = f'<p>{note}</p><p><a href="{get_url_to_form("UG Site", doc.name)}">{_("Open the site")}</a>'
 	message += f" {_('and')} {action}.</p>" if action else "</p>"
 	recipients = {"Administrator", *get_role_users("UG Admin", "UG MIS"), doc.pm_user}
+	# 2026-12-04: the assigned person too (Admin may act on their behalf), and the COO for a PM assignment
+	if not skip_assignee:
+		recipients.add(doc.get(ASSIGNMENTS[kind]["user_field"]))
+	if kind in COO_FIRST:
+		recipients.update(get_role_users(COO_ROLE))
 	recipients.discard(frappe.session.user)
 	send_emails = cint(get_setting("send_emails"))
 	for user in filter(None, recipients):
@@ -1834,6 +1855,10 @@ def coo_decide_assignment(site, kind, approve, remarks=None):
 		doc.db_set({f"{p}_approval_status": "Pending", f"{p}_request_date": today(), f"{p}_approval_remarks": None})
 		doc.add_comment("Comment", _("COO approved {0} {1}; asked {1} to approve.").format(_(kind), person))
 		send_assignment_request(doc, kind)
+		# 2026-12-04: MIS / Admin are told the COO said yes (the PM is asked by the request above)
+		notify_assignment_change(doc, kind, _("COO approved {0} {1} for site {2}").format(_(kind), person, label),
+		                         _("COO approved {0} {1}; waiting for {1} to accept.").format(_(kind), person),
+		                         skip_assignee=True)
 	else:
 		doc.db_set({f"{p}_approval_status": "Rejected by COO", f"{p}_approved_on": today(), f"{p}_approval_remarks": remarks})
 		note = _("COO rejected {0} {1}. Remarks: {2}").format(_(kind), person, frappe.utils.escape_html(remarks))
