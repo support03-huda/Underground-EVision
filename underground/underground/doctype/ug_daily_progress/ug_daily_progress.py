@@ -1,4 +1,4 @@
-# Last edited: 2026-12-02
+# Last edited: 2026-12-04
 # Copyright (c) 2026, huda and contributors
 """UG Daily Progress — what the field team finished on one site in one day.
 
@@ -8,7 +8,7 @@ progress counts in the site's T&D / Blowing totals (and so in vendor billing). A
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt, getdate, now_datetime
+from frappe.utils import flt, getdate, now_datetime, today
 
 from underground.underground.doctype.ug_site.ug_site import refresh_site
 from underground.utils import can
@@ -29,6 +29,9 @@ class UGDailyProgress(Document):
 		)
 		if not site.execution_release_date:
 			frappe.throw(_("Site {0} has not been released for execution yet.").format(self.ug_site))
+		# 2026-12-04: test run on live - a DPR dated tomorrow was accepted
+		if getdate(self.progress_date) > getdate(today()):
+			frappe.throw(_("Progress date cannot be in the future."))
 		if getdate(self.progress_date) < getdate(site.execution_release_date):
 			frappe.throw(
 				_("Progress date is before the site's Execution Release Date ({0}).").format(

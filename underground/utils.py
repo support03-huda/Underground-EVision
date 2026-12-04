@@ -1,4 +1,4 @@
-# Last edited: 2026-12-01
+# Last edited: 2026-12-03
 # Copyright (c) 2026, huda and contributors
 """Shared helpers for the UG Fiber ERP: settings, stage SLA and alert recipients."""
 
@@ -65,7 +65,9 @@ def photo_location(file_url):
 	if found is None:
 		file_doc = frappe.get_doc("File", {"file_url": file_url})
 		found = read_photo(file_doc.get_content())
-		frappe.cache.set_value(key, found, expires_in_sec=86400)
+		# 2026-12-03: only a found location is kept - a miss (before the reader learnt a format) is read again next time
+		if found.get("latitude") is not None:
+			frappe.cache.set_value(key, found, expires_in_sec=86400)
 	return found
 
 

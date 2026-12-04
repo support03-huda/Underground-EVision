@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-12-04
 # Copyright (c) 2026, huda and contributors
 """UG Material Reco — Airtel's "Material Reco with Contractor" for one job, made by the system.
 
@@ -64,7 +64,13 @@ class UGMaterialReco(Document):
 		# 2026-11-21: the site's Reconciliation follows the reco
 		status = {"Sent to Airtel": "Submitted", "Approved": "Approved", "Rejected": "Rework"}.get(self.status)
 		if status:
-			frappe.db.set_value("UG Site", self.ug_site, "reconciliation_status", status)
+			values = {"reconciliation_status": status}
+			# 2026-12-04: and its MRS mail / approval dates (the test run left them blank on the site)
+			if self.get("sent_on"):
+				values["mrs_mail_sent_date"] = getdate(self.sent_on)
+			if self.status == "Approved":
+				values["mrs_approval_date"] = getdate(self.approved_on or today())
+			frappe.db.set_value("UG Site", self.ug_site, values)
 
 	def fill_from_system(self):
 		"""2026-11-21: receipts by source, returns, consumption and wastage from the site's stock records."""
@@ -145,6 +151,7 @@ class UGMaterialReco(Document):
 				elif d.movement == "Consumption (CWIP-CL)":
 					add(oracle, d.qty_out - d.qty_in)
 		self.fill_atc()
+		self.consumption_from_atc(items, received, transferred, consumed)
 
 		self.set("lines", [])
 		for item in sorted(set(received) | set(consumed) | set(transferred) | set(oracle), key=lambda i: COLUMNS.index(
@@ -165,6 +172,25 @@ class UGMaterialReco(Document):
 			})
 		self.sources_json = json.dumps(sources)
 		self.validate_lines_only()
+
+	def consumption_from_atc(self, items, received, transferred, consumed):
+		"""2026-12-04: test run on live - DPRs showed 880 m laid but the reco said 0 used and the whole stock "to
+		recover", because no consumption was booked. When a Duct / Cable item has no consumption booked, the ATC
+		length is taken as used: civil length for Duct, optical length for Cable, shared over that group's items in
+		order, each up to what is left at the site. Booked consumption always wins."""
+		lengths = {"Duct": flt(self.atc_civil_length), "Cable": flt(self.atc_optical_length)}
+		for group, length in lengths.items():
+			group_items = [i for i in sorted(received) if (items.get(i) or {}).get("item_group") == group]
+			if not length or not group_items or any(flt(consumed.get(i)) for i in group_items):
+				continue
+			for item in group_items:
+				take = min(length, max(0, flt(received.get(item)) - flt(transferred.get(item))))
+				if take <= 0:
+					continue
+				consumed[item] = flt(take, 3)
+				length -= take
+				if length <= 0:
+					break
 
 	def validate_lines_only(self):
 		for row in self.lines:

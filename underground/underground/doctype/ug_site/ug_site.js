@@ -1,4 +1,4 @@
-// Last edited: 2026-12-03  (2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-03  (2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -851,6 +851,34 @@ const UG_STEPS = [
 	{ short: __("Billing"), tab: "tab_billing", stage: "9 - Closure and Billing", done: (d) => d.billing_status === "Paid" },
 ];
 
+// 2026-12-03: for each step (same order as UG_STEPS) the day it was done and what is still left - shown on the
+// step, in its hover card and in the "Next" line of the Stage Journey. Only fields already on the site.
+const ug_left = (pairs) => pairs.filter(([missing]) => missing).map(([, text]) => text);
+const ug_is = (v, label) => __("{0}: {1}", [label, __(v || "Pending")]);
+const UG_STEP_EXTRA = [
+	{ date: (d) => d.po_start_date, left: (d) => ug_left([[!d.po_number, __("Attach the PO PDF")]]) },
+	{ date: (d) => d.kmz_received_date, left: (d) => ug_left([[!d.kmz_file, __("Attach the KMZ")], [!cint(d.kmz_received), __("Tick KMZ Received")]]) },
+	{ date: (d) => d.survey_actual_date, left: (d) => ug_left([[d.survey_status !== "Done", ug_is(d.survey_status, __("Survey"))],
+		[d.survey_photos_received !== "Yes", __("Add the geo-tagged survey photos")]]) },
+	{ date: (d) => d.sld_upload_date, left: (d) => ug_left([[!cint(d.sld_prepared), __("Tick SLD Prepared")], [!d.sld_file, __("Attach the SLD")]]) },
+	{ date: (d) => d.vlc_request_date, left: (d) => ug_left([[!d.cwip_id, __("Enter the CWIP ID")], [!d.vlc_code, __("Enter the VLC Code")]]) },
+	{ date: () => null, left: (d) => ug_left([[!d.row_required, __("Set ROW Required")],
+		[d.row_required === "Yes" && !UG_ROW_DONE.includes(d.row_overall_status), ug_is(d.row_overall_status, __("ROW permissions"))]]) },
+	{ date: () => null, left: (d) => ug_left([[!d.job_id, __("Enter the Job ID")],
+		[d.job_id_approval_status !== "Approved", ug_is(d.job_id_approval_status, __("Job ID approval"))]]) },
+	{ date: (d) => d.airtel_booking_date, left: (d) => ug_left([[!cint(d.material_dispatched), __("Send material to the site")]]) },
+	{ date: (d) => d.final_length_date || d.execution_start_date, left: (d) => ug_left([[d.otdr_status !== "Passed", ug_is(d.otdr_status, __("OTDR test"))]]) },
+	{ date: (d) => d.pp_closure_date || d.ff1_submission_date, left: (d) => ug_left([
+		[d.ff1_submission_status !== "Accepted", ug_is(d.ff1_submission_status, __("FF1 submission"))],
+		[!["No PP", "All Closed", "", null, undefined].includes(d.pp_closure_status), ug_is(d.pp_closure_status, __("Punch points"))]]) },
+	{ date: (d) => d.atc_date, left: (d) => ug_left([[d.atc_status !== "Approved", ug_is(d.atc_status, __("ATC"))]]) },
+	{ date: (d) => d.handover_date, left: (d) => ug_left([[d.handover_status !== "Handed Over", ug_is(d.handover_status, __("Handover"))]]) },
+	{ date: (d) => d.financial_closure_date || d.invoice_date, left: (d) => ug_left([[d.billing_status !== "Paid", ug_is(d.billing_status, __("Billing"))]]) },
+];
+UG_STEPS.forEach((step, i) => Object.assign(step, UG_STEP_EXTRA[i] || {}));
+const ug_role_name = (role) => __(role || "").replace(/^UG /, "");
+const ug_short_date = (v) => (v ? moment(frappe.datetime.str_to_obj(v)).format("D MMM") : "");
+
 function ug_stage_slas() {
 	if (!frappe._ug_stage_slas) {
 		frappe._ug_stage_slas = frappe
@@ -864,6 +892,7 @@ function ug_stage_slas() {
 function render_stage_journey(frm) {
 	const wrapper = $(frm.layout.wrapper);
 	wrapper.find(".ug-journey").remove();
+	$("body > .ug-pop").prop("hidden", true);  // 2026-12-03: no hover card left over from the last render
 	if (frm.is_new()) return;
 	ug_stage_slas().then((slas) => {
 		wrapper.find(".ug-journey").remove();
@@ -878,6 +907,7 @@ function render_stage_journey(frm) {
 		const done = flow.map((s) => ended === "done" || !!s.done(d));
 		const current = ended ? -1 : done.indexOf(false);
 		const states = {};
+		const info = [];  // 2026-12-03: what the hover card shows
 		const steps = flow.map((s, i) => {
 			const sla = slas[s.stage] || {};
 			const state = ended === "stopped" ? "todo" : done[i] ? "done" : i === current ? (overdue ? "late" : "now") : "todo";
@@ -887,9 +917,16 @@ function render_stage_journey(frm) {
 			const days = sla.end_day != null ? __("Day {0}–{1}", [cint(sla.start_day), cint(sla.end_day)]) : "";
 			const tip = [s.short, s.stage, days, sla.owner_role].filter(Boolean).join(" · ");
 			const dot = state === "done" ? frappe.utils.icon("check", "xs") : i + 1;
-			return `<button type="button" class="ug-step ${state}" data-tab="${s.tab}" title="${frappe.utils.escape_html(tip)}">
+			// 2026-12-03: a short line under each step - Done / Now / Late, or the day the step is due
+			const when = s.date ? s.date(d) : null;
+			const sub = state === "done" ? ug_short_date(when) || __("Done")
+				: { now: __("Now"), late: __("Late") }[state] || (sla.end_day != null ? __("Day {0}", [cint(sla.end_day)]) : "");
+			info.push({ label: s.short, state, when, owner: ug_role_name(sla.owner_role), days,
+				left: state === "done" || !s.left ? [] : s.left(d) });
+			return `<button type="button" class="ug-step ${state}" data-tab="${s.tab}" data-i="${i}" aria-label="${frappe.utils.escape_html(tip)}">
 				<span class="ug-dot">${dot}</span>
 				<span class="ug-step-label">${frappe.utils.escape_html(s.short)}</span>
+				<span class="ug-step-sub">${frappe.utils.escape_html(sub)}</span>
 			</button>`;
 		});
 
@@ -920,19 +957,66 @@ function render_stage_journey(frm) {
 
 		color_stage_tabs(frm, states);
 
-		$(`<div class="ug-journey">
-			<div class="ug-journey-head">
-				<span class="ug-journey-title">${__("Stage Journey")}</span>
+		// 2026-12-03: compact card (user: less space, more attractive) - one header line with the 180-day meter,
+		// the "Next" line only while the site runs, then the steps with their date / due day
+		const done_count = done.filter(Boolean).length;
+		let next = "";
+		if (current >= 0) {
+			// the first thing left on the current step, who has it and how long is left
+			const now = info[current];
+			const due = sla.end_day != null ? cint(sla.end_day) - ageing : null;
+			const due_text = due == null ? "" : due >= 0 ? __("due in {0} days", [due]) : __("{0} days late", [-due]);
+			next = `<div class="ug-next ${now.state}">
+				<span class="ug-next-tag">${__("Next")}</span>
+				<span class="ug-next-what">${frappe.utils.escape_html(now.left[0] || now.label)}</span>
+				${now.left.length > 1 ? `<span class="ug-next-more">+${now.left.length - 1}</span>` : ""}
+				${now.owner ? `<span class="ug-next-who">${frappe.utils.escape_html(now.owner)}</span>` : ""}
+				${due_text ? `<span class="ug-next-due">${due_text}</span>` : ""}
+			</div>`;
+		}
+		const over_days = ageing - UG_SITE_DAYS;
+		$(`<div class="ug-journey ${!ended && (overdue || over_days > 0) ? "is-late" : ""}">
+			<div class="ug-jh">
+				<span class="ug-jt">${__("Stage Journey")}</span>
+				<span class="ug-jc">${done_count}/${flow.length}</span>
 				${pill}
-				<span class="ug-journey-facts">${facts.join(" · ")}</span>
+				${facts.length && !next ? `<span class="ug-jf">${facts.join('<i class="ug-sep"></i>')}</span>` : ""}
+				<span class="ug-jday ${fill}" title="${__("Day {0} of {1}", [ageing, UG_SITE_DAYS])}">
+					<span class="ug-jday-txt"><b>${__("Day {0}", [ageing])}</b> / ${UG_SITE_DAYS}${
+						over_days > 0 ? ` <em class="${ended ? "muted" : ""}">+${over_days}</em>` : ""}</span>
+					<span class="ug-jday-bar"><i style="width:${pct(ageing)}%"></i></span>
+				</span>
 			</div>
+			${next}
 			<div class="ug-steps">${steps.join("")}</div>
-			<div class="ug-clock" title="${__("Day {0} of {1}", [ageing, UG_SITE_DAYS])}">
-				<div class="ug-clock-bar"><span class="ug-clock-fill ${fill}" style="width:${pct(ageing)}%"></span>${ticks}</div>
-				<span class="ug-clock-label"><b>${__("Day {0}", [ageing])}</b> / ${UG_SITE_DAYS}${over}</span>
-			</div>
 		</div>`)
 			.prependTo(wrapper)
+			// 2026-12-03: hover card - owner, due days, done on, what is left
+			.on("mouseenter focusin", ".ug-step", function () {
+				const it = info[cint($(this).data("i"))];
+				// 2026-12-03: one card on <body>, fixed - inside the form it went under the sticky tab bar
+				let $pop = $("body > .ug-pop");
+				if (!$pop.length) $pop = $('<div class="ug-pop" hidden></div>').appendTo(document.body);
+				if (!it) return;
+				const esc = frappe.utils.escape_html;
+				const state = { done: __("Done"), now: __("In progress"), late: __("Late"), todo: __("To come") }[it.state];
+				const row = (k, v) => (v ? `<div class="ug-pop-row"><span>${k}</span><b>${esc(v)}</b></div>` : "");
+				$pop.html(`<div class="ug-pop-head"><b>${esc(it.label)}</b><span class="ug-pop-state ${it.state}">${state}</span></div>
+					${row(__("With"), it.owner)}${row(__("Due"), it.days)}
+					${row(__("Done on"), it.when ? frappe.datetime.str_to_user(it.when) : "")}
+					${it.left.length ? `<div class="ug-pop-left">${__("Still to do")}</div><ul>${it.left.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}
+					<div class="ug-pop-foot">${__("Click to open the tab")}</div>`);
+				const dot = this.getBoundingClientRect();
+				$pop.prop("hidden", false);
+				const w = $pop.outerWidth();
+				const h = $pop.outerHeight();
+				const left = Math.min(Math.max(8, dot.left + dot.width / 2 - w / 2), window.innerWidth - w - 8);
+				const below = dot.bottom + 6;
+				$pop.css({ left, top: below + h > window.innerHeight - 8 ? Math.max(8, dot.top - h - 6) : below });
+			})
+			.on("mouseleave focusout", ".ug-step", function () {
+				$("body > .ug-pop").prop("hidden", true);
+			})
 			.on("click", ".ug-step", function () {
 				const field = frm.get_field($(this).data("tab"));
 				if (field && field.tab) field.tab.set_active();
@@ -954,7 +1038,8 @@ function color_stage_tabs(frm, states) {
 
 // 2026-12-01: Billing tab - Job Progress & Finance
 frappe.dom.set_style(`
-.ug-fin { display: flex; flex-direction: column; gap: var(--margin-md); }
+/* 2026-12-03: the finance block now has its own full-width section - physical and financial cards side by side */
+.ug-fin { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--margin-md); align-items: start; }
 .ug-fin-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--border-radius-lg);
 	padding: var(--padding-md) var(--padding-lg); min-width: 0; }
 .ug-fin-head { display: flex; align-items: center; gap: var(--margin-sm); flex-wrap: wrap; margin-bottom: var(--margin-sm); }
@@ -996,41 +1081,85 @@ frappe.dom.set_style(`
 .ug-site-form .form-tabs-list .nav-link.active.ug-tab-now { border-bottom-color: var(--blue-500); }
 .ug-site-form .form-tabs-list .nav-link.active.ug-tab-late { border-bottom-color: var(--red-500); }
 .ug-site-form .form-tabs-list .nav-link.active.ug-tab-todo { border-bottom-color: var(--gray-500, var(--gray-400)); }
-.ug-journey { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--border-radius-lg);
-	padding: var(--padding-md) var(--padding-lg); margin-bottom: var(--margin-md); }
-.ug-journey-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--margin-sm); margin-bottom: var(--margin-md); }
-.ug-journey-title { font-weight: 600; color: var(--heading-color, var(--text-color)); }
-.ug-journey-facts { color: var(--text-muted); font-size: var(--text-sm); }
-.ug-late { color: var(--red-600); }
-.ug-steps { display: flex; overflow-x: auto; padding-bottom: 4px; }
-.ug-step { flex: 1 0 70px; position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
-	background: none; border: 0; padding: 0 4px; cursor: pointer; color: var(--text-muted); }
-.ug-step::before { content: ""; position: absolute; top: 14px; left: -50%; width: 100%; height: 2px; background: var(--gray-300); z-index: 0; }
+/* 2026-12-03: Stage Journey - compact card */
+.ug-journey { position: relative; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 12px;
+	padding: 10px 14px 8px; margin-bottom: var(--margin-sm); box-shadow: 0 1px 3px rgba(16,24,40,.06); }
+.ug-journey::before { content: ""; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0;
+	background: var(--green-500); }
+.ug-journey.is-late::before { background: var(--red-500); }
+.ug-jh { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.ug-jt { font-weight: 700; font-size: var(--text-md); color: var(--heading-color, var(--text-color)); }
+.ug-jc { font-size: 11px; font-weight: 700; color: var(--text-muted); background: var(--gray-100); border-radius: 999px; padding: 1px 7px;
+	font-variant-numeric: tabular-nums; }
+.ug-jf { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 0; font-size: var(--text-xs); color: var(--text-muted); }
+.ug-sep { display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: var(--gray-400); margin: 0 7px; }
+.ug-late { color: var(--red-600); font-weight: 600; }
+.ug-jday { margin-left: auto; display: flex; flex-direction: column; gap: 3px; min-width: 130px; }
+.ug-jday-txt { font-size: 11px; color: var(--text-muted); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ug-jday-txt b { color: var(--text-color); font-size: var(--text-xs); }
+.ug-jday-txt em { font-style: normal; font-weight: 700; color: var(--red-600); }
+.ug-jday-txt em.muted { color: var(--text-muted); }
+.ug-jday-bar { position: relative; height: 4px; border-radius: 2px; background: var(--gray-100); overflow: hidden; }
+.ug-jday-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--blue-500); }
+.ug-jday.orange .ug-jday-bar i { background: var(--orange-500); }
+.ug-jday.red .ug-jday-bar i { background: var(--red-500); }
+.ug-jday.green .ug-jday-bar i { background: var(--green-500); }
+.ug-jday.gray .ug-jday-bar i { background: var(--gray-500, var(--gray-400)); }
+.ug-next { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; padding: 4px 8px 4px 4px;
+	border-radius: 8px; background: var(--blue-50, var(--gray-50)); font-size: var(--text-xs); }
+.ug-next.late { background: var(--red-50, #fff5f5); }
+.ug-next-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #fff;
+	background: var(--blue-500); border-radius: 5px; padding: 2px 6px; }
+.ug-next.late .ug-next-tag { background: var(--red-500); }
+.ug-next-what { font-weight: 600; color: var(--text-color); }
+.ug-next-more { font-weight: 600; color: var(--text-muted); }
+.ug-next-who { color: var(--text-muted); }
+.ug-next-who::before, .ug-next-due::before { content: "·"; margin-right: 8px; color: var(--gray-400); }
+.ug-next-due { font-weight: 600; color: var(--blue-600); }
+.ug-next.late .ug-next-due { color: var(--red-600); }
+.ug-steps { display: flex; overflow-x: auto; margin-top: 10px; padding: 2px 0; scrollbar-width: thin; }
+.ug-step { flex: 1 0 58px; position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px;
+	background: none; border: 0; padding: 0 2px; cursor: pointer; color: var(--text-muted); }
+.ug-step::before { content: ""; position: absolute; top: 9px; left: -50%; width: 100%; height: 2px; background: var(--gray-200); }
 .ug-step:first-child::before { display: none; }
-.ug-step.done::before, .ug-step.now::before, .ug-step.late::before { background: var(--green-500); }
-.ug-dot { position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center;
-	justify-content: center; font-size: var(--text-sm); font-weight: 600; background: var(--card-bg); border: 2px solid var(--gray-300); }
+.ug-step.done::before, .ug-step.now::before { background: var(--green-500); }
+.ug-step.late::before { background: linear-gradient(90deg, var(--green-500), var(--red-500)); }
+.ug-dot { position: relative; z-index: 1; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center;
+	justify-content: center; font-size: 10px; font-weight: 700; background: var(--card-bg); border: 1.5px solid var(--gray-300);
+	color: var(--text-muted); transition: transform .15s; }
+.ug-step:hover .ug-dot, .ug-step:focus-visible .ug-dot { transform: scale(1.15); }
 .ug-step.done .ug-dot { background: var(--green-500); border-color: var(--green-500); color: #fff; }
-.ug-step.done .ug-dot .icon { stroke: #fff; }
-.ug-step.now .ug-dot { border-color: var(--blue-500); color: var(--blue-600); box-shadow: 0 0 0 4px var(--blue-100); }
-.ug-step.late .ug-dot { border-color: var(--red-500); color: var(--red-600); box-shadow: 0 0 0 4px var(--red-100); }
+.ug-step.done .ug-dot .icon { stroke: #fff; width: 10px; height: 10px; }
+.ug-step.now .ug-dot { border: 2px solid var(--blue-500); color: var(--blue-600); box-shadow: 0 0 0 3px var(--blue-100); }
+.ug-step.late .ug-dot { border-color: var(--red-500); background: var(--red-500); color: #fff; box-shadow: 0 0 0 3px var(--red-100); }
 .ug-step.now .ug-dot, .ug-step.late .ug-dot { animation: ug-pulse 2s ease-in-out infinite; }
-.ug-step-label { font-size: var(--text-sm); font-weight: 500; text-align: center; line-height: 1.2; }
-.ug-step.done .ug-step-label, .ug-step.now .ug-step-label, .ug-step.late .ug-step-label { color: var(--text-color); }
-.ug-step-sub { font-size: var(--text-xs); color: var(--text-light, var(--text-muted)); }
-.ug-step:hover .ug-step-label { text-decoration: underline; }
-.ug-clock { display: flex; align-items: center; gap: var(--margin-md); margin-top: var(--margin-md); }
-.ug-clock-bar { position: relative; flex: 1; height: 8px; border-radius: 4px; background: var(--gray-200); overflow: hidden; }
-.ug-clock-fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
-.ug-clock-fill.blue { background: var(--blue-500); }
-.ug-clock-fill.orange { background: var(--orange-500); }
-.ug-clock-fill.red { background: var(--red-500); }
-.ug-clock-fill.green { background: var(--green-500); }
-.ug-clock-fill.gray { background: var(--gray-500, var(--gray-400)); }
-.ug-tick { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--card-bg); opacity: .8; }
-.ug-clock-label { font-size: var(--text-sm); color: var(--text-muted); white-space: nowrap; }
-@keyframes ug-pulse { 50% { box-shadow: 0 0 0 7px transparent; } }
-@media (prefers-reduced-motion: reduce) { .ug-step .ug-dot { animation: none !important; } }
+.ug-step-label { margin-top: 3px; font-size: 11px; font-weight: 600; line-height: 1.15; text-align: center; white-space: nowrap;
+	color: var(--text-muted); }
+.ug-step.done .ug-step-label { color: var(--text-color); }
+.ug-step.now .ug-step-label { color: var(--blue-600); }
+.ug-step.late .ug-step-label { color: var(--red-600); }
+.ug-step-sub { font-size: 10px; line-height: 1.15; color: var(--text-light, var(--text-muted)); white-space: nowrap; }
+.ug-step.now .ug-step-sub { color: var(--blue-600); font-weight: 600; }
+.ug-step.late .ug-step-sub { color: var(--red-600); font-weight: 600; }
+.ug-step:focus-visible { outline: none; }
+.ug-step:focus-visible .ug-step-label { text-decoration: underline; }
+/* hover card (on <body>) */
+.ug-pop { position: fixed; z-index: 1060; width: 230px; padding: 9px 11px; border-radius: 10px; background: var(--card-bg);
+	border: 1px solid var(--border-color); box-shadow: 0 10px 28px rgba(16,24,40,.18); font-size: var(--text-xs); pointer-events: none; }
+.ug-pop[hidden] { display: none; }
+.ug-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: var(--text-sm); }
+.ug-pop-state { font-size: 10px; font-weight: 700; border-radius: 999px; padding: 1px 7px; background: var(--gray-100); color: var(--text-muted); }
+.ug-pop-state.done { background: var(--green-100); color: var(--green-700, var(--green-600)); }
+.ug-pop-state.now { background: var(--blue-100); color: var(--blue-700, var(--blue-600)); }
+.ug-pop-state.late { background: var(--red-100); color: var(--red-700, var(--red-600)); }
+.ug-pop-row { display: flex; justify-content: space-between; gap: 10px; padding: 1px 0; color: var(--text-muted); }
+.ug-pop-row b { color: var(--text-color); font-weight: 600; text-align: right; }
+.ug-pop-left { margin-top: 5px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+.ug-pop ul { margin: 2px 0 0; padding-left: 15px; }
+.ug-pop li { margin: 1px 0; color: var(--text-color); }
+.ug-pop-foot { margin-top: 5px; font-size: 10px; color: var(--text-light, var(--text-muted)); }
+@keyframes ug-pulse { 50% { box-shadow: 0 0 0 6px transparent; } }
+@media (prefers-reduced-motion: reduce) { .ug-step .ug-dot { animation: none !important; transition: none; } }
 `);
 
 

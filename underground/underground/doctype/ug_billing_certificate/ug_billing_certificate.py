@@ -1,4 +1,4 @@
-# Last edited: 2026-12-01
+# Last edited: 2026-12-04
 # Copyright (c) 2026, huda and contributors
 """UG Billing Certificate — the ATC certificate received for a Job ID (2026-11-28: ATC only, no ATOC), uploaded by the ATC team.
 The PO number printed on it is checked against the job's POs (it is sometimes wrong). On upload the
@@ -9,6 +9,7 @@ import re
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import flt
 
 
 def digits(value):
@@ -36,6 +37,7 @@ class UGBillingCertificate(Document):
 	def validate(self):
 		self.check_po()
 		self.check_job()
+		self.check_length()
 		if frappe.db.exists("UG Billing Certificate", {"ug_site": self.ug_site, "certificate_type": self.certificate_type,
 		                                               "name": ["!=", self.name]}):
 			frappe.msgprint(_("Job {0} already has an {1} certificate.").format(self.job_id or self.ug_site, self.certificate_type),
@@ -69,6 +71,20 @@ class UGBillingCertificate(Document):
 		if job and site_job and str(job) != str(site_job):
 			frappe.msgprint(_("The certificate is for Job ID {0}, but site {1} has Job ID {2}.").format(job, self.ug_site, site_job),
 			                indicator="red", title=_("Job ID Mismatch"))
+
+	def check_length(self):
+		"""2026-12-04: test run on live - ATC said 805 m, the site's final length (DPRs) was 880 m, and nobody was
+		told. The bill goes on the ATC length, so a difference is shown (not stopped)."""
+		if not self.ug_site:
+			return
+		final = frappe.db.get_value("UG Site", self.ug_site, ["final_civil_length", "final_optical_length"], as_dict=True) or {}
+		diffs = []
+		for label, cert, site in ((_("Civil"), self.get("civil_length"), final.get("final_civil_length")),
+		                          (_("Optical"), self.get("optical_length"), final.get("final_optical_length"))):
+			if flt(cert) and flt(site) and abs(flt(cert) - flt(site)) >= 1:
+				diffs.append(_("{0}: certificate {1} m, site final {2} m").format(label, flt(cert, 2), flt(site, 2)))
+		if diffs:
+			frappe.msgprint("<br>".join(diffs), indicator="orange", title=_("ATC Length Differs"))
 
 	def after_insert(self):
 		from underground.underground.doctype.ug_invoice.ug_invoice import notify, role_users

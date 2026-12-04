@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-12-04
 # Copyright (c) 2026, huda and contributors
 """UG Invoice — Airtel UG invoicing as per the client's process:
 
@@ -100,6 +100,13 @@ class UGInvoice(Document):
 	def on_submit(self):
 		self.link_certificate()
 		update_site_billing(self.ug_site)
+		# 2026-12-04: test run on live - no approval step, so the CFO never heard of an issued bill
+		from underground.utils import get_role_users, roles_for
+
+		users = [u for role in roles_for("roles_invoice_approver") for u in get_role_users(role)]
+		notify(users, self, _("Invoice {0} issued: {1}").format(self.invoice_no or self.name, self.node_id or self.ug_site),
+		       _("{0} for {1} issued, grand total {2}.").format(self.bill_type or _("Bill"), self.node_id or self.ug_site,
+		                                                          frappe.utils.fmt_money(self.grand_total, currency="INR")))
 
 	def before_update_after_submit(self):
 		self.check_irn()
@@ -398,7 +405,12 @@ class UGInvoice(Document):
 		self.retention_due_date = add_years(start, years) if ret_pct and start else None
 		self.retention_released = flt(sum(flt(p.amount) + flt(p.tds) + flt(p.penalty) + flt(p.other_deduction) - flt(p.reward)
 		                                  for p in rows if p.against_retention), 2)
-		self.retention_balance = flt(max(self.retention_amount - self.retention_released, 0), 2)
+		# 2026-12-04: test run on live - Airtel paid the whole invoice (outstanding 0) but retention still showed
+		# 46,070 due. Retention held is part of what is still outstanding, so it can never be more than that.
+		held = self.retention_amount - self.retention_released
+		if self.docstatus == 1:
+			held = min(held, self.outstanding_amount)
+		self.retention_balance = flt(max(held, 0), 2)
 		dates = [getdate(p.receipt_date) for p in rows if p.receipt_date]
 		self.last_payment_date = max(dates) if dates else None
 		if self.docstatus == 1:

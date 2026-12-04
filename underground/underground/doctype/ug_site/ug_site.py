@@ -1,4 +1,4 @@
-# Last edited: 2026-12-02
+# Last edited: 2026-12-04
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -831,6 +831,13 @@ class UGSite(Document):
 				row.consumed_qty = flt(flt(laid.get(row.item)) + flt(used.get(row.item)), 3)
 			row.balance_qty = row.received_qty - flt(row.consumed_qty)
 		self.material_dispatched = int(any(flt(qty) > 0 for qty in dispatched.values()))
+		# 2026-12-04: test run - 24F was asked 918 m, the store had 649, yet the site showed Material Dispatched.
+		# On ERPNext Stock it is "dispatched" only when the site's submitted Material Requests have nothing left to send.
+		if self.material_dispatched and erp and not self.is_new() and frappe.db.sql(
+				"""select 1 from `tabMaterial Request Item` i join `tabMaterial Request` mr on mr.name = i.parent
+				where mr.ug_site = %s and mr.docstatus = 1 and mr.material_request_type = 'Material Transfer'
+					and mr.status not in ('Stopped', 'Cancelled') and i.qty > ifnull(i.ordered_qty, 0) limit 1""", self.name):
+			self.material_dispatched = 0
 		self.material_received_qty = sum(flt(row.received_qty) for row in self.site_materials)
 		self.material_consumed_qty = sum(flt(row.consumed_qty) for row in self.site_materials)
 		self.material_balance_qty = self.material_received_qty - self.material_consumed_qty
@@ -874,10 +881,16 @@ class UGSite(Document):
 			})
 
 	def set_billing(self):
+		# 2026-12-04: test run on live - Billing Ready stayed 0 through ATC, invoice and payment and turned 1 only at
+		# completion, because it also waited for the reco and the zonal / central / state approvals. It now means
+		# "the ATC bill can be raised"; those other checks moved to completion (closure_done) below.
 		self.billing_ready = int(
 			not self.is_mobilization
 			and self.pp_closure_status in ("No PP", "All Closed")
 			and self.atc_status in ("Ready", "Approved")
+		)
+		closure_done = (
+			self.billing_ready
 			and self.reconciliation_status == "Approved"
 			and self.zonal_approval_status == "Approved"
 			and self.central_approval_status == "Approved"
@@ -897,7 +910,7 @@ class UGSite(Document):
 			self.final_ug_status = "Billing Only"
 		elif self.truncation_status == "Closed":
 			self.final_ug_status = "Truncated"
-		elif self.handover_status == "Handed Over" and self.billing_ready:
+		elif self.handover_status == "Handed Over" and closure_done:
 			self.final_ug_status = "Completed"
 		else:
 			self.final_ug_status = "Active"
@@ -920,7 +933,19 @@ class UGSite(Document):
 		if self.billing_40_ready and not flt(self.billing_40_amount):
 			self.billing_40_amount = flt(self.po_amount) * 0.4
 
+	def close_finished_assignments(self):
+		"""2026-12-04: test run on live - the site was Completed but the PM and vendor assignments stayed In
+		Progress. When the site is Completed or Truncated, those still in progress are closed."""
+		if self.final_ug_status not in ("Completed", "Truncated"):
+			return
+		for a in ASSIGNMENTS.values():
+			p = a["prefix"]
+			if self.get(f"{p}_approval_status") == "In Progress":
+				self.set(f"{p}_approval_status", "Closed")
+				self.set(f"{p}_closed_on", today())
+
 	def set_stage(self):
+		self.close_finished_assignments()
 		self.current_stage = self.get_stage()
 		end_day, _owner = get_stage_sla(self.current_stage) if self.current_stage in STAGES else (None, None)
 		self.stage_sla_end_day = cint(end_day)
@@ -959,6 +984,11 @@ class UGSite(Document):
 			return ""
 		if self.atc_status in ("Ready", "Approved"):
 			return "ATC"
+		# 2026-12-04: test run - it stayed "PP" after FF1 was accepted and every punch point closed
+		if cint(self.open_pp):
+			return "PP"
+		if self.ff1_submission_status == "Accepted":
+			return "ATC"
 		if self.total_pp:
 			return "PP"
 		if self.ff1_submission_status not in (None, "", "Pending"):
@@ -982,6 +1012,9 @@ class UGSite(Document):
 		return norm(self.get(fieldname)) != norm(previous.get(fieldname))
 
 	def validate_gates(self):
+		# 2026-12-04: test run - OTDR "Passed" went in with no report attached
+		if self.otdr_status == "Passed" and not self.otdr_report and self.changed("otdr_status"):
+			frappe.throw(_("Attach the OTDR report before marking OTDR / Testing Passed."))
 		if self.site_feasibility == "Not Feasible" and not (self.non_feasibility_reason or "").strip():
 			frappe.throw(_("Enter the Non-Feasibility Reason before marking the site Not Feasible."))
 		if self.row_required == "No" and not (self.row_not_required_reason or "").strip():
