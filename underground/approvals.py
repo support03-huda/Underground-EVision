@@ -1,4 +1,4 @@
-# Last edited: 2026-12-03
+# Last edited: 2026-12-04  (Approval Inbox: get_inbox / inbox_act / inbox_approve_many / inbox_detail; COO's PM approvals; shorter labels)
 # Copyright (c) 2026, huda and contributors
 """2026-12-03: "Pending for my approval" on the Underground home page (Custom HTML Block "UG Pending Approvals").
 
@@ -8,6 +8,8 @@ buttons use), and counts go through frappe.get_list, so a PM counts only the PM'
 
 import frappe
 from frappe import _
+
+from frappe.utils import cint, flt
 
 from underground.utils import can
 
@@ -43,10 +45,14 @@ def get_pending():
 	                      ("vendor_user", "vendor_approval_status")):
 		own += frappe.db.count("UG Site", {field: user, status: "Pending"})
 	if own:
-		rows.append({"label": _("Sites assigned to you - Accept or Reject (Assignments board below)"), "count": own,
-		             "board": 1})
+		rows.append({"label": _("Sites assigned to you - accept or reject"), "count": own,
+		             "board": "Pending"})
 	if {COO_ROLE} & roles or admin:
-		add(_("Project Manager allocations waiting for the COO"), "UG Site", [["pm_approval_status", "=", "With COO"]])
+		# 2026-12-04: approved / rejected on the Assignments board below (its "Waiting for COO" card)
+		n = count("UG Site", [["pm_approval_status", "=", "With COO"]])
+		if n:
+			rows.append({"label": _("Project Managers waiting for COO approval"), "count": n,
+			             "board": "With COO"})
 	if DEPLOY_APPROVERS & roles:
 		add(_("Deployment plans waiting for the COO"), "UG Site", [["deployment_plan_status", "=", "Pending COO"]])
 	if can("roles_survey_approve"):
@@ -80,3 +86,305 @@ def get_pending():
 	if can("roles_invoice_create"):
 		add(_("Invoices returned for correction"), "UG Invoice", [["docstatus", "=", 0], ["return_reason", "is", "set"]])
 	return rows
+
+
+
+# ------------------------------------------------------------------------------------------------ Approval Inbox
+# 2026-12-04: user's mockup - one inbox for everything waiting for the user's decision: counts on top (pending,
+# approved / rejected today, overdue), filters, the list with Approve / Reject on each row, a detail pane (fields,
+# attachments, timeline, comment) and "Approve selected". Every button runs the same server step as the form's
+# own button (same role checks); each decision is written to UG Approval Log.
+
+INBOX_KINDS = {
+	"coo_pm": (_("PM Allocation"), "purple"),
+	"assignment": (_("Assignment"), "purple"),
+	"deployment": (_("Deployment Plan"), "blue"),
+	"survey": (_("Survey"), "blue"),
+	"dpr": (_("Daily Progress"), "cyan"),
+	"punch_point": (_("Punch Point"), "red"),
+	"vendor_rate": (_("Vendor Rate"), "green"),
+	"vendor_payment": (_("Vendor Payment"), "green"),
+	"invoice": (_("Invoice"), "pink"),
+	"material": (_("Material Request"), "orange"),
+	"task": (_("To Do"), "gray"),
+}
+
+
+def _full_name(user):
+	from frappe.utils import get_fullname
+
+	return get_fullname(user) if user and frappe.db.exists("User", user) else (user or "")
+
+
+def _money(v):
+	return frappe.utils.fmt_money(flt(v), currency="INR", precision=0) if flt(v) else ""
+
+
+def _item(kind, doctype, name, title, since, person="", subtitle="", amount="", fields=None, actions=None, sub=None,
+          can_open=True, tag=None):
+	from frappe.utils import get_datetime, now_datetime
+
+	label, tone = INBOX_KINDS[kind]
+	since_dt = get_datetime(since) if since else None
+	hours = max(0, (now_datetime() - since_dt).total_seconds() / 3600) if since_dt else 0
+	return {
+		"key": f"{kind}|{doctype}|{name}|{sub or ''}",
+		"kind": kind, "tag": tag or label, "tone": tone, "doctype": doctype, "name": name, "sub": sub,
+		"title": title or name, "subtitle": subtitle or "", "person": person or "", "amount": amount or "",
+		"since": str(since_dt) if since_dt else None, "age_hours": round(hours, 1),
+		"fields": [[k, v] for k, v in (fields or []) if v not in (None, "", 0)],
+		"actions": actions or [], "can_open": can_open,
+	}
+
+
+def inbox_items():
+	from underground.underground.doctype.ug_site.ug_site import ASSIGNMENTS, COO_ROLE, DEPLOY_APPROVERS
+	from underground.underground.doctype.ug_punch_point.ug_punch_point import VERIFIERS
+	from underground.vendor_billing import FINANCE_KEY, PM_KEY
+
+	user = frappe.session.user
+	roles = set(frappe.get_roles(user))
+	admin = user == "Administrator" or bool({"System Manager", "UG Admin"} & roles)
+	items = []
+	site_fields = ["name", "node_id", "node_name", "zone", "work_type", "po_number", "po_amount", "kmz_route_length"]
+
+	def site_info(s):
+		return [(_("Site"), s.name), (_("PO"), s.po_number), (_("Work Type"), s.work_type), (_("Area"), s.zone),
+		        (_("KMZ Route"), f"{flt(s.kmz_route_length):.0f} m" if s.kmz_route_length else None)]
+
+	if COO_ROLE in roles or admin:
+		for s in frappe.get_list("UG Site", filters={"pm_approval_status": "With COO"},
+		                         fields=site_fields + ["project_manager", "pm_request_date", "modified_by"]):
+			items.append(_item("coo_pm", "UG Site", s.name, s.node_id, s.pm_request_date, s.project_manager,
+			                   s.node_name, _money(s.po_amount), [(_("Project Manager"), s.project_manager), *site_info(s)],
+			                   ["approve", "reject"], sub="Project Manager"))
+	# sites given to me, waiting for my acceptance (hidden from me until then, so read without permission)
+	for kind, a in ASSIGNMENTS.items():
+		p = a["prefix"]
+		for s in frappe.get_all("UG Site", filters={a["user_field"]: user, f"{p}_approval_status": "Pending"},
+		                        fields=site_fields + [f"{p}_request_date"]):
+			items.append(_item("assignment", "UG Site", s.name, s.node_id, s.get(f"{p}_request_date"), "",
+			                   _("Assigned to you as {0}").format(_(kind)), _money(s.po_amount), site_info(s),
+			                   ["approve", "reject"], sub=kind, can_open=False))
+	if DEPLOY_APPROVERS & roles:
+		for s in frappe.get_list("UG Site", filters={"deployment_plan_status": "Pending COO"},
+		                         fields=site_fields + ["project_manager", "modified"]):
+			items.append(_item("deployment", "UG Site", s.name, s.node_id, s.modified, s.project_manager, s.node_name,
+			                   "", site_info(s), ["approve", "reject"]))
+	if can("roles_survey_approve"):
+		for s in frappe.get_list("UG Site", filters={"survey_approval_status": "Pending", "survey_status": "Done"},
+		                         fields=site_fields + ["survey_done_by", "survey_actual_date", "survey_length",
+		                                               "site_feasibility"]):
+			items.append(_item("survey", "UG Site", s.name, s.node_id, s.survey_actual_date, _full_name(s.survey_done_by),
+			                   s.node_name, f"{flt(s.survey_length):.0f} m" if s.survey_length else "",
+			                   [(_("Feasibility"), s.site_feasibility), (_("Survey Length"),
+			                    f"{flt(s.survey_length):.0f} m" if s.survey_length else None), *site_info(s)],
+			                   ["approve", "reject"]))
+	if can("roles_dpr_approve"):
+		for d in frappe.get_list("UG Daily Progress", filters={"approval_status": "Pending"},
+		                         fields=["name", "node_id", "node_name", "ug_site", "progress_date", "td_km", "cable_blowing_km",
+		                                 "section_chainage", "chambers", "owner", "creation", "vendor"]):
+			items.append(_item("dpr", "UG Daily Progress", d.name, d.name, d.creation, _full_name(d.owner),
+			                   " · ".join(filter(None, [d.node_id, frappe.format(d.progress_date, {"fieldtype": "Date"})])),
+			                   f"{flt(d.td_km):g} km", [(_("Site"), d.ug_site), (_("Date"), frappe.format(d.progress_date, {"fieldtype": "Date"})),
+			                   (_("T&D"), f"{flt(d.td_km):g} km"), (_("Cable Blowing"), f"{flt(d.cable_blowing_km):g} km"),
+			                   (_("Chainage"), d.section_chainage), (_("Chambers"), d.chambers), (_("Vendor"), d.vendor)],
+			                   ["approve", "reject", "send_back"]))
+	if VERIFIERS & roles:
+		for d in frappe.get_list("UG Punch Point", filters={"status": "Closed", "verification_status": "Pending Verification"},
+		                         fields=["name", "node_id", "ug_site", "issue_description", "action_taken", "pp_category",
+		                                 "responsible_party", "nc_resolved_date", "modified", "modified_by"]):
+			items.append(_item("punch_point", "UG Punch Point", d.name, d.name, d.nc_resolved_date or d.modified,
+			                   _full_name(d.modified_by), d.node_id, "", [(_("Site"), d.ug_site), (_("Category"), d.pp_category),
+			                   (_("Issue"), d.issue_description), (_("Action Taken"), d.action_taken),
+			                   (_("Responsible"), d.responsible_party)], ["approve", "send_back"]))
+	if can(FINANCE_KEY):
+		for d in frappe.get_list("UG Vendor Commercial", filters={"approval_status": "Pending Approval"},
+		                         fields=["name", "site", "job_id", "node_name", "vendor", "vendor_rate", "total_length",
+		                                 "projected_cost", "sent_by", "sent_on", "po_rate"]):
+			items.append(_item("vendor_rate", "UG Vendor Commercial", d.name, d.job_id or d.name, d.sent_on,
+			                   _full_name(d.sent_by), d.vendor, f"{_money(d.vendor_rate)}/m",
+			                   [(_("Site"), d.site), (_("Vendor"), d.vendor), (_("Vendor Rate"), f"{_money(d.vendor_rate)}/m"),
+			                    (_("PO Rate"), f"{_money(d.po_rate)}/m" if d.po_rate else None),
+			                    (_("Length"), f"{flt(d.total_length):.0f} m" if d.total_length else None),
+			                    (_("Projected Cost"), _money(d.projected_cost))], ["approve", "reject"]))
+		for d in frappe.get_list("UG Vendor Payment", filters={"docstatus": 0},
+		                         fields=["name", "site", "job_id", "vendor", "slab", "amount", "request_date", "owner",
+		                                 "creation", "remarks", "can_request"]):
+			items.append(_item("vendor_payment", "UG Vendor Payment", d.name, d.name, d.creation, _full_name(d.owner),
+			                   d.vendor, _money(d.amount), [(_("Site"), d.site), (_("Job ID"), d.job_id), (_("Vendor"), d.vendor),
+			                   (_("Slab"), d.slab), (_("Amount"), _money(d.amount)), (_("Can Request"), _money(d.can_request)),
+			                   (_("Remarks"), d.remarks)], ["approve"]))
+	if can("roles_invoice_approver"):
+		for d in frappe.get_list("UG Invoice", filters={"docstatus": 0, "return_reason": ["is", "not set"]},
+		                         fields=["name", "ug_site", "node_id", "bill_type", "grand_total", "taxable_amount", "owner",
+		                                 "creation", "po_number"]):
+			items.append(_item("invoice", "UG Invoice", d.name, d.name, d.creation, _full_name(d.owner),
+			                   " · ".join(filter(None, [d.node_id, d.bill_type])), _money(d.grand_total),
+			                   [(_("Site"), d.ug_site), (_("Bill"), d.bill_type), (_("PO"), d.po_number),
+			                    (_("Taxable"), _money(d.taxable_amount)), (_("Grand Total"), _money(d.grand_total))],
+			                   ["approve", "send_back"]))
+	if ({"UG Project Manager", "UG Execution Team"} & roles or admin) and frappe.db.exists("DocType", "Material Request") \
+			and frappe.get_meta("Material Request").has_field("ug_site"):
+		sites = frappe.get_list("UG Site", pluck="name", limit_page_length=0)
+		if sites:
+			for d in frappe.get_list("Material Request", filters={"docstatus": 0, "ug_site": ["in", sites]},
+			                         fields=["name", "ug_site", "transaction_date", "schedule_date", "owner", "creation",
+			                                 "material_request_type"]):
+				items.append(_item("material", "Material Request", d.name, d.name, d.creation, _full_name(d.owner),
+				                   d.ug_site, "", [(_("Site"), d.ug_site), (_("Type"), d.material_request_type),
+				                   (_("Required By"), frappe.format(d.schedule_date, {"fieldtype": "Date"}))], ["approve"]))
+
+	# things to do (no approval: open and finish them)
+	def task(label, doctype, filters, title_field, since_field):
+		for d in frappe.get_list(doctype, filters=filters, fields=["name", title_field, since_field], limit_page_length=100):
+			items.append(_item("task", doctype, d.name, d.get(title_field) or d.name, d.get(since_field), "", label))
+
+	if {"UG Execution Team", "UG Project Manager"} & roles:
+		task(_("Daily Progress sent back for correction"), "UG Daily Progress",
+		     [["approval_status", "in", ["Needs Correction", "Rejected"]], ["owner", "=", user]], "node_id", "approved_on")
+	if "UG Survey Team" in roles:
+		task(_("Survey assigned to you"), "UG Site", [["survey_assigned_to", "=", user], ["survey_status", "!=", "Done"]],
+		     "node_id", "modified")
+	if can(PM_KEY):
+		task(_("Vendor rate to send for approval"), "UG Vendor Commercial", [["approval_status", "in", ["Draft", "Rejected"]]],
+		     "job_id", "modified")
+	if can("roles_vendor_payment"):
+		task(_("Vendor payment to pay"), "UG Vendor Payment", [["docstatus", "=", 1], ["payment_status", "=", "Unpaid"]],
+		     "job_id", "modified")
+	if can("roles_invoice_create"):
+		task(_("Invoice returned for correction"), "UG Invoice", [["docstatus", "=", 0], ["return_reason", "is", "set"]],
+		     "node_id", "modified")
+	items.sort(key=lambda i: (i["kind"] == "task", -i["age_hours"]))
+	return items
+
+
+@frappe.whitelist()
+def get_inbox():
+	from frappe.utils import today
+
+	from underground.utils import get_setting
+
+	items = inbox_items()
+	overdue_hours = cint(get_setting("approval_overdue_days")) * 24
+	logs = frappe.get_all("UG Approval Log", filters={"user": frappe.session.user, "creation": [">=", today()]},
+	                      fields=["action"])
+	for i in items:
+		i["overdue"] = bool(overdue_hours and i["actions"] and i["age_hours"] > overdue_hours)
+	return {
+		"items": items,
+		"stats": {
+			"pending": sum(1 for i in items if i["actions"]),
+			"approved_today": sum(1 for log in logs if log.action == "Approved"),
+			"rejected_today": sum(1 for log in logs if log.action in ("Rejected", "Sent Back")),
+			"overdue": sum(1 for i in items if i["overdue"]),
+			"tasks": sum(1 for i in items if not i["actions"]),
+		},
+		"overdue_days": cint(get_setting("approval_overdue_days")),
+	}
+
+
+def _run(kind, doctype, name, action, remarks, sub):
+	"""The same server step as the document's own button."""
+	from underground.underground.doctype.ug_daily_progress import ug_daily_progress as dpr
+	from underground.underground.doctype.ug_punch_point.ug_punch_point import verify_punch_point
+	from underground.underground.doctype.ug_site import ug_site
+	from underground import vendor_billing
+
+	ok = action == "approve"
+	if action != "approve" and not remarks:
+		frappe.throw(_("Write the reason in the comment box first."))
+	took_remarks = True
+	if kind == "coo_pm":
+		ug_site.coo_decide_assignment(name, sub or "Project Manager", 1 if ok else 0, remarks)
+	elif kind == "assignment":
+		ug_site.respond_assignment(name, sub, 1 if ok else 0, remarks)
+	elif kind == "deployment":
+		ug_site.decide_deployment_plan(name, 1 if ok else 0, remarks)
+	elif kind == "survey":
+		ug_site.approve_survey(name) if ok else ug_site.reject_survey(name, remarks)
+		took_remarks = not ok
+	elif kind == "dpr":
+		if ok:
+			dpr.approve(name)
+			took_remarks = False
+		elif action == "send_back":
+			dpr.needs_correction(name, remarks)
+		else:
+			dpr.reject(name, remarks)
+	elif kind == "punch_point":
+		verify_punch_point(name, 1 if ok else 0, remarks)
+	elif kind == "vendor_rate":
+		vendor_billing.approve_rate(name) if ok else vendor_billing.reject_rate(name, remarks)
+		took_remarks = not ok
+	elif kind in ("vendor_payment", "invoice", "material") and ok:
+		frappe.get_doc(doctype, name).submit()
+		took_remarks = False
+	elif kind == "invoice" and action == "send_back":
+		doc = frappe.get_doc(doctype, name)
+		if not frappe.has_permission(doctype, "write", doc) or not can("roles_invoice_approver"):
+			frappe.throw(_("Only the Billing Approver returns an invoice."), frappe.PermissionError)
+		doc.db_set("return_reason", remarks)
+		from underground.vendor_billing import notify
+
+		notify([doc.owner], _("Invoice {0} returned for correction: {1}").format(doc.name, remarks)[:140], doc)
+	else:
+		frappe.throw(_("This action is not available here."))
+	if remarks and not took_remarks:
+		frappe.get_doc(doctype, name).add_comment("Comment", remarks)
+	frappe.get_doc({"doctype": "UG Approval Log", "user": frappe.session.user,
+	                "action": {"approve": "Approved", "reject": "Rejected", "send_back": "Sent Back"}[action],
+	                "kind": INBOX_KINDS[kind][0], "reference_doctype": doctype, "reference_name": name,
+	                "remarks": remarks or None}).insert(ignore_permissions=True)
+
+
+@frappe.whitelist(methods=["POST"])
+def inbox_act(kind, doctype, name, action, remarks=None, sub=None):
+	if kind not in INBOX_KINDS or action not in ("approve", "reject", "send_back"):
+		frappe.throw(_("This action is not available here."))
+	_run(kind, doctype, name, action, (remarks or "").strip(), sub or None)
+	return "ok"
+
+
+@frappe.whitelist(methods=["POST"])
+def inbox_approve_many(items):
+	"""Approve selected: each one on its own (one failing does not stop the others)."""
+	done, failed = 0, []
+	for i in frappe.parse_json(items) or []:
+		frappe.db.savepoint("ug_inbox")
+		try:
+			if i.get("kind") not in INBOX_KINDS:
+				frappe.throw(_("This action is not available here."))
+			_run(i["kind"], i["doctype"], i["name"], "approve", "", i.get("sub"))
+			done += 1
+		except Exception as e:
+			frappe.db.rollback(save_point="ug_inbox")
+			msg = frappe.utils.strip_html(str(e)) or _("Could not approve")
+			failed.append({"name": i.get("title") or i.get("name"), "error": msg[:200]})
+		frappe.local.message_log = []
+	return {"done": done, "failed": failed}
+
+
+@frappe.whitelist()
+def inbox_detail(doctype, name):
+	"""Attachments and timeline (created, comments, decisions) of one inbox item."""
+	from underground.underground.doctype.ug_site.ug_site import ASSIGNMENTS
+
+	user = frappe.session.user
+	own = doctype == "UG Site" and user in (frappe.db.get_value("UG Site", name, [a["user_field"] for a in ASSIGNMENTS.values()]) or ())
+	if not (own or frappe.has_permission(doctype, "read", name)):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	owner, creation = frappe.db.get_value(doctype, name, ["owner", "creation"])
+	timeline = [{"when": str(creation), "text": _("{0} created it").format(_full_name(owner))}]
+	for c in frappe.get_all("Comment", filters={"reference_doctype": doctype, "reference_name": name,
+	                                            "comment_type": ["in", ["Comment", "Info"]]},
+	                        fields=["content", "comment_email", "owner", "creation"], order_by="creation desc", limit=8):
+		timeline.append({"when": str(c.creation), "text": f"{_full_name(c.owner)}: {frappe.utils.strip_html(c.content or '')[:200]}"})
+	for log in frappe.get_all("UG Approval Log", filters={"reference_doctype": doctype, "reference_name": name},
+	                          fields=["user", "action", "remarks", "creation"], order_by="creation desc", limit=8):
+		text = _("{0}: {1}").format(_full_name(log.user), _(log.action))
+		timeline.append({"when": str(log.creation), "text": text + (f" - {log.remarks}" if log.remarks else "")})
+	timeline.sort(key=lambda t: t["when"], reverse=True)
+	files = frappe.get_all("File", filters={"attached_to_doctype": doctype, "attached_to_name": name, "is_folder": 0},
+	                       fields=["file_name", "file_url"], order_by="creation desc", limit=6)
+	return {"timeline": timeline[:10], "files": files}

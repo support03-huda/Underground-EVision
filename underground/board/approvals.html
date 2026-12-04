@@ -1,7 +1,20 @@
-<div class="ug-appr">
-	<div class="ug-appr-head">
-		<div class="ug-appr-title">Pending for my approval</div>
-		<button class="btn btn-default btn-xs ug-appr-refresh">Refresh</button>
+<!-- Last edited: 2026-12-04 - Approval Inbox (user's mockup): counts, filters, list with Approve / Reject, detail pane, Approve selected -->
+<div class="ux">
+	<div class="ux-head">
+		<div class="ux-title"><span class="ux-title-icon"></span>Approval Inbox</div>
+		<div class="ux-head-tools">
+			<button class="ux-icon-btn ux-refresh" title="Refresh"></button>
+			<button class="ux-btn ux-btn-primary ux-bulk" disabled>Approve selected</button>
+		</div>
 	</div>
-	<div class="ug-appr-body"><div class="ug-appr-empty">Loading…</div></div>
+	<div class="ux-stats"></div>
+	<div class="ux-filters">
+		<select class="ux-input ux-f-kind"></select>
+		<select class="ux-input ux-f-period"></select>
+		<input class="ux-input ux-f-search" type="search">
+	</div>
+	<div class="ux-main">
+		<div class="ux-list"></div>
+		<div class="ux-detail"></div>
+	</div>
 </div>

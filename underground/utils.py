@@ -9,6 +9,7 @@ SETTINGS_DEFAULTS = {
 	"standard_trench_depth": 1.2,
 	"kmz_due_day": 7,
 	"photo_max_distance_km": 5,  # 2026-12-04: starting value only; UG Settings decides
+	"approval_overdue_days": 2,  # 2026-12-04: Approval Inbox - waiting longer than this shows as Overdue (UG Settings decides)
 	"feasibility_due_day": 21,
 	"cwip_due_day": 25,
 	"site_overdue_day": 150,

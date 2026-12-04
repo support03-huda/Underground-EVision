@@ -1,4 +1,4 @@
-// Last edited: 2026-12-02
+// Last edited: 2026-12-04  (COO Approve / Reject and Ask Again from the Assignments board)
 // Copyright (c) 2026, huda and contributors
 // Loaded on every desk page (hooks.app_include_js).
 
@@ -11,7 +11,7 @@ window.ug_assignment_action = function (site, kind, action, done) {
 			.then(({ message: status }) => {
 				frappe.show_alert({
 					message: __("{0} on {1}: {2}", [__(kind), site, __(status)]),
-					indicator: status === "Rejected" ? "red" : "green",
+					indicator: String(status).startsWith("Rejected") ? "red" : "green",
 				});
 				done && done(status);
 			});
@@ -32,6 +32,21 @@ window.ug_assignment_action = function (site, kind, action, done) {
 			__("Reject site {0} as {1}", [site, __(kind)]),
 			__("Reject")
 		);
+	} else if (action === "coo_approve") {
+		// 2026-12-04: the COO approves the assigned PM from the Assignments board too; the PM is then asked
+		frappe.confirm(__("Approve this {0} for site {1}? The {0} is then asked to accept it.", [__(kind), site]), () =>
+			call("coo_decide_assignment", { approve: 1 }));
+	} else if (action === "coo_reject") {
+		frappe.prompt(
+			{ fieldname: "remarks", fieldtype: "Small Text", label: __("Reason for rejecting"), reqd: 1 },
+			({ remarks }) => call("coo_decide_assignment", { approve: 0, remarks }),
+			__("Reject {0} for site {1}", [__(kind), site]),
+			__("Reject")
+		);
+	} else if (action === "ask_again") {
+		// 2026-12-04: a rejected assignment, given back to the same person (MIS / Admin)
+		frappe.confirm(__("Ask again for approval of site {0} as {1}?", [site, __(kind)]), () =>
+			call("resend_assignment_request", {}));
 	} else if (action === "close") {
 		frappe.prompt(
 			{ fieldname: "remarks", fieldtype: "Small Text", label: __("Closing remarks (optional)") },

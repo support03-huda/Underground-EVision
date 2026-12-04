@@ -1,19 +1,15 @@
+<!-- Last edited: 2026-12-04 - Assignments board: status tabs with counts (number cards removed), role chips, search -->
 <div class="ug-board">
 	<div class="ug-head">
-		<div>
-			<div class="ug-title">Assignments</div>
-			<div class="ug-sub">Sites given to Project Managers, Supervisors and Vendors. Approve or reject new ones, and close them when the work is done.</div>
-		</div>
+		<div class="ug-title">Assignments</div>
 		<div class="ug-tools">
-			<select class="form-control input-xs ug-kind">
-				<option value="">All roles</option>
-				<option value="Project Manager">Project Manager</option>
-				<option value="Supervisor">Supervisor</option>
-				<option value="Vendor">Vendor</option>
-			</select>
-			<button class="btn btn-default btn-xs ug-refresh">Refresh</button>
+			<div class="ug-chips" role="group"></div>
+			<input class="ug-search" type="search" placeholder="Search site, person, area">
+			<button class="ug-icon-btn ug-refresh" title="Refresh">&#x21bb;</button>
 		</div>
 	</div>
-	<div class="ug-tabs" role="tablist"></div>
-	<div class="ug-body"><div class="ug-empty">Loading…</div></div>
+	<div class="ug-panel">
+		<div class="ug-tabs" role="tablist"></div>
+		<div class="ug-body"><div class="ug-empty">Loading…</div></div>
+	</div>
 </div>

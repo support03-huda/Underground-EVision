@@ -1,4 +1,4 @@
-# Last edited: 2026-12-04
+# Last edited: 2026-12-04  (Assignments board: COO approves PMs there, number cards by status)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -1698,16 +1698,23 @@ def notify_assignment_change(doc, kind, subject, note, action=None):
 
 @frappe.whitelist()
 def get_assignments():
-	"""Rows for the Assignments board: one per Project Manager / Supervisor / Vendor assignment.
-	The assigned people get all of their own (pending ones to approve or reject). Everyone who sees all
-	sites (Admin, Back Office, Management...) follows the others' work only once it is approved:
-	In Progress and Closed. Only the assigned person acts on an assignment."""
+	"""Rows for the Assignments board: one per Project Manager / Supervisor / Vendor assignment, with the buttons the
+	user may press on it.
+	2026-12-04: user's report - a PM waiting for the COO showed on nobody's board, so the COO could not approve it
+	and the PM was never asked. Now:
+	- everyone who sees all sites (COO, Admin, MIS...) sees every assignment, by status (the board's number cards);
+	- the COO (or Admin on the COO's behalf, as coo_decide_assignment allows) gets Approve / Reject on "With COO";
+	- the assigned person sees their own, except while it is still with the COO, and Accepts / Rejects / Closes it;
+	- whoever may edit sites gets "Ask Again" on a rejected one."""
 	from underground.utils import sees_all_sites
 
 	user = frappe.session.user
 	if not frappe.has_permission("UG Site", "read"):
-		return {"rows": [], "see_all": False, "has_own": False}
+		return {"rows": [], "see_all": False, "is_coo": False}
+	roles = set(frappe.get_roles(user))
 	see_all = sees_all_sites(user)
+	is_coo = bool({COO_ROLE, "UG Admin", "System Manager"} & roles)
+	can_reassign = see_all and frappe.has_permission("UG Site", "write")
 	fields = ["name", "node_id", "node_name", "zone", "work_type", "current_stage"]
 	for a in ASSIGNMENTS.values():
 		p = a["prefix"]
@@ -1730,8 +1737,17 @@ def get_assignments():
 			if not (site.get(a["field"]) and status):
 				continue
 			mine = site.get(a["user_field"]) == user
-			if not (mine or (see_all and status in ("In Progress", "Closed"))):
+			if not (see_all or (mine and status != "With COO")):
 				continue
+			actions = []
+			if status == "With COO" and kind in COO_FIRST and is_coo:
+				actions = ["coo_approve", "coo_reject"]
+			elif status == "Pending" and mine:
+				actions = ["approve", "reject"]
+			elif status == "In Progress" and mine and kind != "Vendor":
+				actions = (["request_material"] if kind == "Project Manager" else []) + ["close"]
+			elif status in ("Rejected", "Rejected by COO") and can_reassign and not mine:
+				actions = ["ask_again"]
 			rows.append({
 				"site": site.name,
 				"node_id": site.node_id,
@@ -1747,13 +1763,11 @@ def get_assignments():
 				"closed_on": site.get(f"{p}_closed_on"),
 				"remarks": site.get(f"{p}_approval_remarks"),
 				"mine": mine,
+				# the assigned person opens the site only after accepting it (permission.py)
+				"can_open": see_all or status in ("In Progress", "Closed"),
+				"actions": actions,
 			})
-	# Pending / Rejected tabs: for whoever has own assignments, or is only a Project Manager / Supervisor /
-	# Vendor (an Administrator holds every role but only follows approved work).
-	has_own = any(row["mine"] for row in rows) or (
-		not see_all and bool({"UG Project Manager", "UG Survey Team", "UG Execution Team", "UG Vendor"} & set(frappe.get_roles()))
-	)
-	return {"rows": rows, "see_all": see_all, "has_own": has_own}
+	return {"rows": rows, "see_all": see_all, "is_coo": is_coo}
 
 
 @frappe.whitelist()
