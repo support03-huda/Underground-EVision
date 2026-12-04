@@ -1,4 +1,4 @@
-// Last edited: 2026-12-04  (2026-12-04: Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-04  (2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -661,14 +661,23 @@ function render_kmz_map(frm) {
 	new FitControl().addTo(map);
 
 	// The map is drawn while its tab may be hidden: fit it once it gets a size.
-	let fitted = false;
+	// 2026-12-04: the map stayed grey with only a small corner of tiles. Leaflet ignores invalidateSize() until a view
+	// is set, so the first fit used the size measured while the tab was hidden. Now a view is set at once (map
+	// "loaded"), every resize re-reads the real size, and the route is re-fitted (shortly after the last resize)
+	// until the user drags / zooms the map.
+	if (route.getBounds().isValid()) fit_route();
+	else map.setView([20.6, 78.9], 5);
+	let touched = false, fit_timer = null;
+	L.DomEvent.on(el, "mousedown touchstart wheel", () => { touched = true; });
 	frm._kmz_observer = new ResizeObserver(() => {
 		if (!el.offsetWidth) return;
-		map.invalidateSize();
-		if (!fitted && route.getBounds().isValid()) {
+		map.invalidateSize({ pan: false });
+		if (touched) return;
+		clearTimeout(fit_timer);
+		fit_timer = setTimeout(() => {
+			map.invalidateSize({ pan: false });
 			fit_route();
-			fitted = true;
-		}
+		}, 150);
 	});
 	frm._kmz_observer.observe(el);
 	frm._kmz_map = map;
@@ -1057,11 +1066,12 @@ frappe.dom.set_style(`
 .ug-fin-bar { height: 6px; border-radius: 3px; background: var(--gray-200); overflow: hidden; }
 .ug-fin-bar > span { display: block; height: 100%; border-radius: 3px; background: var(--blue-500); }
 .ug-fin-bar-lg { height: 8px; margin-bottom: var(--margin-md); }
-.ug-fin-steps { display: flex; gap: var(--margin-sm); overflow-x: auto; padding-bottom: 2px; }
-.ug-fin-step { flex: 1 1 0; min-width: 120px; padding: 8px 10px; border: 1px solid var(--border-color);
+/* 2026-12-04: steps wrap onto more rows (no sideways scroll), full names shown */
+.ug-fin-steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--margin-sm); }
+.ug-fin-step { min-width: 0; padding: 8px 10px; border: 1px solid var(--border-color);
 	border-radius: var(--border-radius-md); background: var(--subtle-fg, var(--gray-50)); }
 .ug-fin-step-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
-.ug-fin-step-label { font-size: var(--text-sm); color: var(--text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ug-fin-step-label { font-size: var(--text-sm); color: var(--text-color); line-height: 1.3; overflow-wrap: anywhere; }
 .ug-fin-step-pct { font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; flex: none; }
 .ug-fin-step.done .ug-fin-bar > span { background: var(--green-500); }
 .ug-fin-step.done .ug-fin-step-pct { color: var(--green-600); }
