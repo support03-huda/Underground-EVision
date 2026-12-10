@@ -1,4 +1,4 @@
-# Last edited: 2026-12-02
+# Last edited: 2026-12-10  (Not Sent PM assignment hidden from the PM too)
 # Copyright (c) 2026, huda and contributors
 """Record-level access: a Project Manager, Supervisor or Vendor sees only the sites assigned to
 them (and those sites' ROW Applications, Daily Progress, Punch Points and Material Requests, where
@@ -24,7 +24,8 @@ def user_fields(doctype, user):
 # 2026-12-02: user's rule - an assigned PM / Supervisor / Vendor sees the site only once the assignment is approved.
 # While it is with the COO, waiting for the person's own acceptance, or rejected, the site is hidden from them (they
 # accept it from the assignment request / the app's My Work, which do not need the site to be visible).
-HIDDEN_ASSIGNMENT = ("With COO", "Pending", "Rejected", "Rejected by COO")
+# 2026-12-10: + Not Sent (saved by MIS, not yet sent to the COO)
+HIDDEN_ASSIGNMENT = ("Not Sent", "With COO", "Pending", "Rejected", "Rejected by COO")
 
 
 def approval_field(doctype, field):

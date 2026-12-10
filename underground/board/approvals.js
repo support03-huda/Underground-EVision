@@ -1,5 +1,7 @@
-// Last edited: 2026-12-04  (Approval Inbox, as the user's mockup: counts, filters, list with Approve / Reject, detail pane
-// with fields, attachments, timeline and comment, Approve selected)
+// Last edited: 2026-12-10  (Rejected tab: assignments rejected by the COO / PM with the reason, Ask Again / Assign Another;
+// refreshes when a rejection comes in)
+// 2026-12-04: Approval Inbox, as the user's mockup: counts, filters, list with Approve / Reject, detail pane
+// with fields, attachments, timeline and comment, Approve selected
 // Custom HTML Block "UG Pending Approvals" on the Underground workspace; runs inside the block's shadow root
 // (`root_element` is provided by Frappe). Server: underground.approvals (get_inbox, inbox_act, inbox_approve_many,
 // inbox_detail) - every button runs the same step as the document's own button.
@@ -17,9 +19,14 @@ const IC = {
 	clip: '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
 	open: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
 	done: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+	ban: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+	user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
 };
 const PERIODS = [["", __("Any time")], ["today", __("Today")], ["week", __("This week")], ["month", __("This month")]];
-const ux = { items: [], stats: {}, sel: null, checked: new Set(), kind: "", period: "", q: "", detail: {} };
+const ux = { items: [], rejected: [], show_rejected: false, view: "pending", stats: {}, sel: null, checked: new Set(),
+	kind: "", period: "", q: "", detail: {} };
+// 2026-12-10: the list on screen - waiting for me, or rejected assignments (MIS / Admin pick another person or ask again)
+const source = () => (ux.view === "rejected" ? ux.rejected : ux.items);
 
 function age_text(h) {
 	if (h < 1) return __("now");
@@ -41,10 +48,10 @@ function in_period(i) {
 }
 function visible_items() {
 	const q = ux.q;
-	return ux.items.filter((i) => (!ux.kind || i.tag === ux.kind) && in_period(i)
-		&& (!q || [i.title, i.subtitle, i.person, i.name, i.tag, i.amount].join(" ").toLowerCase().includes(q)));
+	return source().filter((i) => (!ux.kind || i.tag === ux.kind) && in_period(i)
+		&& (!q || [i.title, i.subtitle, i.person, i.name, i.tag, i.amount, i.reason].join(" ").toLowerCase().includes(q)));
 }
-const current = () => ux.items.find((i) => i.key === ux.sel);
+const current = () => source().find((i) => i.key === ux.sel);
 
 function load_inbox() {
 	const btn = $u(".ux-refresh");
@@ -53,9 +60,12 @@ function load_inbox() {
 	frappe.call({ method: `${M}.get_inbox` }).then(({ message }) => {
 		btn.classList.remove("spin");
 		ux.items = message.items || [];
+		ux.rejected = message.rejected || [];
+		ux.show_rejected = !!message.show_rejected;
+		if (!ux.show_rejected) ux.view = "pending";
 		ux.stats = message.stats || {};
 		ux.detail = {};
-		const keys = new Set(ux.items.map((i) => i.key));
+		const keys = new Set(source().map((i) => i.key));
 		ux.checked = new Set([...ux.checked].filter((k) => keys.has(k)));
 		if (!keys.has(ux.sel)) ux.sel = (visible_items()[0] || {}).key || null;
 		render_all();
@@ -68,7 +78,14 @@ function render_all() {
 		`<div class="ux-stat ${cls}"><div class="ux-stat-label">${esc_u(label)}</div><div class="ux-stat-value">${cint(value)}</div></div>`;
 	$u(".ux-stats").innerHTML = stat(__("Pending"), s.pending) + stat(__("Approved today"), s.approved_today, "green")
 		+ stat(__("Rejected today"), s.rejected_today) + stat(__("Overdue"), s.overdue, s.overdue ? "red" : "");
-	const tags = [...new Set(ux.items.map((i) => i.tag))];
+	// 2026-12-10: Pending / Rejected tabs (Rejected only for those who reassign: MIS, Admin...)
+	const views = $u(".ux-views");
+	views.hidden = !ux.show_rejected;
+	views.innerHTML = [["pending", __("Pending"), ux.items.length, ""], ["rejected", __("Rejected"), ux.rejected.length, "red"]]
+		.map(([key, label, n, tone]) => `<button class="ux-view ${ux.view === key ? "active" : ""}" data-view="${key}" role="tab">
+			${esc_u(label)}<span class="ux-view-count ${n && tone ? tone : ""}">${n}</span></button>`).join("");
+	$u(".ux-bulk").hidden = ux.view === "rejected";
+	const tags = [...new Set(source().map((i) => i.tag))];
 	$u(".ux-f-kind").innerHTML = `<option value="">${esc_u(__("All types"))}</option>`
 		+ tags.map((t) => `<option ${t === ux.kind ? "selected" : ""}>${esc_u(t)}</option>`).join("");
 	render_list();
@@ -81,8 +98,13 @@ function render_list() {
 	bulk.disabled = !ux.checked.size;
 	bulk.textContent = ux.checked.size ? __("Approve selected ({0})", [ux.checked.size]) : __("Approve selected");
 	if (!items.length) {
-		$u(".ux-list").innerHTML = `<div class="ux-empty">${svg_u(IC.done, 32)}<b>${esc_u(__("All caught up"))}</b>
-			<span>${esc_u(ux.items.length ? __("Nothing matches the filters.") : __("Nothing is waiting for you."))}</span></div>`;
+		const rej = ux.view === "rejected";
+		$u(".ux-list").innerHTML = `<div class="ux-empty">${svg_u(IC.done, 32)}<b>${esc_u(rej ? __("No rejections") : __("All caught up"))}</b>
+			<span>${esc_u(source().length ? __("Nothing matches the filters.") : rej ? __("Nothing is rejected right now.") : __("Nothing is waiting for you."))}</span></div>`;
+		return;
+	}
+	if (ux.view === "rejected") {
+		$u(".ux-list").innerHTML = items.map(rejected_row).join("");
 		return;
 	}
 	$u(".ux-list").innerHTML = items.map((i) => {
@@ -107,6 +129,21 @@ function render_list() {
 	}).join("");
 }
 
+// 2026-12-10: one rejected assignment - who rejected it, the reason, and Ask Again
+function rejected_row(i) {
+	return `<div class="ux-row ux-row-rej ${i.key === ux.sel ? "active" : ""}" data-key="${esc_u(i.key)}">
+		<span class="ux-rej-icon">${svg_u(IC.ban, 16)}</span>
+		<div class="ux-row-main">
+			<div class="ux-row-top"><span class="ux-tag" data-tone="red">${esc_u(i.tag)}</span><span class="ux-id">${esc_u(i.title)}</span></div>
+			<div class="ux-person">${svg_u(IC.user, 12)}${esc_u(__(i.sub))}: <b>${esc_u(i.person)}</b>${i.subtitle ? ` · ${esc_u(i.subtitle)}` : ""}</div>
+			${i.reason ? `<div class="ux-reason-line" title="${esc_u(i.reason)}">${esc_u(i.reason)}</div>` : ""}
+		</div>
+		<div></div>
+		<span class="ux-age" title="${esc_u(i.since ? frappe.datetime.str_to_user(i.since) : "")}">${esc_u(age_text(i.age_hours))}</span>
+		<div class="ux-row-actions"><button class="ux-btn ux-btn-sm" data-fix="ask_again">${svg_u(IC.refresh, 13)}${esc_u(__("Ask Again"))}</button></div>
+	</div>`;
+}
+
 function render_detail() {
 	const i = current();
 	const box = $u(".ux-detail");
@@ -115,6 +152,7 @@ function render_detail() {
 		return;
 	}
 	const d = ux.detail[i.key];
+	const rej = i.kind === "rejected";
 	const act = (a, label, cls, icon) => i.actions.includes(a)
 		? `<button class="ux-btn ${cls}" data-act="${a}">${svg_u(icon, 15)}${esc_u(label)}</button>` : "";
 	const files = d ? (d.files.length ? `<div><div class="ux-section">${esc_u(__("Attachments"))}</div><div class="ux-files">${d.files.map((f) =>
@@ -131,15 +169,23 @@ function render_detail() {
 			</div>
 			<span class="ux-tag" data-tone="${i.tone}">${esc_u(i.tag)}</span>
 		</div>
+		${rej ? `<div class="ux-reason-card">
+			<div class="ux-reason-head">${svg_u(IC.ban, 15)}<b>${esc_u(i.tag)}</b>${i.rejected_by ? `<span>· ${esc_u(i.rejected_by)}</span>` : ""}
+				${i.since ? `<span class="ux-reason-when">${esc_u(frappe.datetime.comment_when(i.since))}</span>` : ""}</div>
+			<div class="ux-reason-text">${esc_u(i.reason || __("No reason given"))}</div>
+		</div>` : ""}
 		<dl class="ux-fields">
 			${i.amount ? `<dt>${esc_u(__("Amount"))}</dt><dd>${esc_u(i.amount)}</dd>` : ""}
 			${i.person ? `<dt>${esc_u(__("By"))}</dt><dd>${esc_u(i.person)}</dd>` : ""}
 			${i.since ? `<dt>${esc_u(__("Since"))}</dt><dd>${esc_u(frappe.datetime.str_to_user(i.since))}</dd>` : ""}
-			${i.fields.map(([k, v]) => `<dt>${esc_u(k)}</dt><dd>${esc_u(v)}</dd>`).join("")}
+			${i.fields.filter(([k]) => !(rej && (k === __("Reason") || k === __("Rejected By")))).map(([k, v]) => `<dt>${esc_u(k)}</dt><dd>${esc_u(v)}</dd>`).join("")}
 		</dl>
 		${files}
 		${timeline}
-		${i.actions.length ? `
+		${rej ? `<div class="ux-d-actions">
+			<button class="ux-btn ux-btn-primary" data-fix="ask_again">${svg_u(IC.refresh, 15)}${esc_u(__("Ask Again"))}</button>
+			<button class="ux-btn" data-fix="assign_other">${svg_u(IC.user, 15)}${esc_u(__("Assign Another"))}</button>
+		</div>` : i.actions.length ? `
 			<textarea class="ux-comment" placeholder="${esc_u(__("Comment (needed to reject or send back)"))}"></textarea>
 			<div class="ux-d-actions">
 				${act("approve", __("Approve"), "ux-btn-ok", IC.check)}
@@ -178,6 +224,27 @@ function do_action(i, action, from_detail) {
 		action === "reject" ? __("Reject") : __("Send back"));
 }
 
+// 2026-12-10: a rejected assignment - ask the same person again (a PM goes to the COO again), or open the site at the
+// PM / Supervisor field to pick someone else
+function fix_rejected(i, how) {
+	if (how === "assign_other") {
+		frappe.ug_goto = { doctype: i.doctype, name: i.name, field: i.assign_field };
+		frappe.set_route("Form", i.doctype, i.name);
+		return;
+	}
+	const again = i.sub === "Project Manager" && !frappe.user.has_role("UG COO")
+		? __("{0} goes to the COO for approval again.", [esc_u(i.person)])
+		: __("{0} is asked again to accept the site.", [esc_u(i.person)]);
+	frappe.confirm(`<b>${esc_u(__("Ask again?"))}</b><br>${again}`, () =>
+		frappe.call({
+			method: "underground.underground.doctype.ug_site.ug_site.resend_assignment_request",
+			args: { site: i.name, kind: i.sub }, freeze: true,
+		}).then(() => {
+			frappe.show_alert({ message: __("Sent again: {0}", [i.title]), indicator: "green" });
+			load_inbox();
+		}));
+}
+
 function open_item(i) {
 	if (!i.can_open) {
 		frappe.show_alert({ message: __("Accept the assignment first: the site opens for you after that."), indicator: "orange" });
@@ -188,6 +255,14 @@ function open_item(i) {
 
 root_element.addEventListener("click", (e) => {
 	if (e.target.closest(".ux-refresh")) return load_inbox();
+	const view = e.target.closest("[data-view]");
+	if (view) {
+		ux.view = view.dataset.view;
+		ux.kind = "";
+		ux.sel = (visible_items()[0] || {}).key || null;
+		render_all();
+		return;
+	}
 	if (e.target.closest(".ux-bulk")) {
 		const picked = ux.items.filter((i) => ux.checked.has(i.key));
 		if (!picked.length) return;
@@ -211,7 +286,7 @@ root_element.addEventListener("click", (e) => {
 	}
 	const in_detail = e.target.closest(".ux-detail");
 	const row = e.target.closest(".ux-row");
-	const i = in_detail ? current() : row ? ux.items.find((x) => x.key === row.dataset.key) : null;
+	const i = in_detail ? current() : row ? source().find((x) => x.key === row.dataset.key) : null;
 	if (!i) return;
 	if (e.target.closest("[data-check]")) {
 		e.target.checked ? ux.checked.add(i.key) : ux.checked.delete(i.key);
@@ -220,6 +295,8 @@ root_element.addEventListener("click", (e) => {
 	}
 	const act = e.target.closest("[data-act]");
 	if (act) return do_action(i, act.dataset.act, !!in_detail);
+	const fix = e.target.closest("[data-fix]");
+	if (fix) return fix_rejected(i, fix.dataset.fix);
 	if (e.target.closest("[data-open]") && (in_detail || e.target.closest("button"))) return open_item(i);
 	if (row && ux.sel !== i.key) {
 		ux.sel = i.key;
@@ -244,4 +321,8 @@ $u(".ux-title-icon").innerHTML = svg_u(IC.inbox, 18);
 $u(".ux-refresh").innerHTML = svg_u(IC.refresh, 15);
 $u(".ux-f-period").innerHTML = PERIODS.map(([v, l]) => `<option value="${v}">${esc_u(l)}</option>`).join("");
 $u(".ux-f-search").placeholder = __("Search name, site or person");
+// 2026-12-10: a rejection (or any assignment change) refreshes the inbox; one listener even if the block is drawn again
+if (window.ug_inbox_rt) frappe.realtime.off("ug_assignment_rejected", window.ug_inbox_rt);
+window.ug_inbox_rt = () => root_element.isConnected !== false && load_inbox();
+frappe.realtime.on("ug_assignment_rejected", window.ug_inbox_rt);
 load_inbox();

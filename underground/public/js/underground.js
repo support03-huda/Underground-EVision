@@ -1,4 +1,5 @@
-// Last edited: 2026-12-04  (COO Approve / Reject and Ask Again from the Assignments board)
+// Last edited: 2026-12-10  (no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
+// 2026-12-04: COO Approve / Reject and Ask Again from the Assignments board
 // Copyright (c) 2026, huda and contributors
 // Loaded on every desk page (hooks.app_include_js).
 
@@ -17,12 +18,8 @@ window.ug_assignment_action = function (site, kind, action, done) {
 			});
 	if (action === "approve") {
 		frappe.confirm(__("Approve site {0} as {1}? It moves to In Progress.", [site, __(kind)]), () =>
-			call("respond_assignment", { approve: 1 }).then(() => {
-				// After approving, the Project Manager asks for the site's material.
-				if (kind === "Project Manager") {
-					frappe.confirm(__("Request material for site {0} now?", [site]), () => ug_new_material_request(site));
-				}
-			}));
+			// 2026-12-10: user's ask - no "Request material now?" popup after accepting; the PM uses Create Material Request
+			call("respond_assignment", { approve: 1 }));
 	} else if (action === "request_material") {
 		ug_new_material_request(site);
 	} else if (action === "reject") {
@@ -43,6 +40,11 @@ window.ug_assignment_action = function (site, kind, action, done) {
 			__("Reject {0} for site {1}", [__(kind), site]),
 			__("Reject")
 		);
+	} else if (action === "send_request") {
+		// 2026-12-10: a PM saved with "Save only" - sent to the COO now (the COO sending it approves it at once)
+		const to_coo = kind === "Project Manager" && !frappe.user.has_role("UG COO");
+		frappe.confirm(to_coo ? __("Send this {0} of site {1} to the COO for approval?", [__(kind), site])
+			: __("Send site {0} to the {1} to accept?", [site, __(kind)]), () => call("resend_assignment_request", {}));
 	} else if (action === "ask_again") {
 		// 2026-12-04: a rejected assignment, given back to the same person (MIS / Admin)
 		frappe.confirm(__("Ask again for approval of site {0} as {1}?", [site, __(kind)]), () =>
@@ -211,8 +213,9 @@ window.ug_review_box = function (frm, items) {
 	items = (items || []).filter(Boolean);
 	if (!items.length || frm.is_new()) return;
 	const esc = frappe.utils.escape_html;
-	const colour = { approved: "green", pending: "orange", rejected: "red" };
-	const label = { approved: __("Approved"), pending: __("Waiting for approval"), rejected: __("Rejected") };
+	// 2026-12-10: + idle (gray) - e.g. a PM saved but not sent to the COO yet
+	const colour = { approved: "green", pending: "orange", rejected: "red", idle: "gray" };
+	const label = { approved: __("Approved"), pending: __("Waiting for approval"), rejected: __("Rejected"), idle: __("Not sent") };
 	const $box = $('<div class="ug-review"></div>');
 	items.forEach((it) => {
 		const when = [it.by ? __("by {0}", [esc(frappe.user.full_name(it.by) || it.by)]) : "",
@@ -250,6 +253,7 @@ frappe.dom.set_style(`
 .ug-review-item.approved { border-left-color: var(--green-500); }
 .ug-review-item.pending { border-left-color: var(--orange-500); }
 .ug-review-item.rejected { border-left-color: var(--red-500); background: var(--red-50, var(--card-bg)); }
+.ug-review-item.idle { border-left-color: var(--gray-500); border-style: dashed; border-left-style: solid; }
 .ug-review-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ug-review-when { color: var(--text-muted); font-size: var(--text-sm); }
 .ug-review-text, .ug-review-reason { margin-top: 4px; font-size: var(--text-sm); }
@@ -257,3 +261,99 @@ frappe.dom.set_style(`
 .ug-review-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .ug-review-actions:empty { display: none; }
 `);
+
+// 2026-12-10: user's ask - when the COO or a PM / Supervisor rejects an assignment, a small card pops up at once on the
+// screen of MIS / Admin / COO (ug_site.notify_assignment_change -> realtime "ug_assignment_rejected"): who rejected
+// which site, the reason, and Open Site / Assign Another. It also stays in the bell and the Approval Inbox's Rejected tab.
+(function () {
+	const ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" '
+		+ 'stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>';
+	function stack() {
+		let $s = $(".ug-toasts");
+		if (!$s.length) $s = $('<div class="ug-toasts" aria-live="polite"></div>').appendTo(document.body);
+		return $s;
+	}
+	window.ug_rejection_popup = function (d) {
+		if (!d || !d.site) return;
+		const esc = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
+		const by = d.by === __("COO") ? __("COO") : d.by;
+		const title = __("{0} rejected by {1}", [d.kind === "Project Manager" ? __("PM allocation") : __("{0} allocation", [__(d.kind)]), by]);
+		const field = { "Project Manager": "project_manager", Supervisor: "supervisor" }[d.kind];
+		const $t = $(`<div class="ug-toast" role="alert">
+			<div class="ug-toast-icon">${ICON}</div>
+			<div class="ug-toast-body">
+				<div class="ug-toast-title">${esc(title)}</div>
+				<div class="ug-toast-sub"><b>${esc(d.node_id)}</b>${d.person ? ` · ${esc(d.person)}` : ""}${d.by_name ? ` · ${esc(__("by {0}", [d.by_name]))}` : ""}</div>
+				${d.reason ? `<div class="ug-toast-reason">${esc(d.reason)}</div>` : ""}
+				<div class="ug-toast-actions">
+					${field ? `<button class="btn btn-xs btn-primary" data-go="assign">${esc(__("Assign Another"))}</button>` : ""}
+					<button class="btn btn-xs btn-default" data-go="open">${esc(__("Open Site"))}</button>
+				</div>
+			</div>
+			<button class="ug-toast-x" title="${esc(__("Close"))}">&times;</button>
+			<div class="ug-toast-bar"></div>
+		</div>`);
+		let timer;
+		const close = () => {
+			clearTimeout(timer);
+			$t.addClass("out");
+			setTimeout(() => $t.remove(), 250);
+		};
+		const arm = () => {
+			clearTimeout(timer);
+			timer = setTimeout(close, 15000);
+		};
+		$t.on("click", ".ug-toast-x", close);
+		$t.on("click", "[data-go]", function () {
+			if (this.dataset.go === "assign") frappe.ug_goto = { doctype: "UG Site", name: d.site, field };
+			frappe.set_route("Form", "UG Site", d.site);
+			close();
+		});
+		$t.on("mouseenter", () => {
+			clearTimeout(timer);
+			$t.addClass("hold");
+		}).on("mouseleave", () => {
+			$t.removeClass("hold");
+			arm();
+		});
+		stack().append($t);
+		arm();
+	};
+	// bound once the socket is up (frappe.realtime.on does nothing before that)
+	const bind = () => {
+		if (window.ug_rejection_bound || !(frappe.realtime && frappe.realtime.socket)) return;
+		window.ug_rejection_bound = true;
+		frappe.realtime.on("ug_assignment_rejected", (d) => window.ug_rejection_popup(d));
+	};
+	$(document).on("app_ready", bind);
+	bind();
+	frappe.dom.set_style(`
+	.ug-toasts { position: fixed; right: 20px; bottom: 20px; z-index: 1060; display: flex; flex-direction: column; gap: 10px;
+		width: min(380px, calc(100vw - 40px)); pointer-events: none; }
+	.ug-toast { position: relative; display: flex; gap: 12px; padding: 14px 36px 16px 14px; overflow: hidden; pointer-events: auto;
+		background: var(--card-bg, #fff); color: var(--text-color); border: 1px solid var(--border-color);
+		border-left: 4px solid var(--red-500, #e03636); border-radius: 12px;
+		box-shadow: 0 12px 32px rgba(0, 0, 0, .14), 0 2px 6px rgba(0, 0, 0, .06); animation: ug-toast-in .28s ease-out; }
+	.ug-toast.out { animation: ug-toast-out .25s ease-in forwards; }
+	.ug-toast-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+		background: var(--red-50, #fff5f5); color: var(--red-600, #cc2929); }
+	.ug-toast-body { min-width: 0; flex: 1; }
+	.ug-toast-title { font-weight: 600; font-size: var(--text-md, 13px); }
+	.ug-toast-sub { margin-top: 2px; font-size: var(--text-sm, 12px); color: var(--text-muted); overflow: hidden;
+		text-overflow: ellipsis; white-space: nowrap; }
+	.ug-toast-sub b { color: var(--text-color); }
+	.ug-toast-reason { margin-top: 8px; padding: 6px 10px; border-radius: 8px; background: var(--red-50, #fff5f5);
+		color: var(--red-700, #b52a2a); font-size: var(--text-sm, 12px); line-height: 1.4; display: -webkit-box;
+		-webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+	.ug-toast-actions { display: flex; gap: 6px; margin-top: 10px; }
+	.ug-toast-x { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border: 0; border-radius: 6px;
+		background: transparent; color: var(--text-muted); font-size: 18px; line-height: 1; cursor: pointer; }
+	.ug-toast-x:hover { background: var(--control-bg, #f4f5f6); color: var(--text-color); }
+	.ug-toast-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--red-400, #f56b6b);
+		transform-origin: left; animation: ug-toast-time 15s linear forwards; }
+	.ug-toast.hold .ug-toast-bar { animation-play-state: paused; }
+	@keyframes ug-toast-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+	@keyframes ug-toast-out { to { opacity: 0; transform: translateX(24px); } }
+	@keyframes ug-toast-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+	`);
+})();

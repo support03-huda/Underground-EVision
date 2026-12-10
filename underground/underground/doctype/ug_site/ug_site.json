@@ -1168,7 +1168,7 @@
    "label": "Project Manager Assignment",
    "read_only": 1,
    "no_copy": 1,
-   "options": "\nWith COO\nPending\nIn Progress\nRejected\nRejected by COO\nClosed",
+   "options": "\nNot Sent\nWith COO\nPending\nIn Progress\nRejected\nRejected by COO\nClosed",
    "in_standard_filter": 1,
    "description": "Pending until the Project Manager approves (In Progress) or rejects; they close it when done. Managed from the Assignments board on the Underground workspace.",
    "permlevel": 1
@@ -3255,7 +3255,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-04 12:00:00.000000",
+ "modified": "2026-12-10 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

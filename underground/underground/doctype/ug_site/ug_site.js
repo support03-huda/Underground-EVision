@@ -1,4 +1,4 @@
-// Last edited: 2026-12-04  (2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-10  (PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -236,6 +236,7 @@ function show_indicators(frm) {
 		if (status === "Pending") flags.push([__("{0} approval pending", [__(kind)]), "orange"]);
 		if (status === "In Progress") flags.push([__("{0}: in progress", [__(kind)]), "blue"]);
 		if (status === "Rejected") flags.push([__("Rejected by {0}", [__(kind)]), "red"]);
+		if (status === "Not Sent") flags.push([__("{0}: not sent for COO approval", [__(kind)]), "gray"]);  // 2026-12-10
 		if (status === "With COO") flags.push([__("{0}: waiting for COO approval", [__(kind)]), "orange"]);  // 2026-12-01
 		if (status === "Rejected by COO") flags.push([__("{0} rejected by COO - assign another", [__(kind)]), "red"]);
 	});
@@ -493,6 +494,10 @@ function add_approval_buttons(frm) {
 				frappe.prompt({ fieldname: "remarks", fieldtype: "Small Text", label: __("Reason for rejecting"), reqd: 1 },
 					({ remarks }) => decide(0, remarks), __("Reject {0}", [__(kind)]), __("Reject")), group);
 		}
+		// 2026-12-10: saved with "Save only" - send it now
+		if (status === "Not Sent" && frm.perm[0] && frm.perm[0].write)
+			frm.add_custom_button(__("Send for COO Approval"), () =>
+				window.ug_assignment_action(frm.doc.name, kind, "send_request", () => frm.reload_doc()), group);
 		// 2026-12-01: rejected - ask the same person again (another person picked on the site is asked on save)
 		if (["Rejected", "Rejected by COO"].includes(status) && frm.doc[user_field] !== frappe.session.user && frm.perm[0] && frm.perm[0].write) {
 			frm.add_custom_button(__("Ask Again for Approval"), () =>
@@ -1472,17 +1477,28 @@ frappe.ui.form.on("UG Site", {
 			const status = d[`${p}_approval_status`];
 			if (!status || status === "Closed") return;
 			const rejected = ["Rejected", "Rejected by COO"].includes(status);
+			// 2026-12-10: Not Sent (saved with "Save only"); the COO already said yes while the PM is asked
 			const waiting = { "With COO": __("Waiting for the COO to approve {0}", [d[field]]),
-				Pending: __("Waiting for {0} to accept the site", [d[field]]) }[status];
-			items.push({
-				title: __("{0} allocation", [__(kind)]) + (d[field] ? ` – ${d[field]}` : ""), status: __(status),
-				state: rejected ? "rejected" : status === "In Progress" ? "approved" : "pending",
-				text: waiting, reason: d[`${p}_approval_remarks`], on: d[`${p}_approved_on`],
-				actions: rejected && can_write(1) ? [
-					{ label: __("Assign Another {0}", [__(kind)]), primary: 1, click: () => ug_goto_field(frm, field) },
+				Pending: kind === "Project Manager" ? __("COO approved · waiting for {0} to accept the site", [d[field]])
+					: __("Waiting for {0} to accept the site", [d[field]]),
+				"Not Sent": __("Saved, not sent to the COO yet: send it when ready") }[status];
+			const status_label = { Rejected: __("Rejected by {0}", [kind === "Project Manager" ? __("PM") : __(kind)]),
+				"Rejected by COO": __("Rejected by COO"), "Not Sent": __("Not sent") }[status] || __(status);
+			const actions = [];
+			if (rejected && can_write(1)) {
+				actions.push({ label: __("Assign Another {0}", [__(kind)]), primary: 1, click: () => ug_goto_field(frm, field) },
 					{ label: __("Ask Again for Approval"), click: () => frappe.call({ method: path + "resend_assignment_request",
-						args: { site: d.name, kind }, freeze: true }).then(reload) },
-				] : [],
+						args: { site: d.name, kind }, freeze: true }).then(reload) });
+			}
+			if (status === "Not Sent" && frm.perm[0] && frm.perm[0].write) {
+				actions.push({ label: __("Send for COO Approval"), primary: 1,
+					click: () => window.ug_assignment_action(d.name, kind, "send_request", reload) },
+					{ label: __("Change {0}", [__(kind)]), click: () => ug_goto_field(frm, field) });
+			}
+			items.push({
+				title: __("{0} allocation", [__(kind)]) + (d[field] ? ` – ${d[field]}` : ""), status: status_label,
+				state: rejected ? "rejected" : status === "In Progress" ? "approved" : status === "Not Sent" ? "idle" : "pending",
+				text: waiting, reason: d[`${p}_approval_remarks`], on: d[`${p}_approved_on`], actions,
 			});
 		});
 		if (d.survey_approval_status) {
@@ -1517,3 +1533,98 @@ frappe.ui.form.on("UG Site", {
 		ug_review_box(frm, items);
 	},
 });
+
+// 2026-12-10: user's ask - saving a site with a newly picked Project Manager asks "Send for COO approval?":
+// Send for Approval -> the COO is asked (With COO); Save only -> Not Sent (the Send for COO Approval button stays on the
+// site and the Assignments board). The COO saving it approves it at once (the PM is asked). Closing the box saves nothing.
+frappe.ui.form.on("UG Site", {
+	refresh(frm) {
+		frm._ug_pm_saved = frm.doc.project_manager || null;
+		frm._ug_pm_choice = false;
+		// opened from the Approval Inbox / rejection popup with "Assign Another": straight to the field
+		const go = frappe.ug_goto;
+		if (go && go.doctype === frm.doctype && go.name === frm.doc.name) {
+			frappe.ug_goto = null;
+			setTimeout(() => ug_goto_field(frm, go.field), 300);
+		}
+	},
+	validate(frm) {
+		if (!frappe.validated || frm._ug_pm_choice) return;
+		const pm = frm.doc.project_manager;
+		if (!pm || pm === frm._ug_pm_saved) return;
+		frappe.validated = false;
+		ug_ask_send_pm(frm, pm);
+	},
+	after_save(frm) {
+		frm._ug_pm_choice = false;
+	},
+});
+
+function ug_ask_send_pm(frm, pm) {
+	const esc = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
+	const is_coo = frappe.user.has_role("UG COO");
+	const old = frm._ug_pm_saved;
+	const waiting = old && ["With COO", "Pending", "Not Sent"].includes(frm.doc.pm_approval_status);
+	const initials = (pm || "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+	const step = (label, cls) => `<div class="ug-sp-step ${cls}"><span></span>${esc(label)}</div>`;
+	const steps = is_coo
+		? step(__("You (COO) approve"), "done") + step(__("{0} accepts", [pm]), "next")
+		: step(__("Saved"), "done") + step(__("COO approves"), "next") + step(__("{0} accepts", [pm]), "");
+	const dialog = new frappe.ui.Dialog({
+		title: is_coo ? __("Approve and send to the PM?") : __("Send for COO approval?"),
+		fields: [{ fieldtype: "HTML", fieldname: "body" }],
+		primary_action_label: is_coo ? __("Approve & Send") : __("Send for Approval"),
+		primary_action: () => go(0),
+		secondary_action_label: __("Save only"),
+		secondary_action: () => go(1),
+	});
+	let chosen = false;
+	function go(hold) {
+		if (chosen) return;
+		chosen = true;
+		dialog.hide();
+		frm.doc.ug_hold_request = hold;
+		frm._ug_pm_choice = true;
+		frm.save().finally(() => {
+			delete frm.doc.ug_hold_request;
+			frm._ug_pm_choice = false;  // a failed save asks again next time
+		});
+	}
+	dialog.fields_dict.body.$wrapper.html(`<div class="ug-sp">
+		<div class="ug-sp-person">
+			<span class="ug-sp-avatar">${esc(initials)}</span>
+			<div><div class="ug-sp-name">${esc(pm)}</div>
+				<div class="ug-sp-role">${esc(__("Project Manager"))} · ${esc(frm.doc.node_id || frm.doc.name || __("new site"))}</div></div>
+		</div>
+		<div class="ug-sp-steps">${steps}</div>
+		<p class="ug-sp-text">${is_coo
+			? __("As the COO your approval is given now; {0} is asked to accept the site.", [`<b>${esc(pm)}</b>`])
+			: __("{0} is sent to the COO for approval. After the COO approves, {0} is asked to accept the site.", [`<b>${esc(pm)}</b>`])}</p>
+		${waiting ? `<div class="ug-sp-warn">${esc(__("The earlier request for {0} is cancelled.", [old]))}</div>` : ""}
+		<p class="ug-sp-muted">${esc(__("Save only: the site is saved and nothing is sent. Send it later with Send for COO Approval."))}</p>
+	</div>`);
+	dialog.show();
+}
+
+frappe.dom.set_style(`
+.ug-sp { display: flex; flex-direction: column; gap: 14px; }
+.ug-sp-person { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--border-color);
+	border-radius: 12px; background: var(--subtle-fg, var(--control-bg)); }
+.ug-sp-avatar { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%;
+	background: var(--purple-100, #efe9fd); color: var(--purple-700, #5a3fb5); font-weight: 700; }
+.ug-sp-name { font-weight: 600; font-size: var(--text-lg, 15px); }
+.ug-sp-role { color: var(--text-muted); font-size: var(--text-sm, 12px); }
+.ug-sp-steps { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ug-sp-step { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+	background: var(--control-bg, #f4f5f6); color: var(--text-muted); font-size: var(--text-sm, 12px); font-weight: 500; }
+.ug-sp-step span { width: 8px; height: 8px; border-radius: 50%; background: var(--gray-400, #c0c6cc); }
+.ug-sp-step + .ug-sp-step::before { content: "→"; margin: 0 4px 0 -2px; color: var(--gray-400, #c0c6cc); order: -1; }
+.ug-sp-step.done { color: var(--green-700, #1c7a4c); background: var(--green-50, #effaf4); }
+.ug-sp-step.done span { background: var(--green-500, #30a66d); }
+.ug-sp-step.next { color: var(--orange-700, #b25b00); background: var(--orange-50, #fff7ed); }
+.ug-sp-step.next span { background: var(--orange-500, #f59e0b); }
+.ug-sp-text { margin: 0; line-height: 1.5; }
+.ug-sp-warn { padding: 8px 12px; border-radius: 8px; background: var(--orange-50, #fff7ed); color: var(--orange-700, #b25b00);
+	font-size: var(--text-sm, 12px); }
+.ug-sp-muted { margin: 0; color: var(--text-muted); font-size: var(--text-sm, 12px); }
+`);

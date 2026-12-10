@@ -1,9 +1,11 @@
-// Last edited: 2026-12-04  (redesigned: status tabs with counts - number cards removed on the user's ask; the COO approves new PMs here; Ask Again on rejected)
+// Last edited: 2026-12-10  (Create Material Request button; Not Sent tab: PM saved without sending, Send for COO Approval; 2026-12-04: redesigned: status tabs with counts - number cards removed on the user's ask; the COO approves new PMs here; Ask Again on rejected)
 // Assignments board (Custom HTML Block "UG Assignments" on the Underground workspace).
 // Runs inside the block's shadow root: `root_element` is provided by Frappe.
 // 2026-12-04: one number card per status; a click on a card lists its assignments. The buttons on each row come from
 // the server (get_assignments -> actions), so only the person who may act sees them.
 const CARDS = [
+	// 2026-12-10: PMs saved with "Save only" (MIS / Admin send them to the COO from here)
+	{ key: "Not Sent", statuses: ["Not Sent"], label: __("Not Sent"), tone: "gray", date: "assigned_on", date_label: __("Assigned On"), all_only: true },
 	{ key: "With COO", statuses: ["With COO"], label: __("Waiting for COO"), tone: "orange", date: "assigned_on", date_label: __("Assigned On"), all_only: true },
 	{ key: "Pending", statuses: ["Pending"], label: __("Waiting for Acceptance"), tone: "yellow", date: "assigned_on", date_label: __("Assigned On") },
 	{ key: "In Progress", statuses: ["In Progress"], label: __("In Progress"), tone: "blue", date: "approved_on", date_label: __("Accepted On") },
@@ -16,12 +18,13 @@ const BUTTONS = {
 	coo_reject: [__("Reject"), "danger"],
 	approve: [__("Accept"), "primary"],
 	reject: [__("Reject"), "danger"],
-	request_material: [__("Request Material"), ""],
+	request_material: [__("Create Material Request"), "primary"],  // 2026-12-10: replaces the popup after accepting
 	close: [__("Close"), ""],
 	ask_again: [__("Ask Again"), ""],
+	send_request: [__("Send for COO Approval"), "primary"],  // 2026-12-10
 };
-const STATUS_TONE = { "With COO": "orange", Pending: "yellow", "In Progress": "blue", Closed: "green", Rejected: "red", "Rejected by COO": "red" };
-const STATUS_LABEL = { "With COO": __("Waiting for COO"), Pending: __("Waiting for Acceptance"), "Rejected by COO": __("Rejected by COO") };
+const STATUS_TONE = { "Not Sent": "gray", "With COO": "orange", Pending: "yellow", "In Progress": "blue", Closed: "green", Rejected: "red", "Rejected by COO": "red" };
+const STATUS_LABEL = { "Not Sent": __("Not Sent"), "With COO": __("Waiting for COO"), Pending: __("Waiting for Acceptance"), "Rejected by COO": __("Rejected by COO") };
 const state = { card: null, kind: "", q: "", rows: [], see_all: false };
 const $ = (selector) => root_element.querySelector(selector);
 const esc = (value) => frappe.utils.escape_html(value == null ? "" : String(value));

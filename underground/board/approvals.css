@@ -1,4 +1,4 @@
-/* Last edited: 2026-12-04 - Approval Inbox (user's mockup), Frappe desk colours (light and dark) */
+/* Last edited: 2026-12-10 - Pending / Rejected tabs, rejected rows and reason card; 2026-12-04 - Approval Inbox (user's mockup), Frappe desk colours (light and dark) */
 .ux {
 	--ux-border: var(--border-color, #ededed);
 	--ux-muted: var(--text-muted, #7c7c7c);
@@ -461,6 +461,112 @@
 @keyframes ux-shimmer {
 	from { background-position: 200% 0; }
 	to { background-position: -200% 0; }
+}
+
+/* 2026-12-10: Pending / Rejected tabs */
+.ux-btn[hidden] {
+	display: none;
+}
+.ux-views {
+	display: flex;
+	gap: 4px;
+	padding: 12px 16px 0;
+}
+.ux-views[hidden] {
+	display: none;
+}
+.ux-view {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	height: 32px;
+	padding: 0 14px;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--ux-muted);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+.ux-view:hover {
+	background: var(--ux-ctl);
+	color: var(--text-color, #1f272e);
+}
+.ux-view.active {
+	background: var(--ux-ctl);
+	border-color: var(--ux-border);
+	color: var(--text-color, #1f272e);
+}
+.ux-view-count {
+	min-width: 20px;
+	padding: 0 6px;
+	border-radius: 999px;
+	background: var(--ux-bg);
+	border: 1px solid var(--ux-border);
+	font-size: 11px;
+	line-height: 18px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+.ux-view-count.red {
+	background: var(--red-500, #e03636);
+	border-color: var(--red-500, #e03636);
+	color: #fff;
+}
+
+/* 2026-12-10: rejected rows and the reason card */
+.ux-rej-icon {
+	display: grid;
+	place-items: center;
+	color: var(--red-500, #e03636);
+}
+.ux-row-rej.active {
+	background: var(--red-50, #fff5f5);
+	box-shadow: inset 3px 0 0 var(--red-500, #e03636);
+}
+.ux-person b {
+	font-weight: 600;
+	color: var(--text-color, #1f272e);
+}
+.ux-reason-line {
+	font-size: var(--text-sm, 12px);
+	color: var(--red-700, #b52a2a);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.ux-reason-line::before {
+	content: "\201C";
+}
+.ux-reason-line::after {
+	content: "\201D";
+}
+.ux-reason-card {
+	padding: 12px 14px;
+	border: 1px solid var(--red-200, #fcc);
+	border-left: 4px solid var(--red-500, #e03636);
+	border-radius: 10px;
+	background: var(--red-50, #fff5f5);
+}
+.ux-reason-head {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+	color: var(--red-700, #b52a2a);
+	font-size: var(--text-sm, 12px);
+}
+.ux-reason-when {
+	margin-left: auto;
+	color: var(--ux-muted);
+}
+.ux-reason-text {
+	margin-top: 6px;
+	font-size: var(--text-md, 13px);
+	line-height: 1.45;
+	white-space: pre-wrap;
+	word-break: break-word;
 }
 
 @media (max-width: 900px) {

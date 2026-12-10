@@ -1,4 +1,4 @@
-# Last edited: 2026-12-04  (Assignments board: COO approves PMs there; every assignment change notified)
+# Last edited: 2026-12-10  (PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -120,6 +120,8 @@ class UGSite(Document):
 			send_assignment_request(self, kind)
 		for kind in self.flags.coo_requests or []:  # 2026-12-01: PM assignment waits for the COO
 			notify_coo(self, kind)
+		for kind in self.flags.coo_self or []:  # 2026-12-10: the COO assigned the PM - approved by the COO at once
+			coo_self_approved(self, kind)
 		if self.flags.get("vendor_assigned"):  # 2026-11-30
 			notify_vendor_assigned(self)
 		notify_unassigned(self)  # 2026-12-04
@@ -325,9 +327,16 @@ class UGSite(Document):
 			new_kmz = self.kmz_file and self.has_value_changed("kmz_file") and open_
 			if kind in COO_FIRST and self.has_value_changed(a["field"]):
 				# 2026-12-01: a newly assigned PM goes to the COO first; the PM is asked only after the COO's Yes
-				self.update({f"{p}_approval_status": "With COO", f"{p}_request_date": today(),
+				# 2026-12-10: user's ask - the form asks "Send for COO approval?" on save; "Save only" (ug_hold_request)
+				# keeps it Not Sent until Send for COO Approval; the COO assigning a PM approves it at once
+				status = first_request_status(kind, hold=cint(self.get("ug_hold_request")))
+				self.update({f"{p}_approval_status": status, f"{p}_request_date": today(),
 				             f"{p}_approved_on": None, f"{p}_closed_on": None, f"{p}_approval_remarks": None})
-				self.flags.coo_requests = [*(self.flags.coo_requests or []), kind]
+				if status == "With COO":
+					self.flags.coo_requests = [*(self.flags.coo_requests or []), kind]
+				elif status == "Pending":
+					self.flags.approval_requests.append(kind)
+					self.flags.coo_self = [*(self.flags.coo_self or []), kind]
 			elif self.has_value_changed(a["field"]) or new_kmz:
 				self.update({f"{p}_approval_status": "Pending", f"{p}_request_date": today(),
 				             f"{p}_approved_on": None, f"{p}_closed_on": None, f"{p}_approval_remarks": None})
@@ -1650,8 +1659,10 @@ def respond_assignment(site, kind, approve, remarks=None):
 	if approve:
 		notify_assignment_change(doc, kind, _("{0} approved site {1}: in progress").format(_(kind), label), note)
 	else:
-		notify_assignment_change(doc, kind, _("{0} rejected site {1}").format(_(kind), label), note,
-		                         _("assign another {0}").format(_(kind)))
+		# 2026-12-10: the reason in the alert, and a popup for MIS / Admin / COO on screen
+		notify_assignment_change(doc, kind, _("{0} {1} rejected site {2}: {3}").format(
+			_(kind), doc.get(a["field"]), label, remarks), note, _("assign another {0}").format(_(kind)),
+			popup=rejection_popup(doc, kind, _(kind), remarks))
 	return status
 
 
@@ -1689,8 +1700,9 @@ def get_assignment(site, kind):
 	return doc, a
 
 
-def notify_assignment_change(doc, kind, subject, note, action=None, skip_assignee=False):
-	"""Tell the Admins, the Back Office and the site's Project Manager."""
+def notify_assignment_change(doc, kind, subject, note, action=None, skip_assignee=False, popup=None):
+	"""Tell the Admins, the Back Office and the site's Project Manager.
+	2026-12-10: popup - also shown at once on the screen of whoever of them is online (rejections)."""
 	from frappe.utils import get_url_to_form
 
 	from underground.utils import get_role_users
@@ -1721,6 +1733,8 @@ def notify_assignment_change(doc, kind, subject, note, action=None, skip_assigne
 		if send_emails and email:
 			frappe.sendmail(recipients=[email], subject=subject[:140], message=message,
 			                reference_doctype="UG Site", reference_name=doc.name)
+		if popup:
+			frappe.publish_realtime("ug_assignment_rejected", popup, user=user, after_commit=True)
 
 
 @frappe.whitelist()
@@ -1764,7 +1778,8 @@ def get_assignments():
 			if not (site.get(a["field"]) and status):
 				continue
 			mine = site.get(a["user_field"]) == user
-			if not (see_all or (mine and status != "With COO")):
+			# 2026-12-10: + Not Sent (MIS saved the PM without sending it to the COO): not shown to the PM
+			if not (see_all or (mine and status not in ("With COO", "Not Sent"))):
 				continue
 			actions = []
 			if status == "With COO" and kind in COO_FIRST and is_coo:
@@ -1775,6 +1790,8 @@ def get_assignments():
 				actions = (["request_material"] if kind == "Project Manager" else []) + ["close"]
 			elif status in ("Rejected", "Rejected by COO") and can_reassign and not mine:
 				actions = ["ask_again"]
+			elif status == "Not Sent" and can_reassign:  # 2026-12-10
+				actions = ["send_request"]
 			rows.append({
 				"site": site.name,
 				"node_id": site.node_id,
@@ -1809,16 +1826,23 @@ def resend_assignment_request(site, kind):
 	# 2026-12-01: a rejected assignment given back to the same person asks them again (Pending + a new request);
 	# another person picked on the site asks that person by itself when the site is saved
 	person = doc.get(ASSIGNMENTS[kind]["field"])
-	if status in ("Rejected", "Rejected by COO"):
-		# a PM goes to the COO again first; a Supervisor straight to the Supervisor
-		again = "With COO" if kind in COO_FIRST else "Pending"
+	# 2026-12-10: + Not Sent - a PM saved without sending (Send for COO Approval)
+	if status in ("Rejected", "Rejected by COO", "Not Sent"):
+		if not person:
+			frappe.throw(_("Pick the {0} first.").format(_(kind)))
+		# a PM goes to the COO again first (the COO sending it approves it at once); a Supervisor straight to the Supervisor
+		again = first_request_status(kind)
 		doc.db_set({f"{p}_approval_status": again, f"{p}_request_date": today(), f"{p}_approved_on": None,
 		            f"{p}_closed_on": None, f"{p}_approval_remarks": None})
-		doc.add_comment("Comment", _("{0} {1}: approval asked again.").format(_(kind), person))
+		doc.add_comment("Comment", (_("{0} {1}: sent for approval.") if status == "Not Sent"
+		                            else _("{0} {1}: approval asked again.")).format(_(kind), person))
+		if again == "Pending" and kind in COO_FIRST:
+			coo_self_approved(doc, kind)
 	elif status not in ("Pending", "With COO"):
 		frappe.throw(_("There is no pending {0} approval on this site.").format(_(kind)))
 	if doc.get(f"{p}_approval_status") == "With COO":
 		notify_coo(doc, kind)
+		frappe.msgprint(_("Sent to the COO for approval."), alert=True, indicator="green")
 	else:
 		send_assignment_request(doc, kind)
 	return doc.get(f"{p}_approval_status")
@@ -1828,6 +1852,36 @@ def resend_assignment_request(site, kind):
 # who assigns another PM
 COO_FIRST = ("Project Manager",)
 COO_ROLE = "UG COO"
+
+
+def first_request_status(kind, hold=False):
+	"""2026-12-10: status of a new (or re-sent) assignment request: a Supervisor is asked at once (Pending); a PM is
+	Not Sent when the user chose "Save only", else With COO - or Pending when the COO themself assigns (no point asking
+	the COO to approve their own choice; Admin acting for the COO still goes through the COO)."""
+	if kind not in COO_FIRST:
+		return "Pending"
+	if hold:
+		return "Not Sent"
+	return "Pending" if COO_ROLE in frappe.get_roles() else "With COO"
+
+
+def coo_self_approved(doc, kind):
+	"""2026-12-10: the COO assigned the PM - logged as the COO's approval (Approval Inbox timeline / today counts)."""
+	from underground.approvals import log_decision
+
+	person = doc.get(ASSIGNMENTS[kind]["field"])
+	log_decision("UG Site", doc.name, "Approved", _("PM Allocation"), _("Assigned by the COO"))
+	doc.add_comment("Comment", _("{0} {1} assigned by the COO (approved); {1} asked to accept.").format(_(kind), person))
+
+
+def rejection_popup(doc, kind, by, reason):
+	"""2026-12-10: user's ask - a small popup on screen for MIS / Admin / COO when the COO or the PM rejects: who, which
+	site, the reason (underground.js shows it; event ug_assignment_rejected)."""
+	from frappe.utils import get_fullname
+
+	return {"site": doc.name, "node_id": doc.node_id or doc.name, "node_name": doc.node_name, "kind": kind,
+	        "person": doc.get(ASSIGNMENTS[kind]["field"]), "by": by, "by_name": get_fullname(frappe.session.user),
+	        "reason": reason}
 
 
 def notify_coo(doc, kind):
@@ -1872,8 +1926,9 @@ def coo_decide_assignment(site, kind, approve, remarks=None):
 		doc.db_set({f"{p}_approval_status": "Rejected by COO", f"{p}_approved_on": today(), f"{p}_approval_remarks": remarks})
 		note = _("COO rejected {0} {1}. Remarks: {2}").format(_(kind), person, frappe.utils.escape_html(remarks))
 		doc.add_comment("Comment", note)
-		notify_assignment_change(doc, kind, _("COO rejected {0} {1} for site {2}").format(_(kind), person, label), note,
-		                         _("assign another {0}").format(_(kind)))
+		notify_assignment_change(doc, kind, _("COO rejected {0} {1} for site {2}: {3}").format(_(kind), person, label, remarks),
+		                         note, _("assign another {0}").format(_(kind)),
+		                         popup=rejection_popup(doc, kind, _("COO"), remarks))  # 2026-12-10
 	return doc.get(f"{p}_approval_status")
 
 

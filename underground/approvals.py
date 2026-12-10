@@ -1,4 +1,4 @@
-# Last edited: 2026-12-04  (Approval Inbox: get_inbox / inbox_act / inbox_approve_many / inbox_detail; COO's PM approvals; shorter labels)
+# Last edited: 2026-12-10  (Approval Inbox: Rejected section - assignments rejected by the COO / PM with the reason; PM not sent to the COO as a To Do)
 # Copyright (c) 2026, huda and contributors
 """2026-12-03: "Pending for my approval" on the Underground home page (Custom HTML Block "UG Pending Approvals").
 
@@ -107,6 +107,7 @@ INBOX_KINDS = {
 	"invoice": (_("Invoice"), "pink"),
 	"material": (_("Material Request"), "orange"),
 	"task": (_("To Do"), "gray"),
+	"rejected": (_("Rejected"), "red"),  # 2026-12-10
 }
 
 
@@ -255,8 +256,68 @@ def inbox_items():
 	if can("roles_invoice_create"):
 		task(_("Invoice returned for correction"), "UG Invoice", [["docstatus", "=", 0], ["return_reason", "is", "set"]],
 		     "node_id", "modified")
+	if can_reassign():  # 2026-12-10: PM saved with "Save only" - still to send to the COO
+		task(_("Project Manager not sent for COO approval"), "UG Site", [["pm_approval_status", "=", "Not Sent"]],
+		     "node_id", "pm_request_date")
 	items.sort(key=lambda i: (i["kind"] == "task", -i["age_hours"]))
 	return items
+
+
+def can_reassign():
+	"""2026-12-10: who picks another person / asks again on a rejected assignment (as get_assignments: sees all sites and
+	may edit them - MIS, Admin...)."""
+	from underground.utils import sees_all_sites
+
+	return sees_all_sites(frappe.session.user) and frappe.has_permission("UG Site", "write")
+
+
+def rejected_items():
+	"""2026-12-10: user's ask - a Rejected section in the Approval Inbox: every PM / Supervisor assignment rejected by the
+	COO or by the person, with the reason, who rejected it and when, and Ask Again / Assign Another. It leaves the list
+	once asked again or another person is picked."""
+	from underground.underground.doctype.ug_site.ug_site import ASSIGNMENTS, COO_FIRST
+
+	if not can_reassign():
+		return []
+	kinds = {k: a for k, a in ASSIGNMENTS.items() if k != "Vendor"}  # the vendor approves nothing
+	fields = ["name", "node_id", "node_name", "zone", "work_type", "po_number", "kmz_route_length"]
+	or_filters = []
+	for a in kinds.values():
+		p = a["prefix"]
+		fields += [a["field"], f"{p}_approval_status", f"{p}_approved_on", f"{p}_approval_remarks"]
+		or_filters.append([f"{p}_approval_status", "in", ["Rejected", "Rejected by COO"]])
+	sites = frappe.get_list("UG Site", fields=fields, or_filters=or_filters, limit_page_length=200, order_by="modified desc")
+	if not sites:
+		return []
+	# who rejected and when: the latest Rejected decision of each site and step (UG Approval Log)
+	last = {}
+	for log in frappe.get_all("UG Approval Log", filters={"reference_doctype": "UG Site", "action": "Rejected",
+	                                                      "reference_name": ["in", [s.name for s in sites]]},
+	                          fields=["reference_name", "kind", "user", "creation"], order_by="creation desc"):
+		last.setdefault((log.reference_name, log.kind), log)
+	out = []
+	for s in sites:
+		for kind, a in kinds.items():
+			p = a["prefix"]
+			status = s.get(f"{p}_approval_status")
+			if status not in ("Rejected", "Rejected by COO"):
+				continue
+			by_coo = status == "Rejected by COO"
+			log = last.get((s.name, _("PM Allocation") if by_coo else _("{0} Assignment").format(_(kind))))
+			by = _full_name(log.user) if log else ""
+			short = _("PM") if kind == "Project Manager" else _(kind)
+			reason = s.get(f"{p}_approval_remarks") or ""
+			item = _item("rejected", "UG Site", s.name, s.node_id, log.creation if log else s.get(f"{p}_approved_on"),
+			             s.get(a["field"]), s.node_name, "",
+			             [(_("Reason"), reason), (_("Rejected By"), " · ".join(filter(None, [_("COO") if by_coo else _(kind), by]))),
+			              (_(kind), s.get(a["field"])), (_("Site"), s.name), (_("PO"), s.po_number),
+			              (_("Work Type"), s.work_type), (_("Area"), s.zone)],
+			             sub=kind, tag=_("Rejected by COO") if by_coo else _("Rejected by {0}").format(short))
+			item.update({"key": f"rejected|UG Site|{s.name}|{kind}", "reason": reason, "rejected_by": by,
+			             "assign_field": a["field"], "fix": ["ask_again", "assign_other"]})
+			out.append(item)
+	out.sort(key=lambda i: i["age_hours"])
+	return out
 
 
 @frappe.whitelist()
@@ -273,6 +334,8 @@ def get_inbox():
 		i["overdue"] = bool(overdue_hours and i["actions"] and i["age_hours"] > overdue_hours)
 	return {
 		"items": items,
+		"rejected": rejected_items(),  # 2026-12-10
+		"show_rejected": can_reassign(),
 		"stats": {
 			"pending": sum(1 for i in items if i["actions"]),
 			"approved_today": sum(1 for log in logs if log.action == "Approved"),
