@@ -1,4 +1,4 @@
-# Last edited: 2026-12-02
+# Last edited: 2026-12-10  (UG Approval Log never blocks deleting a record)
 app_name = "underground"
 app_title = "Underground"
 app_publisher = "huda"
@@ -305,6 +305,8 @@ doc_events.setdefault("Notification Log", {})["after_insert"] = "underground.pus
 # -----------------------------------------------------------
 
 # ignore_links_on_delete = ["Communication", "ToDo"]
+# 2026-12-10: live - a site could not be deleted because the Approval Inbox's log pointed at it; the log is history only
+ignore_links_on_delete = ["UG Approval Log"]
 
 # Request Events
 # ----------------
