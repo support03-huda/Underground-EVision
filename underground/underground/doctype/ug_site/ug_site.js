@@ -1,4 +1,4 @@
-// Last edited: 2026-12-10  (PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-10  (tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -1091,6 +1091,8 @@ frappe.dom.set_style(`
 `);
 
 frappe.dom.set_style(`
+/* 2026-12-10: user's ask - no sideways scrollbar under the tabs: the tabs that do not fit go to a second line */
+.ug-site-form .form-tabs-list .form-tabs { flex-wrap: wrap; overflow: visible; row-gap: 0; }
 .ug-site-form .form-tabs-list .nav-link { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--border-radius-md) var(--border-radius-md) 0 0;
 	transition: background-color .15s, color .15s; }
 .ug-site-form .form-tabs-list .nav-link:hover { background: var(--subtle-fg, var(--gray-100)); color: var(--text-color); }

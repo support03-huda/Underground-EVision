@@ -1870,7 +1870,9 @@ def first_request_status(kind, hold=False):
 		return "Pending"
 	if hold:
 		return "Not Sent"
-	return "Pending" if COO_ROLE in frappe.get_roles() else "With COO"
+	# 2026-12-10: not Administrator (holds every role, so it counted as the COO and skipped the COO in the live test)
+	is_coo = COO_ROLE in frappe.get_roles() and frappe.session.user != "Administrator"
+	return "Pending" if is_coo else "With COO"
 
 
 def coo_self_approved(doc, kind):
