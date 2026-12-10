@@ -1,4 +1,4 @@
-# Last edited: 2026-12-10  (PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-10  (PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -72,6 +72,14 @@ class UGSite(Document):
 	def autoname(self):
 		# The site's ID is its Project ID, e.g. MH-UG-2026-11-0001.
 		self.name = make_project_id(work_type=self.work_type, district=self.district)  # 2026-12-01: + district code
+
+	def _validate_links(self):
+		"""2026-12-10: a PO line may name a PO that is filed in the PO list only by this save (register_airtel_po, after
+		saving); Frappe checks links before validate, so that PO is left off here and set on the lines once filed."""
+		for row in self.get("po_lines") or []:
+			if row.airtel_po and not frappe.db.exists("Airtel PO", row.airtel_po):
+				row.airtel_po = None
+		super()._validate_links()
 
 	def validate(self):
 		self.check_section_locks()  # 2026-12-01: first, before anything below changes a field
@@ -1174,7 +1182,6 @@ def read_po_copy(file_url, site=None, node_id=None):
 	if node_id not in nodes:
 		node_id = next((n for n in nodes if find_site(n) in (None, site)), nodes[0] if nodes else None)
 	lines = [line for line in data["lines"] if line.get("node_id") == node_id] or data["lines"]
-	po_exists = frappe.db.exists("Airtel PO", data["po_no"])
 	work_type = guess_work_type(lines, file_name(file_url))
 	need_by = [line["need_by"] for line in lines if line.get("need_by")]
 	existing_site = find_site(node_id)
@@ -1191,7 +1198,8 @@ def read_po_copy(file_url, site=None, node_id=None):
 		"nfa_no": data.get("internal_ref"),
 		"work_type": work_type if work_type and frappe.db.exists("UG Work Type", work_type) else None,
 		"ibd_included": int(work_type == "LM" and any(line.get("scope") == "IBD" for line in lines)),
-		"po_lines": [site_line(data["po_no"] if po_exists else None, data["po_type"], line) for line in lines],
+		# 2026-12-10: user's ask - the PO shows on the lines at once, also for a PO not in the PO list yet (filed on save)
+		"po_lines": [site_line(data["po_no"], data["po_type"], line) for line in lines],
 		"total_value": data.get("total_value"),
 		"existing_site": existing_site if existing_site != site else None,
 		"free_nodes": [node for node in nodes if not find_site(node)],
