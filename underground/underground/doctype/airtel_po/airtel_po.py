@@ -1,4 +1,4 @@
-# Last edited: 2026-11-19
+# Last edited: 2026-12-10 (site PO lines keep CGST / SGST / IGST / SAC / GBPA)
 # Copyright (c) 2026, huda and contributors
 """Airtel PO — one Airtel purchase order. Attaching its PDF fills the header and lines
 (`read_po_file`); Create / Update Sites pushes the lines onto the UG Sites they name, creating
@@ -244,6 +244,12 @@ def site_line(airtel_po, po_type, line):
 		"need_by": line.need_by,
 		"tax_amount": tax(line),
 		"line_total": line.line_total,
+		# 2026-12-10: tax split, SAC and GBPA (reference) no. from the PO OCR were dropped on the site's lines
+		"cgst": line.cgst,
+		"sgst": line.sgst,
+		"igst": line.igst,
+		"sac": line.sac,
+		"gbpa_no": line.gbpa_no,
 	}
 
 

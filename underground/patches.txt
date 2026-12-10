@@ -45,3 +45,5 @@ underground.patches.ageing_from_po_date
 underground.patches.survey_approval
 # 2026-12-03: employee designations as per the role sheet
 underground.patches.employee_designations
+# 2026-12-10: site PO lines get CGST / SGST / IGST / SAC / GBPA from their Airtel PO
+underground.patches.po_line_tax_split
