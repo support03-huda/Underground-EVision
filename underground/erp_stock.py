@@ -1,4 +1,4 @@
-# Last edited: 2026-12-11  (print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
+# Last edited: 2026-12-11  (boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -122,6 +122,10 @@ def boot_session(bootinfo):
 	# 2026-12-11: UG Settings -> Open Print View After Save / Submit (underground.js)
 	bootinfo.ug_print_after = frappe.get_all("UG DocType Item", filters={"parent": "UG Settings", "parenttype": "UG Settings",
 	                                                                  "parentfield": "print_after_doctypes"}, pluck="doc_type")
+	# 2026-12-11: UG Settings -> Dashboard Look and the site form switch (underground.js / ug_site.js); nothing in code
+	from underground.look import ui_settings
+
+	bootinfo.ug_ui = ui_settings()
 
 
 def block_legacy(doc, method=None):

@@ -1,4 +1,4 @@
-// Last edited: 2026-12-11  (print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
+// Last edited: 2026-12-11  (Leaflet loaded when Frappe has not (live map fix); section cards + accent headings on every form (user); Save / main buttons in the accent like New UG Site (user); app-wide theme removed - only the Dashboard's colour variables are set; theme fonts and colour lookup for charts; print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
 // 2026-12-04: COO Approve / Reject and Ask Again from the Assignments board
 // Copyright (c) 2026, huda and contributors
 // Loaded on every desk page (hooks.app_include_js).
@@ -193,6 +193,12 @@ window.ug_kmz_only = function (frm, fieldnames) {
 frappe.ui.form.on("UG Site", { setup: (frm) => ug_kmz_only(frm, ["kmz_file", "post_survey_kmz"]) });
 frappe.ui.form.on("UG Zone", { setup: (frm) => ug_kmz_only(frm, ["boundary_kmz"]) });
 
+// 2026-12-11: newer Frappe (live 16.65) no longer loads Leaflet with the desk - window.L was empty, the site map threw and
+// stopped the rest of the UG Site form (blank map, empty Create menu, PM box on every save). Load it when it is missing.
+window.ug_leaflet = () => (window.L && typeof L.map === "function")
+	? Promise.resolve()
+	: new Promise((resolve) => frappe.require(["leaflet.bundle.js", "leaflet.bundle.css"], resolve));
+
 // 2026-12-01: satellite view = Esri imagery + Esri place names. Frappe's default labels come from Stadia Maps, which
 // answers 401 on any domain not registered with them (the live site), so the satellite view showed error tiles.
 window.ug_satellite_layer = function () {
@@ -383,3 +389,42 @@ $(document).on("app_ready", () => {
 		});
 	});
 });
+
+// 2026-12-11: UG Settings -> Dashboard Look as CSS variables (--ug-brand, --ug-radius ...) for the UG Dashboard page;
+// the app-wide theme was removed (user: "back to normal")
+const UG_THEME_UNIT = { theme_radius: "px", theme_card_tint: "%" };
+const UG_THEME_FONT = ["theme_heading_font", "theme_body_font"];  // 2026-12-11: font names go in quotes
+function ug_theme_vars() {
+	const theme = (frappe.boot.ug_ui || {}).theme || {};
+	Object.entries(theme).forEach(([field, value]) => {
+		if (field === "theme_font_url") return;
+		const name = "--ug-" + field.replace(/^theme_/, "").replace(/_/g, "-");
+		const css = UG_THEME_FONT.includes(field) ? `"${String(value).replace(/"/g, "")}"` : `${value}${UG_THEME_UNIT[field] || ""}`;
+		document.body.style.setProperty(name, css);
+	});
+	// 2026-12-11: UG Settings -> Font Stylesheet URL (the heading / body fonts)
+	if (theme.theme_font_url && !document.querySelector("link[data-ug-font]")) {
+		$(`<link rel="stylesheet" data-ug-font="1">`).attr("href", theme.theme_font_url).appendTo(document.head);
+	}
+}
+// 2026-12-11: a theme colour by name (blue, teal, amber ...) for charts that need the value itself
+window.ug_theme_colour = (name) => ((frappe.boot.ug_ui || {}).theme || {})[`theme_${name}`] || null;
+$(document).on("app_ready", ug_theme_vars);
+// 2026-12-11: user's ask - Save and the other main (primary) buttons look like the dashboard's "New UG Site" button:
+// accent fill, rounded, soft accent shadow. Colours / radius from UG Settings -> Dashboard Look.
+frappe.dom.set_style(`
+.page-head .page-actions .btn-primary { background: var(--ug-brand); border-color: var(--ug-brand); color: var(--ug-card-bg);
+	font-weight: 600; border-radius: var(--ug-radius); box-shadow: 0 6px 16px color-mix(in srgb, var(--ug-brand) 30%, transparent); }
+.page-head .page-actions .btn-primary:hover, .page-head .page-actions .btn-primary:focus { background: var(--ug-brand-dark);
+	border-color: var(--ug-brand-dark); color: var(--ug-card-bg); }
+/* 2026-12-11: user's ask - on every form (UG Site, Material, Billing, ROW ... ) each section is its own bordered card with a
+   gap between, and section headings / connection titles are in the accent colour. Dialogs are left as they are. */
+.page-container .form-section.visible-section, .page-container .form-dashboard-section {
+	border: 1px solid var(--border-color) !important; border-radius: var(--border-radius-lg); background: var(--card-bg);
+	margin: var(--margin-md) var(--margin-md) 0; box-shadow: var(--shadow-xs, var(--shadow-sm)); }
+.page-container .form-section.visible-section .section-head { font-weight: 600; color: var(--ug-brand-dark);
+	border-bottom: 1px solid var(--border-color); padding-bottom: var(--padding-sm); margin-bottom: var(--margin-sm); }
+.page-container .form-section.visible-section .section-head.collapsed { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+.page-container .form-dashboard-section .section-head, .page-container .form-link-title { color: var(--ug-brand-dark); font-weight: 600; }
+.page-container .form-page { padding-bottom: var(--padding-md); }
+`);

@@ -55,3 +55,7 @@ underground.patches.remove_extra_warehouses
 underground.patches.onboarding_off
 # 2026-12-11: print view after Submit / Save - starting list
 underground.patches.print_after_defaults
+# 2026-12-11: desk tile without a picture
+underground.patches.desk_icon_no_picture
+# 2026-12-11: Dashboard Look and the site form switch - starting values in UG Settings
+underground.patches.ug_theme_settings

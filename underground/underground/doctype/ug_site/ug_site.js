@@ -1,4 +1,4 @@
-// Last edited: 2026-12-11  (Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-11  (map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -559,7 +559,19 @@ function survey_track(doc) {
 }
 
 
+// 2026-12-11: map drawn once Leaflet is loaded; a map error is logged and no longer stops the rest of the form
+// (on live it blanked the map, emptied the Create menu and made the PM box come on every save)
 function render_kmz_map(frm) {
+	window.ug_leaflet().then(() => {
+		try {
+			render_kmz_map_now(frm);
+		} catch (e) {
+			console.error("UG site map", e);
+		}
+	});
+}
+
+function render_kmz_map_now(frm) {
 	const field = frm.get_field("kmz_map_html");
 	if (!field) return;
 	if (frm._kmz_map) {
@@ -1004,7 +1016,23 @@ function render_stage_journey(frm) {
 			.join("");
 		const over = ageing > UG_SITE_DAYS ? ` · <span class="ug-late">${__("{0} days over", [ageing - UG_SITE_DAYS])}</span>` : "";
 
-		color_stage_tabs(frm, states);
+		// 2026-12-11: user's ask (simpler for new users) - tabs of stages not reached yet are hidden ("All tabs" shows
+		// them); tabs with a step done or under way, and every tab of the current stage, stay
+		const cur_stage = current >= 0 ? flow[current].stage : null;
+		const order = (st) => UG_STAGES.findIndex((x) => x.name === st);
+		const later = new Set();
+		if (cur_stage) flow.forEach((s, i) => {
+			if (i > current && !done[i] && order(s.stage) > order(cur_stage)) later.add(s.tab);
+		});
+		flow.forEach((s, i) => { if (done[i] || i === current) later.delete(s.tab); });
+		color_stage_tabs(frm, states, later);
+		// 2026-12-11: open on the current step's tab when the site is opened (not on every save / reload)
+		if (current >= 0 && frm._ug_opened_on !== d.name) {
+			frm._ug_opened_on = d.name;
+			const f = frm.get_field(flow[current].tab);
+			if (f && f.tab) f.tab.set_active();
+			if (flow[current].sub) ug_show_subtab(frm, flow[current].tab, flow[current].sub);
+		}
 
 		// 2026-12-03: compact card (user: less space, more attractive) - one header line with the 180-day meter,
 		// the "Next" line only while the site runs, then the steps with their date / due day
@@ -1015,7 +1043,7 @@ function render_stage_journey(frm) {
 			const now = info[current];
 			const due = sla.end_day != null ? cint(sla.end_day) - ageing : null;
 			const due_text = due == null ? "" : due >= 0 ? __("due in {0} days", [due]) : __("{0} days late", [-due]);
-			next = `<div class="ug-next ${now.state}">
+			next = `<div class="ug-next ${now.state}" role="button" tabindex="0" data-tab="${flow[current].tab}" data-sub="${flow[current].sub || ""}">
 				<span class="ug-next-tag">${__("Next")}</span>
 				<span class="ug-next-what">${frappe.utils.escape_html(now.left[0] || now.label)}</span>
 				${now.left.length > 1 ? `<span class="ug-next-more">+${now.left.length - 1}</span>` : ""}
@@ -1066,7 +1094,7 @@ function render_stage_journey(frm) {
 			.on("mouseleave focusout", ".ug-step", function () {
 				$("body > .ug-pop").prop("hidden", true);
 			})
-			.on("click", ".ug-step", function () {
+			.on("click", ".ug-step, .ug-next", function () {
 				const field = frm.get_field($(this).data("tab"));
 				if (field && field.tab) field.tab.set_active();
 				if ($(this).data("sub")) ug_show_subtab(frm, $(this).data("tab"), $(this).data("sub"));  // 2026-12-11
@@ -1144,7 +1172,14 @@ frappe.ui.form.on("UG Site", {
 });
 
 frappe.dom.set_style(`
+/* 2026-12-11: section cards and heading colours moved to underground.js for every form (user) */
 .ug-subtab-off { display: none !important; }
+/* 2026-12-11: later-stage tabs hidden; "All tabs" switch; the Next line opens its tab */
+.ug-site-form .ug-tab-later { display: none !important; }
+.ug-all-tabs .nav-link { color: var(--text-muted) !important; font-size: var(--text-sm); border: 0; background: none; }
+.ug-all-tabs .nav-link:hover { color: var(--text-color) !important; }
+.ug-next[role="button"] { cursor: pointer; }
+.ug-next[role="button"]:hover .ug-next-what { text-decoration: underline; }
 .ug-subtabs { display: inline-flex; gap: 4px; padding: 4px; margin: var(--margin-md) 0 0 var(--padding-md);
 	background: var(--subtle-fg, var(--gray-100)); border-radius: var(--border-radius-md); }
 .ug-subtab { border: 0; background: transparent; padding: 4px 16px; border-radius: var(--border-radius); font-size: var(--text-md);
@@ -1154,15 +1189,39 @@ frappe.dom.set_style(`
 `);
 
 // Each tab gets the colour of its journey step: green done, blue now, red late, grey to come.
-function color_stage_tabs(frm, states) {
+// 2026-12-11: tabs in `later` (stages not reached) are hidden unless "All tabs" is on (kept per browser)
+const UG_ALL_TABS_KEY = "ug_site_all_tabs";
+function color_stage_tabs(frm, states, later) {
 	$(frm.layout.wrapper).addClass("ug-site-form");
+	// 2026-12-11: only when UG Settings -> Site Form: Hide Tabs of Later Stages is ticked
+	later = cint((frappe.boot.ug_ui || {}).hide_later_tabs) ? later || new Set() : new Set();
+	const all = localStorage.getItem(UG_ALL_TABS_KEY) === "1";
+	let active_hidden = false;
 	for (const tab of frm.layout.tabs || []) {
 		const link = tab.tab_link && tab.tab_link.find(".nav-link");
 		if (!link || !link.length) continue;
 		link.removeClass("ug-tab-done ug-tab-now ug-tab-late ug-tab-todo");
 		const state = states[tab.df.fieldname];
 		if (state) link.addClass(`ug-tab-${state}`);
+		const hide = !all && later.has(tab.df.fieldname);
+		tab.tab_link.toggleClass("ug-tab-later", hide);
+		if (hide && link.hasClass("active")) active_hidden = true;
 	}
+	if (active_hidden) {
+		const first = (frm.layout.tabs || []).find((t) => t.tab_link && !t.tab_link.hasClass("ug-tab-later") && !t.tab_link.hasClass("hide"));
+		if (first) first.set_active();
+	}
+	const $bar = frm.layout.tabs && frm.layout.tabs[0] && frm.layout.tabs[0].tab_link && frm.layout.tabs[0].tab_link.parent();
+	if (!$bar || !$bar.length) return;
+	$bar.find(".ug-all-tabs").remove();
+	if (!later.size) return;
+	$(`<li class="nav-item ug-all-tabs"><button type="button" class="nav-link">${
+		all ? __("Fewer tabs") : __("All tabs (+{0})", [later.size])}</button></li>`)
+		.appendTo($bar)
+		.on("click", "button", () => {
+			localStorage.setItem(UG_ALL_TABS_KEY, all ? "0" : "1");
+			color_stage_tabs(frm, states, later);
+		});
 }
 
 // 2026-12-01: Billing tab - Job Progress & Finance

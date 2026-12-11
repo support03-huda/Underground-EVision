@@ -1,14 +1,14 @@
-// Last edited: 2026-12-01  (2026-12-01: satellite labels from Esri)
+// Last edited: 2026-12-11  (map loads Leaflet first (live fix); "Welcome, <user name>" in the hero (user); built to the user's dashboard design: hero with route line and T&D ring, pill tabs, labelled
+// filters, tinted KPI / attention cards, empty panels, SVG weekly progress, compact To do; colours from UG Settings ->
+// Dashboard Look; no day limits in code; 2026-12-01: satellite labels from Esri)
 // Copyright (c) 2026, huda and contributors
 // UG Dashboard in a Frappe UI look: tabs (Overview / Map / ROW / Finance / Areas), stat cards, charts,
 // lists of what needs attention, a map of every site coloured by health and an area-wise table.
 // Data: underground.dashboard.get_data. Each tab renders the first time it is shown, so charts and
 // the map always get a real width.
 
-const UGD_COLORS = {
-	blue: "#0289F7", teal: "#0F9D8A", amber: "#E79913", red: "#E03636", green: "#30A66D",
-	violet: "#6846E3", cyan: "#32A4C7", pink: "#E34AA6", gray: "#7C7C7C",
-};
+// 2026-12-11: chart colours by name from UG Settings -> Dashboard Look (none in code; unset = the chart's own)
+const UGD_COLORS = new Proxy({}, { get: (_t, name) => (window.ug_theme_colour && window.ug_theme_colour(name)) || undefined });
 const UGD_TABS = [
 	["overview", __("Overview"), "layout-dashboard"],
 	["map", __("Map"), "map"],
@@ -33,19 +33,19 @@ class UGDashboard {
 		this.filters = {};
 		this.rendered = {};
 		this.tab = this.saved_tab();
-		this.make_filters();
-		this.page.set_primary_action(__("Refresh"), () => this.refresh(), "refresh");
+		// 2026-12-11: design - New UG Site is the main button; Report Maker and Refresh beside it
+		this.page.set_primary_action(__("New UG Site"), () => frappe.new_doc("UG Site"), "add");
 		this.page.add_inner_button(__("Report Maker"), () => frappe.set_route("ug-report-maker"));
-		this.page.add_inner_button(__("New UG Site"), () => frappe.new_doc("UG Site"));
+		this.page.set_secondary_action(__("Refresh"), () => this.refresh(), "refresh");
 		this.$body = $(`<div class="ugd">
-			<div class="ugd-head">
-				<div class="ugd-greet"></div>
-				<div class="ugd-tabs">${UGD_TABS.map(([key, label, icon]) =>
-					`<button class="ugd-tab-btn" data-tab="${key}">${this.icon(icon)}<span>${label}</span></button>`).join("")}</div>
-			</div>
+			<section class="ugd-hero"></section>
+			<nav class="ugd-tabs" aria-label="${__("Sections")}">${UGD_TABS.map(([key, label, icon]) =>
+				`<button type="button" class="ugd-tab-btn" data-tab="${key}">${this.icon(icon)}<span>${label}</span></button>`).join("")}</nav>
+			<section class="ugd-filters" aria-label="${__("Filters")}"></section>
 			<div class="ugd-scope"></div>
 			${UGD_TABS.map(([key]) => `<div class="ugd-tab" data-tab="${key}"></div>`).join("")}
 		</div>`).appendTo(this.page.main);
+		this.make_filters();
 		this.$body.find(".ugd-tab-btn").on("click", (e) => this.show_tab($(e.currentTarget).data("tab")));
 		this.$body.find(`.ugd-tab[data-tab="${this.tab}"]`).html(this.skeleton());
 		this.mark_tab();
@@ -54,20 +54,26 @@ class UGDashboard {
 
 	make_filters() {
 		[
-			["zone", __("Area"), "UG Zone"],
-			["work_type", __("Work Type"), "UG Work Type"],
-			["project_manager", __("Project Manager"), "UG Employee", "Project Manager"],
-			["supervisor", __("Supervisor"), "UG Employee", "Supervisor"],
-		].forEach(([fieldname, label, options, designation]) => {
-			this.page.add_field({
-				fieldname, label, fieldtype: "Link", options,
-				get_query: designation ? () => ({ filters: { designation } }) : null,
-				change: () => {
-					const value = this.page.fields_dict[fieldname].get_value();
-					if ((this.filters[fieldname] || "") === (value || "")) return;
-					this.filters[fieldname] = value;
-					this.refresh();
+			["zone", __("Area"), "UG Zone", null, __("All areas")],
+			["work_type", __("Work type"), "UG Work Type", null, __("All work types")],
+			["project_manager", __("Project manager"), "UG Employee", "Project Manager", __("All managers")],
+			["supervisor", __("Supervisor"), "UG Employee", "Supervisor", __("All supervisors")],
+		].forEach(([fieldname, label, options, designation, placeholder]) => {
+			// 2026-12-11: design - the filters sit in the page as labelled fields, not in the toolbar
+			const $cell = $(`<div class="ugd-filter"></div>`).appendTo(this.$body.find(".ugd-filters"));
+			const control = frappe.ui.form.make_control({
+				parent: $cell,
+				df: {
+					fieldname, label, fieldtype: "Link", options, placeholder,
+					get_query: designation ? () => ({ filters: { designation } }) : null,
+					change: () => {
+						const value = control.get_value();
+						if ((this.filters[fieldname] || "") === (value || "")) return;
+						this.filters[fieldname] = value;
+						this.refresh();
+					},
 				},
+				render_input: true,
 			});
 		});
 	}
@@ -163,73 +169,139 @@ class UGDashboard {
 		return `<div class="ugd-empty">${this.icon("inbox", "md")}<span>${this.esc(text || __("No data yet."))}</span></div>`;
 	}
 
+	// 2026-12-11: user's design - hero card: date tag, T&D headline, attention line, chips, a route line and the T&D ring
+	attention_count(k) {
+		return ["stage_overdue", "past_limit", "row_pending", "open_pp"].reduce((a, f) => a + (Number(k[f]) || 0), 0);
+	}
+
 	render_head() {
-		const today = moment(frappe.datetime.get_today()).format("dddd, D MMM YYYY");
-		this.$body.find(".ugd-greet").html(`
-			<span class="ugd-chip">${this.icon("calendar", "xs")}${this.esc(today)}</span>
-			<span class="ugd-chip">${this.icon("timer", "xs")}${__("PO to handover: {0} days", [this.data.limit_day])}</span>`);
+		const k = this.data.kpis;
+		const today = moment(frappe.datetime.get_today()).format("ddd, D MMM YYYY");
+		const done = this.pct(k.td_done_km, k.td_scope_km);
+		const left = Math.max(0, (Number(k.td_scope_km) || 0) - (Number(k.td_done_km) || 0));
+		const need = this.attention_count(k);
+		const lim = this.data.limit_day;
+		const near = Number(k.past_overdue) || 0;
+		const r = 56, len = 2 * Math.PI * r;
+		const title = !k.td_scope_km ? __("No trenching scope yet")
+			: done >= 100 ? __("Trenching is done") : __("Trenching is {0}% done", [done]);
+		const sub = [
+			k.td_scope_km ? __("{0} of {1} km is trenched and ducted.", [this.num(k.td_done_km, 2), this.num(k.td_scope_km, 2)]) : "",
+			need ? __("{0} items need attention", [need]) : __("Nothing needs attention today"),
+			near ? __("and {0} sites are close to the {1}-day PO-to-handover limit.", [near, lim])
+				: __("and no site is close to the {0}-day PO-to-handover limit.", [lim]),
+		];
+		this.$body.find(".ugd-hero").html(`
+			<svg class="ugd-route" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true">
+				<path class="ugd-route-all" d="M0 70 C 200 40, 380 85, 600 55 S 1000 30, 1200 50"></path>
+				<path class="ugd-route-done" pathLength="100" stroke-dasharray="${done} 100" d="M0 70 C 200 40, 380 85, 600 55 S 1000 30, 1200 50"></path>
+				<circle class="ugd-route-dot" r="5" cx="0" cy="70"></circle>
+			</svg>
+			<div class="ugd-hero-text">
+				<div class="ugd-hero-tag"><i></i>${this.esc(__("Underground cabling"))} · ${this.esc(today)}</div>
+				<div class="ugd-hero-welcome">${__("Welcome, {0}", [this.esc(frappe.session.user_fullname || frappe.session.user)])}</div>
+				<h1 class="ugd-hero-title">${this.esc(title)}</h1>
+				<p class="ugd-hero-sub">${this.esc(sub[0])} ${this.esc(sub[1])}, ${this.esc(sub[2])}</p>
+				<div class="ugd-hero-chips">
+					<span class="ugd-hero-chip">${__("PO to handover: {0} days", [lim])}</span>
+					<span class="ugd-hero-chip ${need ? "warn" : "good"}">${__("{0} items need attention", [need])}</span>
+				</div>
+			</div>
+			<div class="ugd-ring-card">
+				<svg width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="${this.esc(__("Trenching {0}% complete", [done]))}">
+					<defs><linearGradient id="ugd-ring-grad" x1="0" y1="0" x2="1" y2="1">
+						<stop offset="0" class="ugd-ring-s1"></stop><stop offset="1" class="ugd-ring-s2"></stop></linearGradient></defs>
+					<circle class="ugd-ring-bg" cx="70" cy="70" r="${r}"></circle>
+					<circle class="ugd-ring-fg" cx="70" cy="70" r="${r}" stroke-dasharray="${(len * done) / 100} ${len}" transform="rotate(-90 70 70)"></circle>
+					<text x="70" y="78" text-anchor="middle" class="ugd-ring-txt">${done}%</text>
+				</svg>
+				<div>
+					<div class="ugd-ring-label">${__("Trenching & Ducting")}</div>
+					<div class="ugd-ring-val">${this.num(k.td_done_km, 2)} <span>/ ${this.num(k.td_scope_km, 2)} km</span></div>
+					${left > 0 ? `<div class="ugd-ring-left">${__("{0} km to go", [this.num(left, 2)])}</div>` : ""}
+				</div>
+			</div>`);
+		// the amber dot sits where the done part of the route line ends
+		const path = this.$body.find(".ugd-route-done")[0];
+		if (path && path.getTotalLength) {
+			const p = path.getPointAtLength((path.getTotalLength() * done) / 100);
+			$(this.$body.find(".ugd-route-dot")[0]).attr({ cx: p.x, cy: p.y });
+		}
 		const scope = Object.values(this.data.filters).filter(Boolean);
 		this.$body.find(".ugd-scope").html(scope.length
 			? `<span>${__("Filtered by")}</span> ${scope.map((s) => this.badge(s, "blue")).join(" ")}` : "");
 	}
 
+	// 2026-12-11: user's design - an empty panel: icon box, bold line and a hint (or an empty ring for the donut)
+	empty_panel(title, hint, icon, ring) {
+		return `<div class="ugd-empty-panel">
+			${ring ? `<svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><circle class="ugd-empty-ring" cx="48" cy="48" r="36"></circle></svg>`
+				: `<div class="ugd-empty-icon">${this.icon(icon, "md")}</div>`}
+			<div class="ugd-empty-title">${this.esc(title)}</div>
+			<div class="ugd-empty-hint">${this.esc(hint)}</div></div>`;
+	}
+
 	// ------------------------------------------------------------ overview
 	render_overview($tab, d) {
 		const k = d.kpis;
-		const done = this.pct(k.td_done_km, k.td_scope_km);
-		const od = d.overdue_day || 150;
-		const lim = d.limit_day || 180;
+		const od = d.overdue_day;
+		const lim = d.limit_day;
+		// 2026-12-11: user's design - KPI colours teal / cyan / green / amber
 		const stats = [
-			[__("Total Sites"), k.total, "map-pin", "blue", {}],
+			[__("Total sites"), k.total, "map-pin", "teal", {}],
 			[__("Active"), k.active, "play", "cyan", { final_ug_status: "Active" }],
-			[__("Completed"), k.completed, "circle-check-big", "green", { final_ug_status: "Completed" }],
-			[__("Avg. Ageing"), `${k.avg_ageing}<small> ${__("days")}</small>`, "hourglass", "violet", null],
+			[__("Completed"), k.completed, "check", "green", { final_ug_status: "Completed" }],
+			[__("Avg. ageing"), `${this.num(k.avg_ageing)}<small>${__("days")}</small>`, "hourglass", "amber", null],
 		];
 		const alerts = [
-			[__("In Execution"), k.in_execution, __("released to the field"), "route", "teal",
+			[__("In execution"), k.in_execution, __("released to the field"), "arrow-right", "cyan",
 				{ final_ug_status: "Active", execution_release_date: ["is", "set"] }],
-			[__("Stage Overdue"), k.stage_overdue, __("past the stage SLA"), "clock", "amber",
+			[__("Stage overdue"), k.stage_overdue, __("past the stage SLA"), "clock", "amber",
 				{ final_ug_status: "Active", stage_overdue: 1 }],
-			[__("Past {0} Days", [od]), k.past_overdue, __("close to the limit"), "timer", "orange",
+			[__("Past {0} days", [od]), k.past_overdue, __("close to the limit"), "flame", "orange",
 				{ final_ug_status: "Active", site_ageing: [">", od] }],
-			[__("Past {0} Days", [lim]), k.past_limit, __("over the limit"), "triangle-alert", "red",
+			[__("Past {0} days", [lim]), k.past_limit, __("over the limit"), "triangle-alert", "red",
 				{ final_ug_status: "Active", site_ageing: [">", lim] }],
-			[__("Waiting on ROW"), k.row_pending, __("pending / rejected"), "file-check", "violet",
+			[__("Waiting on ROW"), k.row_pending, __("pending / rejected"), "file-text", "violet",
 				{ final_ug_status: "Active", row_overall_status: ["in", ["Pending", "Rejected"]] }],
-			[__("Open Punch Points"), k.open_pp, __("on active sites"), "list-todo", "pink", null,
+			[__("Open punch points"), k.open_pp, __("on active sites"), "list", "pink", null,
 				() => frappe.set_route("List", "UG Punch Point", { status: ["!=", "Closed"] })],
-			[__("Billing Ready"), k.billing_ready, __("not billed yet"), "receipt-indian-rupee", "green",
+			[__("Billing ready"), k.billing_ready, __("not billed yet"), "receipt", "green",
 				{ billing_ready: 1, billing_status: "Pending" }],
 		];
 
+		const need = this.attention_count(k);
 		$tab.html(`
-			<div class="ugd-grid ugd-stats"></div>
-			<div class="ugd-card ugd-td">
-				<div class="ugd-td-top">
-					<div><div class="ugd-card-title">${__("Trenching & Ducting progress")}</div>
-						<div class="ugd-td-val">${this.num(k.td_done_km, 2)} <span>/ ${this.num(k.td_scope_km, 2)} km</span></div></div>
-					<div class="ugd-td-pct">${done}%</div>
-				</div>
-				<div class="ugd-bar lg"><span style="width:${done}%"></span></div>
+			<div class="ugd-kpis"></div>
+			<div class="ugd-card ugd-attn">
+				<div class="ugd-card-head"><div class="ugd-card-title big">${__("Needs attention")}</div>
+					${this.badge(need ? __("{0} items", [need]) : __("All clear"), need ? "orange" : "green")}</div>
+				<div class="ugd-alerts"></div>
 			</div>
-			<div class="ugd-section-title">${__("Needs attention")}</div>
-			<div class="ugd-grid ugd-alerts"></div>
 			<div class="ugd-row">
-				${this.card(__("Active sites by stage"), '<div class="ugd-chart" data-c="stage"></div>', __("red = stage overdue"))}
-				${this.card(__("Site ageing"), '<div class="ugd-chart" data-c="ageing"></div>', __("days since PO"))}
+				${this.card(__("Active sites by stage"), '<div class="ugd-chart" data-c="stage"></div>', __("Red = stage overdue"))}
+				${this.card(__("Site ageing"), '<div class="ugd-chart" data-c="ageing"></div>', __("Days since PO"))}
 			</div>
 			<div class="ugd-row wide">
-				${this.card(__("Weekly progress (km)"), '<div class="ugd-chart" data-c="progress"></div>', __("last 12 weeks"))}
-				${this.card(__("Work type"), '<div class="ugd-chart" data-c="type"></div>', __("active sites"))}
+				<div class="ugd-card ugd-progress-card">
+					<div class="ugd-card-head"><div class="ugd-card-title big">${__("Weekly progress")} <span class="ugd-unit">km</span></div>
+						<div class="ugd-legend-inline">
+							<span><i class="ugd-key-bar"></i>${__("T&D")}</span>
+							<span><i class="ugd-key-line"></i>${__("Cable blowing")}</span>
+							<span class="ugd-card-note">${__("Last 12 weeks")}</span>
+						</div></div>
+					<div class="ugd-chart" data-c="progress"></div>
+				</div>
+				${this.card(__("Work type"), '<div class="ugd-chart" data-c="type"></div>', __("Active sites"))}
 			</div>
 			<div class="ugd-section-title">${__("To do")}</div>
 			<div class="ugd-lists"></div>
 		`);
 
-		const $stats = $tab.find(".ugd-stats");
+		const $stats = $tab.find(".ugd-kpis");
 		stats.forEach(([label, value, icon, color, filters]) => {
-			$(`<div class="ugd-card ugd-stat ${filters ? "link" : ""}">
-				<div class="ugd-stat-icon ${color}">${this.icon(icon, "md")}</div>
+			$(`<div class="ugd-card ugd-stat tint ${color} ${filters ? "link" : ""}">
+				<div class="ugd-stat-icon">${this.icon(icon, "md")}</div>
 				<div><div class="ugd-stat-label">${this.esc(label)}</div>
 				<div class="ugd-stat-value">${typeof value === "number" ? this.num(value) : value}</div></div>
 			</div>`).on("click", () => filters && this.site_list(filters)).appendTo($stats);
@@ -237,9 +309,9 @@ class UGDashboard {
 
 		const $alerts = $tab.find(".ugd-alerts");
 		alerts.forEach(([label, value, sub, icon, color, filters, action]) => {
-			$(`<div class="ugd-card ugd-alert link ${value ? "" : "zero"}">
+			$(`<div class="ugd-card ugd-alert tint top ${color} link">
 				<div class="ugd-alert-top"><span class="ugd-alert-label">${this.esc(label)}</span>
-					<span class="ugd-dot-icon ${color}">${this.icon(icon, "sm")}</span></div>
+					<span class="ugd-dot-icon">${this.icon(icon, "sm")}</span></div>
 				<div class="ugd-alert-value">${this.num(value)}</div>
 				<div class="ugd-alert-sub">${this.esc(sub)}</div>
 			</div>`).on("click", () => (action ? action() : this.site_list(filters))).appendTo($alerts);
@@ -263,7 +335,7 @@ class UGDashboard {
 	add_chart_download($el, options) {
 		const $head = $el.closest(".ugd-card").find(".ugd-card-head").first();
 		if (!$head.length) return;
-		const title = $head.find(".ugd-card-title").text().trim();
+		const title = $head.find(".ugd-card-title").clone().children().remove().end().text().trim();
 		const kind = { bar: options.barOptions && options.barOptions.stacked ? "stacked" : "bar", "axis-mixed": "bar",
 			line: "line", pie: "pie", donut: "donut", percentage: "pie" }[options.type] || "bar";
 		const data = options.data || {};
@@ -287,6 +359,40 @@ class UGDashboard {
 		});
 	}
 
+	// 2026-12-11: user's design - weekly progress drawn as SVG: gradient T&D bars with the value on top, cable blowing
+	// as a line with a light fill, the best week's date in bold. Colours are the --ug-* variables (UG Settings).
+	progress_svg(p) {
+		const W = 760, H = 230, x0 = 40, x1 = 740, y0 = 20, y1 = 190;
+		const n = p.labels.length;
+		const top = Math.max(...p.td.map(Number), ...p.blowing.map(Number), 0);
+		const step = Math.pow(10, Math.floor(Math.log10(top || 1)));
+		const nice = [1, 2, 2.5, 5, 10].map((m) => m * step).find((v) => v >= top) || top;
+		const slot = (x1 - x0) / n;
+		const bw = Math.min(44, slot * 0.75);
+		const cx = (i) => x0 + slot * (i + 0.5);
+		const cy = (v) => y1 - ((Number(v) || 0) / nice) * (y1 - y0);
+		const fmt = (v) => String(Number(v.toFixed(2)));
+		const best = p.td.map(Number).indexOf(Math.max(...p.td.map(Number)));
+		const ticks = [0, 1, 2, 3, 4].map((i) => (nice * (4 - i)) / 4);
+		const pts = p.blowing.map((v, i) => `${cx(i)},${cy(v)}`);
+		return `<svg class="ugd-prog" viewBox="0 0 ${W} ${H}" width="100%" role="img"
+				aria-label="${this.esc(__("Weekly progress, last 12 weeks"))}">
+			<defs><linearGradient id="ugd-bar-grad" x1="0" y1="0" x2="0" y2="1">
+				<stop offset="0" class="ugd-bar-s1"></stop><stop offset="1" class="ugd-bar-s2"></stop></linearGradient></defs>
+			${ticks.map((t, i) => `<line class="ugd-grid-line ${i === 4 ? "base" : ""}" x1="${x0}" x2="${x1}" y1="${cy(t)}" y2="${cy(t)}"></line>
+				<text class="ugd-axis" x="${x0 - 8}" y="${cy(t) + 4}" text-anchor="end">${fmt(t)}</text>`).join("")}
+			${p.td.map((v, i) => (Number(v) ? `<rect class="ugd-bar-rect" x="${cx(i) - bw / 2}" y="${cy(v)}" width="${bw}"
+				height="${y1 - cy(v)}" rx="${Math.min(10, bw / 4)}"><title>${this.esc(p.labels[i])}: ${fmt(Number(v))} km</title></rect>
+				<text class="ugd-bar-val" x="${cx(i)}" y="${cy(v) - 8}" text-anchor="middle">${fmt(Number(v))}</text>` : "")).join("")}
+			<path class="ugd-line-fill" d="M${cx(0)} ${y1} L${pts.join(" L")} L${cx(n - 1)} ${y1} Z"></path>
+			<polyline class="ugd-line" points="${pts.join(" ")}"></polyline>
+			${p.blowing.map((v, i) => (Number(v) ? `<circle class="ugd-line-dot" cx="${cx(i)}" cy="${cy(v)}" r="5">
+				<title>${this.esc(p.labels[i])}: ${fmt(Number(v))} km</title></circle>` : "")).join("")}
+			${p.labels.map((l, i) => `<text class="ugd-axis ${i === best && Number(p.td[i]) ? "best" : ""}" x="${cx(i)}" y="${H - 18}"
+				text-anchor="middle">${this.esc(l)}</text>`).join("")}
+		</svg>`;
+	}
+
 	render_charts($tab, d) {
 		const short = (s) => (s || "").replace(/^\d+ - /, "");
 		const $c = (name) => $tab.find(`.ugd-chart[data-c="${name}"]`);
@@ -301,7 +407,8 @@ class UGDashboard {
 				barOptions: { stacked: 1, spaceRatio: 0.45 },
 				axisOptions: { xIsSeries: 0, xAxisMode: "tick" },
 			});
-		} else $c("stage").html(this.empty());
+		} else $c("stage").html(this.empty_panel(__("No active sites yet"),
+			__("Each active site appears here under its current stage."), "chart-column"));
 
 		if (d.ageing.values.some(Boolean)) {
 			this.chart($c("ageing"), {
@@ -311,23 +418,18 @@ class UGDashboard {
 				barOptions: { spaceRatio: 0.4 },
 				axisOptions: { xAxisMode: "tick" },
 			});
-			$c("ageing").after(`<div class="ugd-chart-foot">${this.badge(__("Overdue after {0} days", [d.overdue_day || 150]), "orange")}
-				${this.badge(__("Limit {0} days", [d.limit_day || 180]), "red")}</div>`);
-		} else $c("ageing").html(this.empty());
+			$c("ageing").after(`<div class="ugd-chart-foot">${this.badge(__("Overdue after {0} days", [d.overdue_day]), "orange")}
+				${this.badge(__("Limit {0} days", [d.limit_day]), "red")}</div>`);
+		} else $c("ageing").html(this.empty_panel(__("No sites to age yet"),
+			__("Sites are grouped by days since PO, against the {0}-day limit.", [d.limit_day]), "clock"));
 
-		if (d.progress.td.concat(d.progress.blowing).some(Boolean)) {
-			this.chart($c("progress"), {
-				type: "axis-mixed",
-				data: { labels: d.progress.labels, datasets: [
-					{ name: __("T&D"), values: d.progress.td, chartType: "bar" },
-					{ name: __("Cable blowing"), values: d.progress.blowing, chartType: "line" },
-				] },
-				colors: [UGD_COLORS.teal, UGD_COLORS.violet],
-				lineOptions: { dotSize: 4, regionFill: 1 },
-				barOptions: { spaceRatio: 0.5 },
-				axisOptions: { xAxisMode: "tick" },
-			});
-		} else $c("progress").html(this.empty(__("No daily progress in the last 12 weeks.")));
+		const prog = d.progress;
+		if (prog.td.concat(prog.blowing).some((v) => Number(v))) {
+			$c("progress").html(this.progress_svg(prog));
+			this.add_chart_download($c("progress"), { type: "axis-mixed", data: { labels: prog.labels, datasets: [
+				{ name: __("T&D"), values: prog.td }, { name: __("Cable blowing"), values: prog.blowing }] } });
+		} else $c("progress").html(this.empty_panel(__("No progress yet"),
+			__("Daily progress of the last 12 weeks shows here, week by week."), "trending-up"));
 
 		if (d.work_types.values.length) {
 			this.chart($c("type"), {
@@ -335,11 +437,13 @@ class UGDashboard {
 				data: { labels: d.work_types.labels, datasets: [{ values: d.work_types.values }] },
 				colors: [UGD_COLORS.blue, UGD_COLORS.teal, UGD_COLORS.amber, UGD_COLORS.violet, UGD_COLORS.green, UGD_COLORS.pink, UGD_COLORS.gray],
 			});
-		} else $c("type").html(this.empty());
+		} else $c("type").html(this.empty_panel(__("No active sites"),
+			__("The split by work type appears once a site is active."), "", true));
 	}
 
 	list_html(rows, right) {
-		if (!rows || !rows.length) return this.empty(__("Nothing pending."));
+		// 2026-12-11: design - an empty list is one green "Nothing pending" line
+		if (!rows || !rows.length) return `<div class="ugd-none">${this.icon("check", "sm")}${__("Nothing pending")}</div>`;
 		return `<div class="ugd-list">${rows.map((r, i) => `
 			<div class="ugd-list-row" data-i="${i}">
 				<div class="ugd-avatar">${this.esc((r.label || "?").slice(0, 2).toUpperCase())}</div>
@@ -351,27 +455,28 @@ class UGDashboard {
 
 	render_lists($wrap, a, od) {
 		const date = (v) => (v ? frappe.datetime.str_to_user(v) : "");
+		// 2026-12-11: user's design - five compact To do cards in a row, each with a tinted icon box
 		const panels = [
 			[__("My approvals"), a.my_approvals, (r) => this.badge(__(r.status), "orange"),
-				(r) => frappe.set_route("Form", "UG Site", r.name)],
+				(r) => frappe.set_route("Form", "UG Site", r.name), "", "shield-check", "blue"],
 			[__("Longest-running sites"), a.late_sites,
-				(r) => this.badge(`${r.days} ${__("days")}`, r.days > od ? "red" : r.days > 90 ? "orange" : "green"),
-				(r) => frappe.set_route("Form", "UG Site", r.name)],
+				(r) => this.badge(`${r.days} ${__("days")}`, r.days > od ? "red" : "orange"),
+				(r) => frappe.set_route("Form", "UG Site", r.name), "", "hourglass", "amber"],
 			[__("ROW follow-ups due"), a.row_followups, (r) => this.badge(date(r.date), r.overdue ? "red" : "orange"),
 				(r) => frappe.set_route("Form", "ROW Application", r.name),
-				a.row_breached ? __("{0} past SLA", [a.row_breached]) : ""],
+				a.row_breached ? __("{0} past SLA", [a.row_breached]) : "", "file-text", "violet"],
 			[__("Bank guarantees expiring"), a.bg_expiring, (r) => this.badge(date(r.date), "red"),
-				(r) => frappe.set_route("Form", "ROW Application", r.name)],
+				(r) => frappe.set_route("Form", "ROW Application", r.name), "", "landmark", "teal"],
 			[__("Material requests waiting"), a.material_requests,
 				(r) => this.badge(date(r.date) || __("Requested"), "blue"),
-				(r) => frappe.set_route("Form", "UG Material Request", r.name)],
+				(r) => frappe.set_route("Form", "UG Material Request", r.name), "", "package", "pink"],
 		];
-		panels.forEach(([title, rows, right, open, note]) => {
+		panels.forEach(([title, rows, right, open, note, icon, tint]) => {
 			rows = rows || [];
-			const count = rows.length ? this.badge(rows.length, "gray") : "";
-			const $card = $(`<div class="ugd-card">
-				<div class="ugd-card-head"><div class="ugd-card-title">${this.esc(title)} ${count}</div>
-					${note ? `<div class="ugd-card-note">${this.esc(note)}</div>` : ""}</div>
+			const $card = $(`<div class="ugd-card ugd-todo">
+				<div class="ugd-todo-head"><span class="ugd-dot-icon lg ${tint}">${this.icon(icon, "sm")}</span>
+					<span class="ugd-todo-title">${this.esc(title)}</span>${rows.length ? this.badge(rows.length, "gray") : ""}</div>
+				${note ? `<div class="ugd-card-note">${this.esc(note)}</div>` : ""}
 				${this.list_html(rows, right)}</div>`).appendTo($wrap);
 			$card.find(".ugd-list-row").on("click", (e) => open(rows[$(e.currentTarget).data("i")]));
 		});
@@ -379,8 +484,10 @@ class UGDashboard {
 
 	// ------------------------------------------------------------ map
 	render_map($tab, d) {
+		// 2026-12-11: newer Frappe loads Leaflet only on demand - load it first
+		if (!(window.L && typeof L.map === "function")) return window.ug_leaflet().then(() => this.render_map($tab, d));
 		const map = d.map;
-		const od = d.overdue_day || 150;
+		const od = d.overdue_day;
 		const health = {
 			on_track: { color: UGD_COLORS.green, label: __("On track") },
 			watch: { color: UGD_COLORS.amber, label: __("Stage overdue") },
@@ -410,7 +517,7 @@ class UGDashboard {
 		const satellite = ug_satellite_layer();  // 2026-12-01: Esri labels (Stadia gave 401 on live)
 		L.control.layers({ [__("Street")]: street, [__("Satellite")]: satellite }).addTo(m);
 		const markers = map.points.map((p) => L.circleMarker([p.lat, p.lon], {
-			radius: 8, color: "#fff", weight: 2, fillColor: health[p.health].color, fillOpacity: 0.95,
+			radius: 8, color: window.ug_theme_colour("card_bg") || undefined, weight: 2, fillColor: health[p.health].color, fillOpacity: 0.95,
 		})
 			.bindTooltip(this.esc(p.node_id), { direction: "top", offset: [0, -6] })
 			.bindPopup(`<b>${this.esc(p.node_id)}</b><br>

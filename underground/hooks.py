@@ -1,4 +1,4 @@
-# Last edited: 2026-12-11  (Warehouse dropdowns: stores only; Stop All Emails switch; 2026-12-10: stock forms: ug_warehouse.js; saved views on migrate; UG Approval Log never blocks deleting a record)
+# Last edited: 2026-12-11  (JS link carries a version so browsers take updates; app-wide theme and My Work removed (user); Warehouse dropdowns: stores only; Stop All Emails switch; 2026-12-10: stock forms: ug_warehouse.js; saved views on migrate; UG Approval Log never blocks deleting a record)
 app_name = "underground"
 app_title = "Underground"
 app_publisher = "huda"
@@ -73,8 +73,16 @@ add_to_apps_screen = [
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/underground/css/underground.css"
-app_include_js = "/assets/underground/js/underground.js"
+# 2026-12-11: the file's change time in the link - assets are cached for a year, so without it browsers kept the
+# old JS after an update
+def _asset(path):
+	import os
+
+	full = os.path.join(os.path.dirname(__file__), "public", path)
+	return f"/assets/underground/{path}?v={int(os.path.getmtime(full))}" if os.path.exists(full) else f"/assets/underground/{path}"
+
+
+app_include_js = _asset("js/underground.js")
 
 # include js, css files in header of web template
 # RKBG logo on the login page (the logo itself: patches/set_login_logo.py)

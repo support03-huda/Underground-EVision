@@ -91,7 +91,39 @@
   "roles_invoice_create",
   "roles_invoice_approver",
   "roles_grn_approver",
-  "roles_material_reco"
+  "roles_material_reco",
+  "sec_my_work",
+  "hide_later_tabs",
+  "sec_theme",
+  "theme_brand",
+  "theme_brand_dark",
+  "theme_brand_soft",
+  "theme_page_bg",
+  "theme_card_bg",
+  "theme_border",
+  "cb_theme_1",
+  "theme_text",
+  "theme_heading",
+  "theme_radius",
+  "cb_theme_2",
+  "theme_green",
+  "theme_blue",
+  "theme_orange",
+  "theme_red",
+  "theme_gray",
+  "theme_teal",
+  "theme_violet",
+  "theme_cyan",
+  "cb_theme_4",
+  "theme_pink",
+  "theme_amber",
+  "theme_card_tint",
+  "theme_dashboard_scale",
+  "cb_theme_5",
+  "theme_heading_font",
+  "theme_body_font",
+  "theme_font_url",
+  "theme_brand_bright"
  ],
  "fields": [
   {
@@ -583,12 +615,171 @@
    "fieldtype": "Table MultiSelect",
    "label": "Open Print View After Save / Submit",
    "options": "UG DocType Item"
+  },
+  {
+   "fieldname": "sec_my_work",
+   "fieldtype": "Section Break",
+   "label": "Site Form",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "hide_later_tabs",
+   "fieldtype": "Check",
+   "label": "Site Form: Hide Tabs of Later Stages"
+  },
+  {
+   "fieldname": "sec_theme",
+   "fieldtype": "Section Break",
+   "label": "Dashboard Look",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "theme_brand",
+   "fieldtype": "Color",
+   "label": "Accent"
+  },
+  {
+   "fieldname": "theme_brand_dark",
+   "fieldtype": "Color",
+   "label": "Accent (Dark)"
+  },
+  {
+   "fieldname": "theme_brand_soft",
+   "fieldtype": "Color",
+   "label": "Accent (Light)"
+  },
+  {
+   "fieldname": "theme_brand_bright",
+   "fieldtype": "Color",
+   "label": "Accent (Bright)"
+  },
+  {
+   "fieldname": "theme_page_bg",
+   "fieldtype": "Color",
+   "label": "Page Background"
+  },
+  {
+   "fieldname": "theme_card_bg",
+   "fieldtype": "Color",
+   "label": "Section Card Background"
+  },
+  {
+   "fieldname": "theme_border",
+   "fieldtype": "Color",
+   "label": "Section Card Border"
+  },
+  {
+   "fieldname": "cb_theme_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "theme_text",
+   "fieldtype": "Color",
+   "label": "Text"
+  },
+  {
+   "fieldname": "theme_heading",
+   "fieldtype": "Color",
+   "label": "Headings"
+  },
+  {
+   "fieldname": "theme_radius",
+   "fieldtype": "Int",
+   "label": "Card Corner Radius (px)"
+  },
+  {
+   "fieldname": "cb_theme_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "theme_green",
+   "fieldtype": "Color",
+   "label": "Status: Done"
+  },
+  {
+   "fieldname": "theme_blue",
+   "fieldtype": "Color",
+   "label": "Status: In Progress"
+  },
+  {
+   "fieldname": "theme_orange",
+   "fieldtype": "Color",
+   "label": "Status: Waiting"
+  },
+  {
+   "fieldname": "theme_red",
+   "fieldtype": "Color",
+   "label": "Status: Late / Rejected"
+  },
+  {
+   "fieldname": "theme_gray",
+   "fieldtype": "Color",
+   "label": "Status: Not Started"
+  },
+  {
+   "fieldname": "theme_teal",
+   "fieldtype": "Color",
+   "label": "Teal"
+  },
+  {
+   "fieldname": "theme_violet",
+   "fieldtype": "Color",
+   "label": "Violet"
+  },
+  {
+   "fieldname": "theme_cyan",
+   "fieldtype": "Color",
+   "label": "Cyan"
+  },
+  {
+   "fieldname": "cb_theme_4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "theme_pink",
+   "fieldtype": "Color",
+   "label": "Pink"
+  },
+  {
+   "fieldname": "theme_amber",
+   "fieldtype": "Color",
+   "label": "Amber"
+  },
+  {
+   "fieldname": "theme_card_tint",
+   "fieldtype": "Int",
+   "label": "Card Tint Strength (%)"
+  },
+  {
+   "fieldname": "theme_dashboard_scale",
+   "fieldtype": "Int",
+   "label": "Dashboard Size (%)",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "cb_theme_5",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "theme_heading_font",
+   "fieldtype": "Data",
+   "label": "Heading Font"
+  },
+  {
+   "fieldname": "theme_body_font",
+   "fieldtype": "Data",
+   "label": "Body Font"
+  },
+  {
+   "fieldname": "theme_font_url",
+   "fieldtype": "Data",
+   "label": "Font Stylesheet URL"
   }
  ],
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-11 13:00:00.000000",
+ "modified": "2026-12-11 22:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",
