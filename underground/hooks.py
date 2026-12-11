@@ -1,4 +1,4 @@
-# Last edited: 2026-12-11  (Stop All Emails switch; 2026-12-10: stock forms: ug_warehouse.js; saved views on migrate; UG Approval Log never blocks deleting a record)
+# Last edited: 2026-12-11  (Warehouse dropdowns: stores only; Stop All Emails switch; 2026-12-10: stock forms: ug_warehouse.js; saved views on migrate; UG Approval Log never blocks deleting a record)
 app_name = "underground"
 app_title = "Underground"
 app_publisher = "huda"
@@ -241,6 +241,8 @@ doc_events.setdefault("Payment Entry", {})["on_cancel"] = "underground.erp.payme
 doc_events.setdefault("e-Invoice Log", {})["on_update"] = "underground.erp.e_invoice_log_on_update"
 # 2026-11-30: every bell alert is also pushed to the user's phones (mobile app, underground.push)
 doc_events.setdefault("Notification Log", {})["after_insert"] = "underground.push.on_notification_log"
+# 2026-12-11: every Warehouse dropdown lists only the stores (Pune Warje, Raigad)
+standard_queries = {"Warehouse": "underground.erp_stock.warehouse_query"}
 # 2026-12-11: UG Settings -> Stop All Emails: every outgoing mail is held back (never sent), see utils.hold_email
 doc_events.setdefault("Email Queue", {})["before_insert"] = "underground.utils.hold_email"
 

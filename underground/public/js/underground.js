@@ -1,4 +1,4 @@
-// Last edited: 2026-12-10  (no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
+// Last edited: 2026-12-11  (print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
 // 2026-12-04: COO Approve / Reject and Ask Again from the Assignments board
 // Copyright (c) 2026, huda and contributors
 // Loaded on every desk page (hooks.app_include_js).
@@ -244,6 +244,7 @@ window.ug_goto_field = function (frm, fieldname) {
 	if (!f) return;
 	const tab = f.tab || (f.df && frm.layout.tabs && frm.layout.tabs.find((t) => t.fields_dict && t.fields_dict[fieldname]));
 	if (tab && tab.set_active) tab.set_active();
+	if (frm.ug_open_subtab_of) frm.ug_open_subtab_of(fieldname);  // 2026-12-11: a sub-tab (e.g. Survey / SLD) holding it
 	frm.scroll_to_field(fieldname);
 };
 frappe.dom.set_style(`
@@ -357,3 +358,28 @@ frappe.dom.set_style(`
 	@keyframes ug-toast-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 	`);
 })();
+
+// 2026-12-11: user's ask - after Submit (or Save, for a document that is not submitted) the print view opens, for the
+// document types in UG Settings -> Open Print View After Save / Submit. A Stock Entry outward opens in its Delivery
+// Challan format (the same format as its Print -> Delivery Challan button).
+const UG_PRINT_FORMAT_FOR = (frm) =>
+	frm.doctype === "Stock Entry" && frm.doc.purpose === "Material Transfer" ? "RKBG Delivery Challan" : null;
+function ug_open_print(frm) {
+	// the doctype's own default is kept, so an Inward after an Outward does not open in the challan format
+	const meta = frm.meta;
+	if (meta._ug_default_pf === undefined) meta._ug_default_pf = meta.default_print_format || "";
+	meta.default_print_format = UG_PRINT_FORMAT_FOR(frm) || meta._ug_default_pf;
+	frm.print_doc();
+}
+$(document).on("app_ready", () => {
+	(frappe.boot.ug_print_after || []).forEach((doctype) => {
+		frappe.ui.form.on(doctype, {
+			on_submit(frm) {
+				setTimeout(() => ug_open_print(frm), 300);
+			},
+			after_save(frm) {
+				if (!cint(frm.meta.is_submittable)) setTimeout(() => ug_open_print(frm), 300);
+			},
+		});
+	});
+});

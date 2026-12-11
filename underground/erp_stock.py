@@ -1,4 +1,4 @@
-# Last edited: 2026-12-10  (warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
+# Last edited: 2026-12-11  (print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -119,6 +119,9 @@ def boot_session(bootinfo):
 	from underground.utils import role_settings
 
 	bootinfo.ug_roles = role_settings()
+	# 2026-12-11: UG Settings -> Open Print View After Save / Submit (underground.js)
+	bootinfo.ug_print_after = frappe.get_all("UG DocType Item", filters={"parent": "UG Settings", "parenttype": "UG Settings",
+	                                                                  "parentfield": "print_after_doctypes"}, pluck="doc_type")
 
 
 def block_legacy(doc, method=None):
@@ -219,6 +222,62 @@ def store_list():
 	abbr = frappe.db.get_value("Company", comp, "abbr")
 	return frappe.get_all("Warehouse", filters={"parent_warehouse": f"{STORE_GROUP} - {abbr}", "is_group": 0, "disabled": 0,
 	                                            "company": comp}, fields=["name", "warehouse_name"], order_by="name")
+
+
+@frappe.whitelist()
+def warehouse_query(doctype, txt, searchfield, start, page_len, filters=None):
+	"""2026-12-11: user's ask - only the stores (Pune Warje, Raigad: enabled warehouses under the UG Stores group) in any
+	Warehouse dropdown (hooks standard_queries). A site's own place stays internal: set by the system from the Site ID,
+	never picked by hand."""
+	comp = company()
+	abbr = frappe.db.get_value("Company", comp, "abbr")
+	return frappe.db.sql("""select name, warehouse_name from `tabWarehouse`
+		where parent_warehouse = %(group)s and is_group = 0 and disabled = 0
+		and (name like %(txt)s or warehouse_name like %(txt)s)
+		order by name limit %(start)s, %(page_len)s""",
+		{"group": f"{STORE_GROUP} - {abbr}", "txt": f"%{txt or ''}%", "start": int(start or 0), "page_len": int(page_len or 20)})
+
+
+def remove_extra_warehouses():
+	"""2026-12-11: user's ask - no warehouse but the two stores. ERPNext's default warehouses (Stores, Finished Goods,
+	Goods In Transit, Work In Progress) and the places of deleted test sites go: links to them are cleared, their
+	cancelled ledger rows and empty bins removed. One still holding live stock is only disabled. The stores, the
+	group headers, the places of existing sites and Project Managers' places stay (internal, never in a dropdown)."""
+	keep = {w.name for w in store_list()}
+	sites = set(frappe.get_all("UG Site", pluck="name"))
+	links = frappe.db.sql("""select parent, fieldname from `tabDocField` where fieldtype = 'Link' and options = 'Warehouse'
+		union select dt, fieldname from `tabCustom Field` where fieldtype = 'Link' and options = 'Warehouse'""")
+	skip = {"Stock Ledger Entry", "Bin", "GL Entry", "Warehouse"}
+	out = {"deleted": [], "disabled": []}
+	for w in frappe.get_all("Warehouse", filters={"is_group": 0}, fields=["name", "ug_site", "ug_project_manager", "disabled"]):
+		if w.name in keep or (w.ug_site and w.ug_site in sites) or w.ug_project_manager:
+			continue
+		if frappe.db.exists("Stock Ledger Entry", {"warehouse": w.name, "is_cancelled": 0}):
+			if not w.disabled:
+				frappe.db.set_value("Warehouse", w.name, "disabled", 1)
+				out["disabled"].append(w.name)
+			continue
+		try:
+			frappe.db.savepoint("ug_wh")
+			frappe.db.delete("Stock Ledger Entry", {"warehouse": w.name, "is_cancelled": 1})
+			frappe.db.delete("Bin", {"warehouse": w.name})
+			for doctype, field in links:
+				if doctype in skip or not frappe.db.exists("DocType", doctype):
+					continue
+				if frappe.get_meta(doctype).issingle:
+					frappe.db.sql("update `tabSingles` set value = null where doctype = %s and field = %s and value = %s",
+					              (doctype, field, w.name))
+				elif frappe.db.has_column(doctype, field):
+					frappe.db.sql(f"update `tab{doctype}` set `{field}` = null where `{field}` = %s", w.name)
+			frappe.delete_doc("Warehouse", w.name, force=True, ignore_permissions=True)
+			out["deleted"].append(w.name)
+		except Exception:
+			frappe.db.rollback(save_point="ug_wh")
+			frappe.db.set_value("Warehouse", w.name, "disabled", 1)
+			out["disabled"].append(w.name)
+			frappe.log_error(title=f"UG: could not delete warehouse {w.name}")
+	frappe.clear_cache()
+	return out
 
 
 def known_store(text):

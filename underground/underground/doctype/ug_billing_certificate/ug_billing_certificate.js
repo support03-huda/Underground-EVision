@@ -1,4 +1,4 @@
-// Last edited: 2026-12-10  (attaching the certificate on a new record no longer saves at once - no "missing fields" error; it is read first, then Save)
+// Last edited: 2026-12-11  (Create -> Invoice only after Submit; 2026-12-10: attaching the certificate on a new record no longer saves at once - no "missing fields" error; it is read first, then Save)
 // Copyright (c) 2026, huda and contributors
 const ug_can = (key, fallback) => frappe.user.has_role(((frappe.boot.ug_roles || {})[key]) || fallback);  // 2026-11-28: UG Settings -> Who Can Do What
 
@@ -52,7 +52,8 @@ frappe.ui.form.on("UG Billing Certificate", {
 		const d = frm.doc;
 		if (d.po_check === "Mismatch") frm.set_intro(frappe.utils.escape_html(d.po_check_note || ""), "red");
 		else if (d.po_check === "Matches") frm.set_intro(__("PO on the certificate matches the job's PO."), "green");
-		if (!frm.is_new() && ug_can("roles_invoice_create", ["UG Billing Invoicing", "UG CFO", "UG Admin", "System Manager"])) {
+		// 2026-12-11: Save -> Submit -> Invoice: the invoice only from a submitted certificate
+		if (frm.doc.docstatus === 1 && ug_can("roles_invoice_create", ["UG Billing Invoicing", "UG CFO", "UG Admin", "System Manager"])) {
 			frm.add_custom_button(__("Invoice"), () => frappe.new_doc("UG Invoice", { billing_certificate: d.name }), __("Create")).addClass("btn-primary");
 		}
 		if (d.invoice) frm.add_custom_button(__("Invoice {0}", [d.invoice]), () => frappe.set_route("Form", "UG Invoice", d.invoice), __("View"));

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-04
+# Last edited: 2026-12-11  (Enter IRN by hand from the IRP portal, QR made here; earlier 2026-12-11: a Stage Bill needs a submitted ATC certificate)
 # Copyright (c) 2026, huda and contributors
 """UG Invoice — Airtel UG invoicing as per the client's process:
 
@@ -67,6 +67,10 @@ class UGInvoice(Document):
 	def get_print_settings(self):
 		"""2026-11-28: the "Signature" tick box in the print view, below Letter Head (Print Settings field)."""
 		return ["ug_print_signature"]
+
+	def onload(self):
+		# 2026-12-11: "Generate e-Invoice" (India Compliance) is offered only when e-Invoice is on in GST Settings
+		self.set_onload("ic_einvoice", ic_einvoice_on())
 
 	def validate(self):
 		self.set_from_certificate()
@@ -147,9 +151,12 @@ class UGInvoice(Document):
 			self.set_po_header()
 			return
 		cert = frappe.db.get_value("UG Billing Certificate", self.billing_certificate,
-		                           ["ug_site", "certificate_type", "po_check", "performance_reward"], as_dict=True)
+		                           ["ug_site", "certificate_type", "po_check", "performance_reward", "docstatus"], as_dict=True)
 		if not cert:
 			frappe.throw(_("Select the ATC certificate."))
+		# 2026-12-11: Save -> Submit -> Invoice on the certificate
+		if cert.docstatus != 1:
+			frappe.throw(_("Submit the certificate {0} first.").format(self.billing_certificate))
 		self.ug_site = cert.ug_site
 		self.certificate_type = cert.certificate_type
 		self.bill_type = f"{cert.certificate_type} Bill" if kind == "Stage Bill" else _("Rate Difference")
@@ -1005,3 +1012,56 @@ def einvoice_json(name):
 	frappe.response.filename = f"einvoice-{re.sub(r'[^A-Za-z0-9]+', '-', doc.invoice_no or doc.name)}.json"
 	frappe.response.filecontent = json.dumps([data], indent=2)
 	frappe.response.type = "download"
+
+
+# ------------------------------------------------------------ 2026-12-11: IRN entered by hand (no India Compliance)
+def ic_einvoice_on():
+	"""2026-12-11: India Compliance is installed and e-Invoice is switched on in its GST Settings."""
+	if "india_compliance" not in frappe.get_installed_apps():
+		return 0
+	return cint(frappe.db.get_single_value("GST Settings", "enable_e_invoice"))
+
+
+def qr_file(doc, signed_qr):
+	"""2026-12-11: the e-invoice QR image from the signed QR text the IRP portal gives, attached to the invoice."""
+	import io
+
+	import pyqrcode
+
+	buf = io.BytesIO()
+	pyqrcode.create(signed_qr.strip(), error="M").png(buf, scale=4, quiet_zone=2)
+	f = frappe.get_doc({"doctype": "File", "file_name": f"irn-qr-{doc.name}.png", "attached_to_doctype": doc.doctype,
+	                    "attached_to_name": doc.name, "attached_to_field": "qr_code", "is_private": 1,
+	                    "content": buf.getvalue()})
+	f.flags.ignore_permissions = True
+	f.insert()
+	return f.file_url
+
+
+@frappe.whitelist(methods=["POST"])
+def record_irn(name, irn, ack_no=None, ack_date=None, signed_qr=None, qr_image=None, signed_invoice=None):
+	"""2026-12-11: "Enter IRN" - the e-invoice made on the IRP portal (from the e-Invoice JSON download) is recorded
+	here by hand: IRN, Ack No / Date, QR (made from the signed QR text, or an uploaded image) and the signed PDF.
+	The status becomes E-Invoiced; the ERPNext Sales Invoice gets a comment with the IRN."""
+	doc = frappe.get_doc("UG Invoice", name)
+	doc.check_permission("submit")
+	if doc.docstatus != 1:
+		frappe.throw(_("Submit the invoice first."))
+	if doc.irn:
+		frappe.throw(_("This invoice already has an IRN."))
+	doc.irn = (irn or "").strip()
+	doc.ack_no = (ack_no or "").strip() or doc.ack_no
+	doc.ack_date = ack_date or doc.ack_date
+	if signed_qr and signed_qr.strip():
+		doc.qr_code = qr_file(doc, signed_qr)
+	elif qr_image:
+		doc.qr_code = qr_image
+	if signed_invoice:
+		doc.signed_invoice = signed_invoice
+	doc.save()  # check_irn: 64 characters, not on another invoice; logged; status E-Invoiced
+	si = doc.get("erp_sales_invoice")
+	if si and frappe.db.exists("Sales Invoice", si):
+		# a comment only: India Compliance's own IRN field would make it try to cancel the IRN through its API
+		frappe.get_doc("Sales Invoice", si).add_comment("Comment", _("e-Invoice made on the IRP portal. IRN: {0}{1}").format(
+			doc.irn, _(", Ack No: {0}").format(doc.ack_no) if doc.ack_no else ""))
+	return doc.irn

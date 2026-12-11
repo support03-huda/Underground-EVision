@@ -1,4 +1,4 @@
-# Last edited: 2026-12-04
+# Last edited: 2026-12-11  (Submit Application after Save: checks the details, then Submitted / Applied)
 # Copyright (c) 2026, huda and contributors
 """ROW Application — one record per authority on a site's route (the ROW Tracker).
 
@@ -220,6 +220,28 @@ def get_row_stage(app):
 	if app.application_status in ("Submitted", "Acknowledged") or app.application_date or app.initial_fee_paid_date:
 		return "Applied"
 	return "Not Applied"
+
+
+@frappe.whitelist(methods=["POST"])
+def submit_application(name):
+	"""2026-12-11: user's ask - Save, then Submit. "Submit Application" checks the application details and marks it
+	Submitted (Application Date today when blank; ROW Stage -> Applied). The record stays open for the demand note,
+	payment, permission and restoration that come later."""
+	app = frappe.get_doc("ROW Application", name)
+	app.check_permission("write")
+	if app.application_status in ("Submitted", "Acknowledged"):
+		frappe.throw(_("This application is already {0}.").format(_(app.application_status)))
+	missing = [_(app.meta.get_label(f)) for f in ("row_authority", "authority_type", "application_mode", "application_pdf")
+	           if not app.get(f)]
+	if app.application_mode == "Online" and not app.application_no:
+		missing.append(_(app.meta.get_label("application_no")))
+	if missing:
+		frappe.throw(_("Fill these before submitting:") + "<br>• " + "<br>• ".join(missing), title=_("Application not complete"))
+	app.application_status = "Submitted"
+	app.application_date = app.application_date or today()
+	app.save()
+	app.add_comment("Info", _("Application submitted to the authority by {0}.").format(frappe.session.user))
+	return app.application_status
 
 
 def get_row_cost(app):

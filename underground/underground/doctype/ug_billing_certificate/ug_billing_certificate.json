@@ -48,7 +48,8 @@
   "cb3",
   "invoice",
   "invoice_status",
-  "remarks"
+  "remarks",
+  "amended_from"
  ],
  "fields": [
   {
@@ -305,11 +306,20 @@
    "fieldname": "remarks",
    "fieldtype": "Small Text",
    "label": "Remarks"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "UG Billing Certificate",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-01 20:00:00.000000",
+ "modified": "2026-12-11 17:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Billing Certificate",
@@ -325,7 +335,10 @@
    "create": 1,
    "delete": 1,
    "export": 1,
-   "share": 1
+   "share": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1
   },
   {
    "role": "UG Admin",
@@ -337,7 +350,10 @@
    "create": 1,
    "delete": 1,
    "export": 1,
-   "share": 1
+   "share": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1
   },
   {
    "role": "UG COO",
@@ -383,7 +399,10 @@
    "print": 1,
    "email": 1,
    "write": 1,
-   "create": 1
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1
   },
   {
    "role": "UG Material",
@@ -436,5 +455,6 @@
  "naming_rule": "By \"Naming Series\" field",
  "track_changes": 1,
  "title_field": "certificate_no",
- "search_fields": "certificate_no,job_id,ug_site"
+ "search_fields": "certificate_no,job_id,ug_site",
+ "is_submittable": 1
 }

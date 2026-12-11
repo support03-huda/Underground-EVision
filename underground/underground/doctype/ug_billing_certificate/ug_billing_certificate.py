@@ -1,4 +1,4 @@
-# Last edited: 2026-12-04
+# Last edited: 2026-12-11  (Save -> Submit -> Create Invoice: site ATC Approved and the billing alert on Submit, not on save)
 # Copyright (c) 2026, huda and contributors
 """UG Billing Certificate — the ATC certificate received for a Job ID (2026-11-28: ATC only, no ATOC), uploaded by the ATC team.
 The PO number printed on it is checked against the job's POs (it is sometimes wrong). On upload the
@@ -86,7 +86,22 @@ class UGBillingCertificate(Document):
 		if diffs:
 			frappe.msgprint("<br>".join(diffs), indicator="orange", title=_("ATC Length Differs"))
 
-	def after_insert(self):
+	def before_submit(self):
+		# 2026-12-11: user's ask - Save, then Submit, then the invoice. A certificate whose PO is not this job's is fixed first.
+		if self.po_check == "Mismatch":
+			frappe.throw(self.po_check_note or _("The PO on the certificate is not a PO of this job."), title=_("PO Mismatch"))
+
+	def on_cancel(self):
+		# 2026-12-11: the site's ATC goes back to Pending when no other submitted ATC certificate is left
+		if self.certificate_type == "ATC" and not frappe.db.exists("UG Billing Certificate", {
+				"ug_site": self.ug_site, "certificate_type": "ATC", "docstatus": 1, "name": ["!=", self.name]}):
+			frappe.db.set_value("UG Site", self.ug_site, "atc_status", "Pending")
+			from underground.underground.doctype.ug_site.ug_site import refresh_site
+
+			refresh_site(self.ug_site)
+
+	def on_submit(self):
+		# 2026-12-11: was after_insert - the site's ATC is Approved and Billing is told only once the certificate is submitted
 		from underground.underground.doctype.ug_invoice.ug_invoice import notify, role_users
 
 		if self.certificate_type == "ATC":

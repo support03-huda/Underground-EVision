@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-12-11  (e-invoice QR image below the IRN; earlier 2026-11-28)
 # Copyright (c) 2026, huda and contributors
 """The UG Invoice as an Excel file in the client's own bill format (templates/billing/invoice_template.xlsx,
 or the template attached in UG Settings). The header (company, Airtel billing / shipping) is kept as
@@ -18,6 +18,21 @@ WORDS_ROW = 33
 SIGN_ROW = 35
 SIGNATURE_ROW = 39
 LAST_COL = 7           # A..G
+
+
+def qr_image(url):
+	"""2026-12-11: the QR file as an Excel picture, about 1.3 inch square; None when there is none or it is not readable."""
+	if not url:
+		return None
+	try:
+		from openpyxl.drawing.image import Image
+
+		img = Image(io.BytesIO(frappe.get_doc("File", {"file_url": url}).get_content()))
+		img.width = img.height = 125
+		return img
+	except Exception:
+		frappe.log_error(title="UG invoice QR not readable")
+		return None
 
 
 def template_bytes():
@@ -174,6 +189,15 @@ def make_invoice_xlsx(doc):
 			cell = ws.cell(row, 1, text)
 			cell.font = cell.font.copy(sz=8)
 			ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=LAST_COL)
+			row += 1
+		# 2026-12-11: the e-invoice QR (from India Compliance or entered by hand) in a row of its own
+		qr = qr_image(doc.qr_code)
+		if qr:
+			for c in range(1, LAST_COL + 1):
+				apply(ws.cell(row, c), foot[0][c - 1])
+			ws.merge_cells(start_row=row, start_column=1, end_row=row, end_column=LAST_COL)
+			ws.row_dimensions[row].height = 100
+			ws.add_image(qr, f"A{row}")
 			row += 1
 
 	# signature box, as in the template (blank, "For ...", blank rows, "Authorised Signature")

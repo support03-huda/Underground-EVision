@@ -1,4 +1,4 @@
-# Last edited: 2026-12-04  (verify / return logged for the Approval Inbox)
+# Last edited: 2026-12-11  (Save -> Verify -> Submit: submitted only once verified; 2026-12-04: verify / return logged for the Approval Inbox)
 # Copyright (c) 2026, huda and contributors
 """UG Punch Point — one Airtel punch point (a line of the ATC Tracker).
 
@@ -58,6 +58,17 @@ class UGPunchPoint(Document):
 		previous = self.get_doc_before_save()
 		if previous and previous.ug_site != self.ug_site:
 			refresh_site(previous.ug_site)
+
+	def before_submit(self):
+		# 2026-12-11: user's ask - Save, then Verify, then Submit: only a closed punch point the ROW & ATC team verified
+		if self.status != "Closed" or self.verification_status != "Verified":
+			frappe.throw(_("Submit after the punch point is Closed and Verified by the ROW & ATC team."))
+
+	def on_submit(self):
+		refresh_site(self.ug_site)
+
+	def on_cancel(self):
+		refresh_site(self.ug_site)
 
 	def after_delete(self):
 		refresh_site(self.ug_site)

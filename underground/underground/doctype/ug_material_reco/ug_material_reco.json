@@ -48,7 +48,8 @@
   "reco_excel",
   "reco_pdf",
   "approval_pdf",
-  "approval_mail"
+  "approval_mail",
+  "amended_from"
  ],
  "fields": [
   {
@@ -155,17 +156,20 @@
    "read_only": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "bill_no",
    "fieldtype": "Data",
-   "label": "Bill No"
+   "label": "Bill No",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "bill_date",
    "fieldtype": "Date",
-   "label": "Bill Date"
+   "label": "Bill Date",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "old_inv_no",
@@ -244,7 +248,8 @@
    "fieldname": "mrs_excel",
    "fieldtype": "Attach",
    "label": "Airtel MRS (L-1 / L-2) Excel",
-   "read_only": 1
+   "read_only": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "sec_mail",
@@ -256,14 +261,16 @@
    "fieldtype": "Small Text",
    "label": "Sent To",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "sent_on",
    "fieldtype": "Datetime",
    "label": "Sent On",
    "no_copy": 1,
-   "read_only_depends_on": "eval:doc.sent_to"
+   "read_only_depends_on": "eval:doc.sent_to",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "cb3",
@@ -273,20 +280,23 @@
    "fieldname": "approved_by_airtel",
    "fieldtype": "Data",
    "label": "Approved By (Airtel)",
-   "no_copy": 1
+   "no_copy": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "approved_on",
    "fieldtype": "Date",
    "label": "Approved On",
-   "no_copy": 1
+   "no_copy": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "rejection_reason",
    "fieldtype": "Small Text",
    "label": "Airtel's Remarks",
    "no_copy": 1,
-   "depends_on": "eval:doc.status=='Rejected'"
+   "depends_on": "eval:doc.status=='Rejected'",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "cb4",
@@ -297,32 +307,45 @@
    "fieldtype": "Attach",
    "label": "Reco Sheet (Excel)",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "reco_pdf",
    "fieldtype": "Attach",
    "label": "Reco Sheet (PDF)",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "approval_pdf",
    "fieldtype": "Attach",
    "label": "Approval Mail (PDF)",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "approval_mail",
    "fieldtype": "Attach",
    "label": "Approval Mail (attach if received outside the ERP)",
-   "no_copy": 1
+   "no_copy": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "UG Material Reco",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-04 15:00:00.000000",
+ "modified": "2026-12-11 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Material Reco",
@@ -338,7 +361,10 @@
    "create": 1,
    "delete": 1,
    "export": 1,
-   "share": 1
+   "share": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1
   },
   {
    "role": "UG Admin",
@@ -350,7 +376,10 @@
    "create": 1,
    "delete": 1,
    "export": 1,
-   "share": 1
+   "share": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1
   },
   {
    "role": "UG COO",
@@ -380,7 +409,10 @@
    "print": 1,
    "email": 1,
    "write": 1,
-   "create": 1
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1
   },
   {
    "role": "UG Project Manager",
@@ -406,7 +438,10 @@
    "email": 1,
    "write": 1,
    "create": 1,
-   "delete": 1
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1
   },
   {
    "role": "UG Execution Team",
@@ -453,5 +488,6 @@
  "track_changes": 1,
  "title_field": "job_id",
  "email_append_to": 0,
- "search_fields": "job_id,ug_site,node_id"
+ "search_fields": "job_id,ug_site,node_id",
+ "is_submittable": 1
 }

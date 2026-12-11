@@ -1,4 +1,4 @@
-// Last edited: 2026-12-10  (Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-11  (Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -56,25 +56,34 @@ frappe.ui.form.on("UG Site", {
 				frappe.new_doc("UG Daily Progress", { ug_site: frm.doc.name });
 			}, __("Create"));
 		}
+		// 2026-12-11: user's ask - a Create item shows only once its stage is reached / approved (it went by role only, so
+		// a site at Survey showed Invoice, Punch Points, ATC ...). See UG_CREATE_WHEN.
+		const when = UG_CREATE_WHEN(frm.doc);
 		// 2026-11-23: on ERPNext Stock the site's material moves through ERPNext's Material Request and Stock Entry
 		if (frappe.boot.ug_erp_stock) {
-			if (frm.doc.site_feasibility === "Feasible") {
+			if (when.material_request) {
 				frm.add_custom_button(__("Material Request"), () =>
 					frappe.new_doc("Material Request", { material_request_type: "Material Transfer", ug_site: frm.doc.name }), __("Create"));
 			}
+			// 2026-12-11: Outward once the site has a submitted Material Request (and its VLC)
 			if (frm.doc.vlc_code) {
-				frm.add_custom_button(__("Outward (Challan)"), () =>
-					frappe.new_doc("Stock Entry", { stock_entry_type: "Material Transfer", ug_site: frm.doc.name }), __("Create"));
+				frappe.db.count("Material Request", { filters: { ug_site: frm.doc.name, docstatus: 1 } }).then((n) => {
+					if (n) frm.add_custom_button(__("Outward (Challan)"), () =>
+						frappe.new_doc("Stock Entry", { stock_entry_type: "Material Transfer", ug_site: frm.doc.name }), __("Create"));
+				});
+			}
+			if (when.material_at_site) {
 				frm.add_custom_button(__("Consumption"), () =>
 					frappe.new_doc("Stock Entry", { stock_entry_type: "Material Issue", ug_site: frm.doc.name, ug_purpose: "Consumption" }),
 				__("Create"));
 				frm.add_custom_button(__("Return to Store"), () =>
-					frappe.new_doc("Stock Entry", { stock_entry_type: "Material Transfer", from_warehouse: frm.doc.erp_warehouse }),
+					frappe.new_doc("Stock Entry", { stock_entry_type: "Material Transfer", ug_site: frm.doc.name, ug_purpose: "Return to Store" }),
 				__("Create"));
-				// 2026-11-24: site done -> usable left-over to the Project Manager's stock, the rest as wastage
-				if (frm.doc.project_manager) frm.add_custom_button(__("Release Balance to PM"), () => ug_release_to_pm(frm), __("Create"));
 			}
-		} else if (["In Progress", "Closed"].includes(frm.doc.pm_approval_status)) {
+			// 2026-11-24: site done -> usable left-over to the Project Manager's stock, the rest as wastage
+			// 2026-12-11: only once the site is handed over
+			if (when.handed_over && frm.doc.project_manager) frm.add_custom_button(__("Release Balance to PM"), () => ug_release_to_pm(frm), __("Create"));
+		} else if (when.material_request) {
 			frm.add_custom_button(__("Material Request"), () =>
 				frappe.new_doc("UG Material Request", { ug_site: frm.doc.name }), __("Create"));
 		}
@@ -89,15 +98,16 @@ frappe.ui.form.on("UG Site", {
 				});
 			}, __("Create"));
 		}
-		frm.add_custom_button(__("Punch Points from List"), () => add_punch_points(frm), __("Create"));
+		if (when.ff1_submitted) frm.add_custom_button(__("Punch Points from List"), () => add_punch_points(frm), __("Create"));  // 2026-12-11
 		// 2026-11-28: roles from UG Settings -> Who Can Do What
-		if (!frm.doc.is_mobilization && frappe.user.has_role((frappe.boot.ug_roles || {}).roles_invoice_create || ["UG Billing Invoicing", "UG Admin", "System Manager"])) {
+		if (when.atc_approved && !frm.doc.is_mobilization && frappe.user.has_role((frappe.boot.ug_roles || {}).roles_invoice_create || ["UG Billing Invoicing", "UG Admin", "System Manager"])) {
 			// an invoice starts from the job's ATC certificate not billed yet
 			frm.add_custom_button(__("Invoice"), () => frappe.db.get_list("UG Billing Certificate", {
-				filters: { ug_site: frm.doc.name }, fields: ["name"], order_by: "certificate_date desc", limit: 1,
+				// 2026-12-11: a submitted certificate only (Save -> Submit -> Invoice)
+				filters: { ug_site: frm.doc.name, docstatus: 1 }, fields: ["name"], order_by: "certificate_date desc", limit: 1,
 			}).then((rows) => rows.length
 				? frappe.new_doc("UG Invoice", { billing_certificate: rows[0].name })
-				: frappe.msgprint(__("Upload the job's ATC certificate first (Create → ATC Certificate)."))), __("Create"));
+				: frappe.msgprint(__("Upload and submit the job's ATC certificate first (Create → ATC Certificate)."))), __("Create"));
 		}
 	},
 
@@ -848,11 +858,14 @@ const UG_SITE_DAYS = 180;
 const UG_ROW_DONE = ["All Received", "Not Required"];
 const UG_STEPS = [
 	{ short: __("PO"), tab: "tab_po", stage: "1 - PO Receipt", done: (d) => (d.po_lines || []).length > 0 || !!d.po_number },
-	{ short: __("KMZ"), tab: "tab_kmz", stage: "2 - KMZ and Team", done: (d) => !!cint(d.kmz_received) },
+	// 2026-12-11: user's ask - "KMZ - Assign": green only when the KMZ is received AND the Project Manager is approved by
+	// the COO and has accepted (Supervisor not counted for now)
+	{ short: __("KMZ - Assign"), tab: "tab_kmz", stage: "2 - KMZ and Team",
+		done: (d) => !!cint(d.kmz_received) && ug_assign_done(d) },
 	// 2026-11-27: steps in the process order of the tabs (PO, KMZ, Survey, SLD, CWIP / VLC, ROW, Job ID ...)
-	{ short: __("Survey"), tab: "tab_survey", stage: "3 - Survey and Feasibility",
+	{ short: __("Survey"), tab: "tab_survey", sub: "survey", stage: "3 - Survey and Feasibility",
 		done: (d) => d.survey_status === "Done" && d.survey_photos_received === "Yes" },
-	{ short: __("SLD"), tab: "tab_survey", stage: "4 - SLD and Exceptions", done: (d) => !!cint(d.sld_prepared) },
+	{ short: __("SLD"), tab: "tab_survey", sub: "sld", stage: "4 - SLD and Exceptions", done: (d) => !!cint(d.sld_prepared) },
 	{ short: __("CWIP / VLC"), tab: "tab_cwip", stage: "5 - CWIP, ROW, Job ID, VLC", done: (d) => !!d.cwip_id && !!d.vlc_code },
 	// 2026-12-01: ROW has its own tab again; Survey and SLD share one
 	{ short: __("ROW"), tab: "tab_row", stage: "5 - CWIP, ROW, Job ID, VLC",
@@ -874,11 +887,25 @@ const UG_STEPS = [
 
 // 2026-12-03: for each step (same order as UG_STEPS) the day it was done and what is still left - shown on the
 // step, in its hover card and in the "Next" line of the Stage Journey. Only fields already on the site.
+// 2026-12-11: an assignment is done once the person accepted (In Progress) or the work is over (Closed)
+const UG_ACCEPTED = ["In Progress", "Closed"];
+// (COO approved and PM accepted; Supervisor not counted for now - user's call)
+const ug_assign_done = (d) => !!d.project_manager && UG_ACCEPTED.includes(d.pm_approval_status);
+const ug_pm_wait = (d) => ({
+	"Not Sent": __("Project Manager: not sent for COO approval"),
+	"With COO": __("Project Manager: waiting for the COO"),
+	Pending: __("Project Manager: waiting for the PM to accept"),
+	Rejected: __("Project Manager: rejected by the PM - assign again"),
+	"Rejected by COO": __("Project Manager: rejected by the COO - assign again"),
+}[d.pm_approval_status] || ug_is(d.pm_approval_status, __("Project Manager")));
 const ug_left = (pairs) => pairs.filter(([missing]) => missing).map(([, text]) => text);
 const ug_is = (v, label) => __("{0}: {1}", [label, __(v || "Pending")]);
 const UG_STEP_EXTRA = [
 	{ date: (d) => d.po_start_date, left: (d) => ug_left([[!d.po_number, __("Attach the PO PDF")]]) },
-	{ date: (d) => d.kmz_received_date, left: (d) => ug_left([[!d.kmz_file, __("Attach the KMZ")], [!cint(d.kmz_received), __("Tick KMZ Received")]]) },
+	{ date: (d) => d.kmz_received_date, left: (d) => ug_left([[!d.kmz_file, __("Attach the KMZ")], [!cint(d.kmz_received), __("Tick KMZ Received")],
+		// 2026-12-11: the assignment too
+		[!d.project_manager, __("Assign the Project Manager")],
+		[!!d.project_manager && !UG_ACCEPTED.includes(d.pm_approval_status), ug_pm_wait(d)]]) },
 	{ date: (d) => d.survey_actual_date, left: (d) => ug_left([[d.survey_status !== "Done", ug_is(d.survey_status, __("Survey"))],
 		[d.survey_photos_received !== "Yes", __("Add the geo-tagged survey photos")]]) },
 	{ date: (d) => d.sld_upload_date, left: (d) => ug_left([[!cint(d.sld_prepared), __("Tick SLD Prepared")], [!d.sld_file, __("Attach the SLD")]]) },
@@ -945,7 +972,7 @@ function render_stage_journey(frm) {
 				: { now: __("Now"), late: __("Late") }[state] || (sla.end_day != null ? __("Day {0}", [cint(sla.end_day)]) : "");
 			info.push({ label: s.short, state, when, owner: ug_role_name(sla.owner_role), days,
 				left: state === "done" || !s.left ? [] : s.left(d) });
-			return `<button type="button" class="ug-step ${state}" data-tab="${s.tab}" data-i="${i}" aria-label="${frappe.utils.escape_html(tip)}">
+			return `<button type="button" class="ug-step ${state}" data-tab="${s.tab}" data-sub="${s.sub || ""}" data-i="${i}" aria-label="${frappe.utils.escape_html(tip)}">
 				<span class="ug-dot">${dot}</span>
 				<span class="ug-step-label">${frappe.utils.escape_html(s.short)}</span>
 				<span class="ug-step-sub">${frappe.utils.escape_html(sub)}</span>
@@ -1042,9 +1069,89 @@ function render_stage_journey(frm) {
 			.on("click", ".ug-step", function () {
 				const field = frm.get_field($(this).data("tab"));
 				if (field && field.tab) field.tab.set_active();
+				if ($(this).data("sub")) ug_show_subtab(frm, $(this).data("tab"), $(this).data("sub"));  // 2026-12-11
 			});
 	});
 }
+
+// 2026-12-11: user's ask (approved list) - when each Create item may show: only once its stage is reached / approved
+const UG_PP_CLEAR = ["No PP", "All Closed", "", null, undefined];
+const UG_CREATE_WHEN = (d) => ({
+	material_request: d.survey_approval_status === "Approved" && d.site_feasibility === "Feasible"
+		&& ["In Progress", "Closed"].includes(d.pm_approval_status),
+	material_at_site: !!cint(d.material_dispatched),
+	ff1_submitted: !["", null, undefined, "Pending"].includes(d.ff1_submission_status),
+	ff1_accepted: d.ff1_submission_status === "Accepted" && UG_PP_CLEAR.includes(d.pp_closure_status),
+	atc_approved: d.atc_status === "Approved",
+	handed_over: d.handover_status === "Handed Over",
+});
+
+// 2026-12-11: user's ask - tabs inside a tab. The Survey / SLD tab has two sub-tabs; only the sections of the open one
+// show (Frappe has no nested tabs: a bar at the top of the tab shows / hides its sections).
+const UG_SUBTABS = {
+	tab_survey: [
+		{ key: "survey", label: __("Survey"), sections: ["sec_survey", "sec_survey_details", "sec_survey_more", "sec_post_survey_kmz",
+			"sec_feasibility", "sec_survey_photos", "sec_survey_approval"] },
+		{ key: "sld", label: __("SLD"), sections: ["sec_sld", "sec_upload", "sec_exceptions", "sec_followup"] },
+	],
+};
+
+function ug_setup_subtabs(frm) {
+	frm._ug_subtab = frm._ug_subtab || {};
+	Object.entries(UG_SUBTABS).forEach(([tab_name, subs]) => {
+		const tab = (frm.layout.tabs || []).find((t) => t.df && t.df.fieldname === tab_name);
+		if (!tab || !tab.wrapper) return;
+		let $bar = $(tab.wrapper).children(".ug-subtabs");
+		if (!$bar.length) {
+			$bar = $(`<div class="ug-subtabs" role="tablist">${subs.map((x) =>
+				`<button type="button" class="ug-subtab" role="tab" data-key="${x.key}">${frappe.utils.escape_html(x.label)}</button>`).join("")}</div>`);
+			$(tab.wrapper).prepend($bar);
+			$bar.on("click", ".ug-subtab", function () { ug_show_subtab(frm, tab_name, $(this).data("key")); });
+		}
+		ug_show_subtab(frm, tab_name, frm._ug_subtab[tab_name] || subs[0].key);
+	});
+	// fix-it buttons (ug_goto_field) open the sub-tab of the field they go to
+	frm.ug_open_subtab_of = (fieldname) => {
+		let section = null;
+		for (const df of frm.meta.fields) {
+			if (df.fieldtype === "Section Break" || df.fieldtype === "Tab Break") section = df.fieldname;
+			if (df.fieldname === fieldname) break;
+		}
+		Object.entries(UG_SUBTABS).forEach(([tab_name, subs]) => {
+			const sub = subs.find((x) => x.sections.includes(section) || x.sections.includes(fieldname));
+			if (sub) ug_show_subtab(frm, tab_name, sub.key);
+		});
+	};
+}
+
+function ug_show_subtab(frm, tab_name, key) {
+	const subs = UG_SUBTABS[tab_name];
+	if (!subs) return;
+	frm._ug_subtab = frm._ug_subtab || {};
+	frm._ug_subtab[tab_name] = key;
+	subs.forEach((x) => x.sections.forEach((sec) => {
+		const f = frm.fields_dict[sec];
+		if (f && f.wrapper) $(f.wrapper).toggleClass("ug-subtab-off", x.key !== key);
+	}));
+	const tab = (frm.layout.tabs || []).find((t) => t.df && t.df.fieldname === tab_name);
+	if (tab && tab.wrapper) $(tab.wrapper).find(".ug-subtab").each(function () {
+		$(this).toggleClass("active", $(this).data("key") === key).attr("aria-selected", $(this).data("key") === key);
+	});
+}
+
+frappe.ui.form.on("UG Site", {
+	refresh: ug_setup_subtabs,
+});
+
+frappe.dom.set_style(`
+.ug-subtab-off { display: none !important; }
+.ug-subtabs { display: inline-flex; gap: 4px; padding: 4px; margin: var(--margin-md) 0 0 var(--padding-md);
+	background: var(--subtle-fg, var(--gray-100)); border-radius: var(--border-radius-md); }
+.ug-subtab { border: 0; background: transparent; padding: 4px 16px; border-radius: var(--border-radius); font-size: var(--text-md);
+	color: var(--text-muted); font-weight: 500; }
+.ug-subtab:hover { color: var(--text-color); }
+.ug-subtab.active { background: var(--card-bg, #fff); color: var(--text-color); box-shadow: var(--shadow-sm); }
+`);
 
 // Each tab gets the colour of its journey step: green done, blue now, red late, grey to come.
 function color_stage_tabs(frm, states) {
@@ -1248,12 +1355,13 @@ function render_finance(frm) {
 				() => frappe.call({ method: "underground.underground.doctype.ug_invoice.ug_invoice.close_financially",
 					args: { site: frm.doc.name, reopen: reopen ? 1 : 0 }, freeze: true }).then(() => frm.reload_doc())), __("Billing"));
 	}
-	if (frappe.user.has_role(["UG FF1 ATC", "UG Admin", "System Manager"])) {
+	const when = UG_CREATE_WHEN(frm.doc);  // 2026-12-11
+	if (when.ff1_accepted && frappe.user.has_role(["UG FF1 ATC", "UG Admin", "System Manager"])) {
 		frm.add_custom_button(__("ATC Certificate"), () => frappe.new_doc("UG Billing Certificate", { ug_site: frm.doc.name }), __("Create"));
 	}
 	// 2026-11-21: Airtel Material Reco of this job, filled by the system from the stock records
 	// 2026-11-28: roles from UG Settings -> Who Can Do What
-	if (frappe.user.has_role((frappe.boot.ug_roles || {}).roles_material_reco || ["UG Material", "UG Material", "UG Billing Invoicing", "UG Admin", "System Manager"])) {
+	if ((when.atc_approved || when.handed_over) && frappe.user.has_role((frappe.boot.ug_roles || {}).roles_material_reco || ["UG Material", "UG Material", "UG Billing Invoicing", "UG Admin", "System Manager"])) {
 		frm.add_custom_button(__("Material Reco (Airtel)"), () => frappe.new_doc("UG Material Reco", { ug_site: frm.doc.name }), __("Create"));
 	}
 }

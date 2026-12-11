@@ -1,4 +1,4 @@
-// Last edited: 2026-12-02  (2026-12-02: Generate e-Invoice through India Compliance)
+// Last edited: 2026-12-11  (Enter IRN by hand; Generate e-Invoice only when India Compliance e-Invoice is on; only submitted certificates in the ATC Certificate list; 2026-12-02: 2026-12-02: Generate e-Invoice through India Compliance)
 // Copyright (c) 2026, huda and contributors
 
 const INV_METHOD = "underground.underground.doctype.ug_invoice.ug_invoice";
@@ -7,7 +7,7 @@ const INV_APPROVER = ["UG CFO", "UG Admin", "System Manager"];
 frappe.ui.form.on("UG Invoice", {
 	setup(frm) {
 		// a certificate can be billed again for its stages not billed yet (e.g. reconciliation / SD-BG later)
-		frm.set_query("billing_certificate", () => ({}));
+		frm.set_query("billing_certificate", () => ({ filters: { docstatus: 1 } }));  // 2026-12-11: submitted only
 	},
 
 	onload(frm) {
@@ -28,10 +28,15 @@ frappe.ui.form.on("UG Invoice", {
 
 	refresh(frm) {
 		// 2026-12-02: IRN through India Compliance (its Sales Invoice); IRN / Ack / QR come back here
-		if (frm.doc.docstatus === 1 && !frm.doc.irn && frm.doc.erp_sales_invoice) {
+		// 2026-12-11: only when e-Invoice is on in GST Settings (paid API); otherwise "Enter IRN" by hand
+		if (frm.doc.docstatus === 1 && !frm.doc.irn && frm.doc.erp_sales_invoice && cint((frm.doc.__onload || {}).ic_einvoice)) {
 			frm.add_custom_button(__("Generate e-Invoice"), () => frappe.call({ method: "underground.erp.e_invoice",
 				args: { invoice: frm.doc.name }, freeze: true, freeze_message: __("Getting the IRN...") })
 				.then(() => frm.reload_doc()));
+		}
+		// 2026-12-11: IRN made on the IRP portal (upload the e-Invoice JSON there), entered here by hand
+		if (frm.doc.docstatus === 1 && !frm.doc.irn) {
+			frm.add_custom_button(__("Enter IRN"), () => ug_enter_irn(frm)).addClass("btn-primary");
 		}
 		const d = frm.doc;
 		const call = (method, args) => frappe.call({ method: `${INV_METHOD}.${method}`, args: { name: d.name, ...args }, freeze: true })
@@ -318,4 +323,25 @@ function load_kind_options(frm) {
 			dialog.show();
 		})
 		.catch(() => (frm._inv_picking = false));
+}
+
+// 2026-12-11: the e-invoice made on einvoice1.gst.gov.in, recorded by hand (no India Compliance credits)
+function ug_enter_irn(frm) {
+	const dlg = new frappe.ui.Dialog({
+		title: __("Enter IRN"),
+		fields: [
+			{ fieldname: "irn", fieldtype: "Data", label: __("IRN"), reqd: 1 },
+			{ fieldname: "ack_no", fieldtype: "Data", label: __("Ack No") },
+			{ fieldname: "ack_date", fieldtype: "Datetime", label: __("Ack Date") },
+			{ fieldname: "signed_qr", fieldtype: "Small Text", label: __("Signed QR Code (text)") },
+			{ fieldname: "qr_image", fieldtype: "Attach Image", label: __("Or QR Code Image") },
+			{ fieldname: "signed_invoice", fieldtype: "Attach", label: __("Signed E-Invoice PDF") },
+		],
+		primary_action_label: __("Save"),
+		primary_action(v) {
+			frappe.call({ method: `${INV_METHOD}.record_irn`, args: { name: frm.doc.name, ...v }, freeze: true })
+				.then(() => { dlg.hide(); frm.reload_doc(); });
+		},
+	});
+	dlg.show();
 }

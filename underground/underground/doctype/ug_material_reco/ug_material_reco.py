@@ -1,4 +1,4 @@
-# Last edited: 2026-12-04
+# Last edited: 2026-12-11  (lines fill on the new form before save; Save -> Submit, then Send to Airtel)
 # Copyright (c) 2026, huda and contributors
 """UG Material Reco — Airtel's "Material Reco with Contractor" for one job, made by the system.
 
@@ -62,6 +62,11 @@ class UGMaterialReco(Document):
 			                            + flt(row.extra_wastage) + flt(row.mapa), 3)
 			row.recover = flt(row.balance - row.total_consumption - flt(row.old_inv_qty), 3)  # 2026-11-28: less Old Inv
 		self.warn_shortage()
+
+	def before_submit(self):
+		# 2026-12-11: user's ask - Save, then Submit (the lines are locked); Send to Airtel after Submit
+		if not self.lines:
+			frappe.throw(_("No material lines: pick the site and refresh from the system first."))
 
 	def warn_shortage(self):
 		"""2026-12-04: test run 3 - a line used more than reached the site (negative "recover") and nothing said so."""
@@ -478,11 +483,33 @@ def save_attachment(doc, field, filename, content):
 
 
 @frappe.whitelist()
+def preview_from_system(ug_site, execution_method=None):
+	"""2026-12-11: user's ask - the material lines are filled on the new form as soon as the site is picked (before
+	Save), from the same stock records as on save."""
+	frappe.has_permission("UG Material Reco", "create", throw=True)
+	frappe.has_permission("UG Site", "read", ug_site, throw=True)
+	doc = frappe.new_doc("UG Material Reco")
+	doc.ug_site = ug_site
+	doc.execution_method = execution_method or doc.execution_method
+	doc.fill_from_system()
+	keep = ("item", "received", "transferred", "consumed_open", "consumed_hdd", "wastage_norm", "extra_wastage",
+	        "received_airtel", "received_other", "transferred_other", "returned_airtel", "oracle_consumption",
+	        "balance", "total_consumption", "recover")
+	return {
+		"lines": [{f: row.get(f) for f in keep} for row in doc.lines],
+		**{f: doc.get(f) for f in ("sources_json", "from_dump", "atc_civil_length", "atc_optical_length", "civil_at_date",
+		                           "optical_at_date", "po_number")},
+	}
+
+
+@frappe.whitelist()
 def refresh_from_system(name):
 	doc = frappe.get_doc("UG Material Reco", name)
 	doc.check_permission("write")
 	if doc.status == "Approved":
 		frappe.throw(_("An approved reco is not refreshed."))
+	if doc.docstatus != 0:  # 2026-12-11: submitted lines are locked (Cancel and Amend to change them)
+		frappe.throw(_("A submitted reco is not refreshed: Cancel and Amend it first."))
 	doc.fill_from_system()
 	doc.save()
 	return make_files(name)
@@ -636,6 +663,8 @@ def send_to_airtel(name, to, cc=None):
 
 	doc = frappe.get_doc("UG Material Reco", name)
 	doc.check_permission("write")
+	if doc.docstatus != 1:  # 2026-12-11: Save -> Submit -> Send to Airtel
+		frappe.throw(_("Submit the reco before sending it to Airtel."))
 	if not doc.reco_excel:
 		make_files(name)
 		doc.reload()

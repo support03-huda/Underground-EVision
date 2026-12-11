@@ -1,4 +1,4 @@
-# Last edited: 2026-12-04  (alerts / pushes say which screen to open when the site is still hidden)
+# Last edited: 2026-12-11  (DPR detail sends the photo history; 2026-12-04: alerts / pushes say which screen to open when the site is still hidden)
 # Copyright (c) 2026, huda and contributors
 """2026-11-28: read helpers and a few thin write wrappers for the UG Field mobile app (React Native / Expo,
 source in the "DPR APP" project; logs in with the Frappe user, session cookie).
@@ -287,6 +287,9 @@ def dpr_detail(name):
 	out = {f: doc.get(f) for f in DPR_FIELDS}
 	out["photos"] = [{"photo": r.photo, "caption": r.caption, "latitude": r.latitude, "longitude": r.longitude,
 	                  "taken_on": r.taken_on, "gps_accuracy": r.gps_accuracy} for r in doc.photos]
+	# 2026-12-11: replaced / removed photos (after a reject and retake), newest first
+	out["photo_history"] = [{"photo": r.photo, "caption": r.caption, "replaced_on": r.replaced_on, "status_then": r.status_then,
+	                         "pm_remarks": r.pm_remarks} for r in reversed(doc.get("photo_history") or [])]
 	return out
 
 

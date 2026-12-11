@@ -28,6 +28,8 @@
   "sec_photos",
   "photos",
   "remarks",
+  "sec_photo_history",
+  "photo_history",
   "sec_approval",
   "approval_status",
   "approved_by",
@@ -225,11 +227,25 @@
    "read_only": 1,
    "no_copy": 1,
    "depends_on": "eval:doc.approval_status=='Rejected'"
+  },
+  {
+   "fieldname": "sec_photo_history",
+   "fieldtype": "Section Break",
+   "label": "Photo History (replaced photos)",
+   "collapsible": 1,
+   "depends_on": "eval:(doc.photo_history || []).length"
+  },
+  {
+   "fieldname": "photo_history",
+   "fieldtype": "Table",
+   "label": "Photo History",
+   "options": "UG Photo History",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-01 20:30:00.000000",
+ "modified": "2026-12-11 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Daily Progress",

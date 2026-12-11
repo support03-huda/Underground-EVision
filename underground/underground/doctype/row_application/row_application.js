@@ -1,4 +1,4 @@
-// Last edited: 2026-12-02
+// Last edited: 2026-12-11  (Submit Application button after Save; 2026-12-02)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("ROW Application", {
@@ -11,6 +11,16 @@ frappe.ui.form.on("ROW Application", {
 		if (["Expiring", "Expired"].includes(frm.doc.bg_status))
 			frm.dashboard.add_indicator(__("BG {0}", [frm.doc.bg_status]), "orange");
 		render_row_progress(frm);
+		// 2026-12-11: user's ask - Save, then Submit: once saved, a draft application is submitted with this button
+		if (!frm.is_new() && !frm.is_dirty() && ["Draft", "", null, undefined].includes(frm.doc.application_status)
+			&& frm.perm[0] && frm.perm[0].write) {
+			frm.add_custom_button(__("Submit Application"), () =>
+				frappe.confirm(__("Submit this application to {0}?", [frappe.utils.escape_html(frm.doc.row_authority || __("the authority"))]), () =>
+					frappe.call({ method: "underground.underground.doctype.row_application.row_application.submit_application",
+						args: { name: frm.doc.name }, freeze: true })
+						.then(() => { frappe.show_alert({ message: __("Application submitted"), indicator: "green" }); frm.reload_doc(); })),
+			).addClass("btn-primary");
+		}
 	},
 
 	permission_status(frm) {

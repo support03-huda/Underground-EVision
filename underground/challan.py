@@ -1,4 +1,4 @@
-# Last edited: 2026-12-10  (D.C. No renamed Delivery Challan No.; Stock Entry challan fields grouped: Challan, Airtel Reference, Transport, Contractor, Checked / Signed By)
+# Last edited: 2026-12-11  (Stock Entry: item list above the challan fields; 2026-12-10: D.C. No renamed Delivery Challan No.; Stock Entry challan fields grouped: Challan, Airtel Reference, Transport, Contractor, Checked / Signed By)
 # Copyright (c) 2026, huda and contributors
 """2026-11-24: material paperwork on ERPNext Stock Entries, as the client gets / gives it.
 
@@ -128,7 +128,7 @@ CUSTOM_FIELDS = {
 }
 
 
-# 2026-12-10: client's ask - the Challan fields regrouped (order below, top to bottom, after Posting Time). Fields of
+# 2026-12-10: client's ask - the Challan fields regrouped (order below, top to bottom; 2026-12-11: after the items). Fields of
 # the other movement stay hidden by their own depends_on; a group with nothing to show is hidden by itself.
 CHALLAN_BREAKS = [
 	{"fieldname": "cb_ug_challan_2", "fieldtype": "Column Break"},
@@ -167,7 +167,9 @@ def arrange_challan_fields(stock_fields):
 	rows = []
 	for i, name in enumerate(CHALLAN_LAYOUT):
 		row = by_name[name]
-		row["insert_after"] = "posting_time" if not i else CHALLAN_LAYOUT[i - 1]
+		# 2026-12-11: user's ask - the item list first: the challan groups now come right after the items table (after the
+		# totals Frappe would place a new section past the Additional Costs tab break)
+		row["insert_after"] = "get_stock_and_rate" if not i else CHALLAN_LAYOUT[i - 1]
 		rows.append(row)
 	create_custom_fields({"Stock Entry": rows}, update=True)
 

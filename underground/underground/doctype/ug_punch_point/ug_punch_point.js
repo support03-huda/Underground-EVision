@@ -1,4 +1,4 @@
-// Last edited: 2026-12-02
+// Last edited: 2026-12-11  (Save -> Verify -> Submit: Verify / Return on the form, Submit only once Verified; 2026-12-02)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Punch Point", {
@@ -21,15 +21,20 @@ frappe.ui.form.on("UG Punch Point", {
 // 2026-12-01: the ROW & ATC team verifies a cleared punch point, or returns it with remarks
 frappe.ui.form.on("UG Punch Point", {
 	refresh(frm) {
-		if (frm.doc.status !== "Closed" || frm.doc.verification_status !== "Pending Verification") return;
+		// 2026-12-11: user's ask - Save -> Verify -> Submit. Frappe's Submit shows only once Verified (the server checks too)
+		if (frm.doc.docstatus === 0 && !frm.is_new() && !frm.is_dirty() && frm.doc.verification_status !== "Verified") {
+			frm.page.clear_primary_action();
+		}
+		if (frm.doc.docstatus !== 0 || frm.doc.status !== "Closed" || frm.doc.verification_status !== "Pending Verification") return;
 		if (!frappe.user.has_role(["UG FF1 ATC", "UG Admin", "System Manager"])) return;
+		if (frm.is_dirty()) return;  // saved first
 		const method = "underground.underground.doctype.ug_punch_point.ug_punch_point.verify_punch_point";
-		frm.add_custom_button(__("Verify"), () =>
-			frappe.call({ method, args: { name: frm.doc.name, ok: 1 }, freeze: true }).then(() => frm.reload_doc()), __("Verification"));
 		frm.add_custom_button(__("Return"), () => frappe.prompt(
 			{ fieldname: "remarks", fieldtype: "Small Text", label: __("Reason"), reqd: 1 },
 			({ remarks }) => frappe.call({ method, args: { name: frm.doc.name, ok: 0, remarks }, freeze: true })
-				.then(() => frm.reload_doc()), __("Return Punch Point"), __("Return")), __("Verification"));
+				.then(() => frm.reload_doc()), __("Return Punch Point"), __("Return")));
+		frm.add_custom_button(__("Verify"), () =>
+			frappe.call({ method, args: { name: frm.doc.name, ok: 1 }, freeze: true }).then(() => frm.reload_doc())).addClass("btn-primary");
 	},
 });
 

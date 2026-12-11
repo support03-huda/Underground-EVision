@@ -7,6 +7,8 @@
  "field_order": [
   "sec_emails",
   "stop_all_emails",
+  "sec_print",
+  "print_after_doctypes",
   "sec_depth",
   "standard_trench_depth",
   "photo_max_distance_km",
@@ -570,12 +572,23 @@
    "fieldtype": "Check",
    "label": "Stop All Emails",
    "default": "1"
+  },
+  {
+   "fieldname": "sec_print",
+   "fieldtype": "Section Break",
+   "label": "Print"
+  },
+  {
+   "fieldname": "print_after_doctypes",
+   "fieldtype": "Table MultiSelect",
+   "label": "Open Print View After Save / Submit",
+   "options": "UG DocType Item"
   }
  ],
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-11 10:00:00.000000",
+ "modified": "2026-12-11 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

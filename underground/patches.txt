@@ -49,3 +49,9 @@ underground.patches.employee_designations
 underground.patches.po_line_tax_split
 # 2026-12-11: no mail to anyone for now (UG Settings -> Stop All Emails)
 underground.patches.stop_all_emails
+# 2026-12-11: only the two stores as warehouses (ERPNext defaults / deleted test sites' places removed)
+underground.patches.remove_extra_warehouses
+# 2026-12-11: ERPNext onboarding guides ("0/7 steps") off
+underground.patches.onboarding_off
+# 2026-12-11: print view after Submit / Save - starting list
+underground.patches.print_after_defaults

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-04
+# Last edited: 2026-12-11  (a replaced / removed photo is kept in Photo History with the PM's remark then)
 # Copyright (c) 2026, huda and contributors
 """UG Daily Progress — what the field team finished on one site in one day.
 
@@ -48,6 +48,7 @@ class UGDailyProgress(Document):
 		if flt(self.td_km) < 0 or flt(self.cable_blowing_km) < 0 or flt(self.ibd_m) < 0 or flt(self.get("chambers")) < 0:
 			frappe.throw(_("Progress cannot be negative."))
 		self.show_ibd = int(bool(site.ibd_included) or site.work_type in ("IBD", "FTTB"))
+		self.keep_photo_history()  # 2026-12-11: before the status changes below
 		self.check_approval()  # 2026-11-28
 		self.check_cable_at_site()  # 2026-12-04
 
@@ -75,6 +76,24 @@ class UGDailyProgress(Document):
 			                  "Check the material sent to the site.").format(flt(blown_m, 1), flt(cable_m, 1),
 			                                                                 flt(blown_m - cable_m, 1)),
 			                indicator="orange", title=_("More Cable Than Received"))
+
+	def keep_photo_history(self):
+		"""2026-12-11: user's ask - after a reject, the retaken photo replaced the old one and the old one was lost. A
+		photo replaced (same row, new photo - the app's retake) or removed goes to Photo History, with when, by whom,
+		the DPR's status then and the PM's remark then."""
+		before = self.get_doc_before_save()
+		if not before:
+			return
+		now = {r.name: r.photo for r in self.photos}
+		kept = {r.photo for r in self.get("photo_history") or []}
+		for old in before.photos:
+			if not old.photo or now.get(old.name) == old.photo or old.photo in kept or old.photo in now.values():
+				continue
+			self.append("photo_history", {
+				"photo": old.photo, "caption": old.caption, "latitude": old.latitude, "longitude": old.longitude,
+				"taken_on": old.taken_on, "replaced_on": now_datetime(), "replaced_by": frappe.session.user,
+				"status_then": before.approval_status, "pm_remarks": before.rejection_reason,
+			})
 
 	def check_approval(self):
 		"""2026-11-28: status changes only through Approve / Reject; an approved DPR is locked; a changed
