@@ -1,4 +1,4 @@
-// Last edited: 2026-11-28  (2026-11-28: outward source defaults to Stock Settings warehouse)
+// Last edited: 2026-12-10  (warehouse lists show only the stores; site warehouse set from the Site ID and read-only; Return to Store; 2026-11-28: outward source defaults to Stock Settings warehouse)
 // Copyright (c) 2026, huda and contributors
 // 2026-11-23: ERPNext Stock Entry used as the UG Inward / Outward / Consumption. On an Outward (Material
 // Transfer) picking the Site ID sets the site's warehouse as the target and fills the rows from the site's
@@ -9,10 +9,27 @@ const UG_STOCK = "underground.erp_stock";
 frappe.ui.form.on("Stock Entry", {
 	setup(frm) {
 		frm.set_query("ug_site", () => ({ filters: { is_mobilization: 0, final_ug_status: "Active" } }));
+		// 2026-12-10: only the stores in the warehouse lists (ug_warehouse.js)
+		ug_store_queries(frm, ["from_warehouse", "to_warehouse"], ["s_warehouse", "t_warehouse"]);
+	},
+
+	onload_post_render(frm) {
+		ug_se_lock_site_side(frm);  // 2026-12-10
+	},
+
+	purpose(frm) {
+		ug_se_lock_site_side(frm);  // 2026-12-10
+	},
+
+	// 2026-12-10: Return to Store - the site's warehouse becomes the source
+	ug_purpose(frm) {
+		if (frm.doc.ug_site) frm.trigger("ug_site");
+		else ug_se_lock_site_side(frm);
 	},
 
 	// 2026-11-24: Outward: card of what the site's Project Manager already holds
 	refresh(frm) {
+		ug_se_lock_site_side(frm);  // 2026-12-10
 		if (frm.doc.purpose === "Material Transfer" && frm.doc.ug_site && window.ug_show_pm_material) ug_show_pm_material(frm);
 		// 2026-11-24: Inward: fill from Airtel's challan PDF (the fields can always be typed by hand too)
 		if (frm.doc.purpose === "Material Receipt" && frm.doc.docstatus === 0) {
@@ -36,7 +53,16 @@ frappe.ui.form.on("Stock Entry", {
 		if (!frm.doc.ug_site || !frappe.boot.ug_erp_stock) return;
 		frappe.call({ method: `${UG_STOCK}.get_site_warehouse`, args: { site: frm.doc.ug_site } }).then(({ message }) => {
 			if (!message) return;
-			if (frm.doc.purpose === "Material Transfer") {
+			if (frm.doc.purpose === "Material Transfer" && frm.doc.ug_purpose === "Return to Store") {
+				// 2026-12-10: site -> store
+				frm.set_value("from_warehouse", message);
+				if (frm.doc.to_warehouse === message) frm.set_value("to_warehouse", "");
+				if (!frm.doc.to_warehouse) {
+					frappe.db.get_single_value("Stock Settings", "default_warehouse").then((wh) => {
+						if (wh && !frm.doc.to_warehouse) frm.set_value("to_warehouse", wh);
+					});
+				}
+			} else if (frm.doc.purpose === "Material Transfer") {
 				frm.set_value("to_warehouse", message);
 				// 2026-11-28: source = ERPNext Stock Settings default warehouse (Pune Warje) when blank; can be changed to Raigad
 				if (!frm.doc.from_warehouse) {
@@ -49,13 +75,25 @@ frappe.ui.form.on("Stock Entry", {
 				frm.set_value("from_warehouse", message);
 				if (!frm.doc.ug_purpose) frm.set_value("ug_purpose", "Consumption");
 			}
+			ug_se_lock_site_side(frm);  // 2026-12-10
 		});
 	},
 
 	from_warehouse(frm) {
-		if (frm.doc.purpose === "Material Transfer" && frm.doc.ug_site) ug_fill_outward(frm);
+		if (frm.doc.purpose === "Material Transfer" && frm.doc.ug_site && frm.doc.ug_purpose !== "Return to Store") ug_fill_outward(frm);
 	},
 });
+
+// 2026-12-10: with a Site ID, the site's side of the movement (Outward: target; Return to Store / Consumption: source)
+// is the site's warehouse, set by the system - read-only; the store side is picked from the stores only.
+function ug_se_lock_site_side(frm) {
+	const site = !!frm.doc.ug_site && !frm.doc.docstatus;
+	const ret = frm.doc.ug_purpose === "Return to Store";
+	const transfer = frm.doc.purpose === "Material Transfer";
+	const issue = frm.doc.purpose === "Material Issue";
+	ug_lock_warehouse(frm, "to_warehouse", "t_warehouse", site && transfer && !ret);
+	ug_lock_warehouse(frm, "from_warehouse", "s_warehouse", site && ((transfer && ret) || issue));
+}
 
 // Rows from the site's open Material Requests only (2026-11-24: no longer the whole store stock); rows
 // already filled are replaced only after asking; items the store is short of are told.

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-10  (PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-10  (survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -90,6 +90,8 @@ class UGSite(Document):
 		self.fill_from_kmz()
 		self.fill_from_post_survey_kmz()
 		self.set_photos_received()
+		self.fill_survey_point_photos()  # 2026-12-10
+		self.auto_survey_done()  # 2026-12-10
 		self.set_booking_lines()  # 2026-12-01
 		self.reset_deployment_plan()  # 2026-12-01
 		self.check_survey_approval()  # 2026-12-01
@@ -610,6 +612,55 @@ class UGSite(Document):
 		self.survey_photos_received = "Yes" if has("survey_photos") else "No"
 		self.final_photos_status = "Received" if has("final_photos") else "Pending"
 
+	def fill_survey_point_photos(self):
+		"""2026-12-10: Start / End Point Photo of the survey: the start and end latitude / longitude are read from the
+		photo (GPS tags or the geo-tag stamp), and each is checked against the KMZ (red when farther than
+		UG Settings -> Photo Max Distance (km))."""
+		from underground.utils import distance_flag, nearest_km, photo_location, site_points
+
+		checks = []
+		for photo, lat, lon, label, kmz in (
+			("survey_start_photo", "survey_start_latitude", "survey_start_longitude", _("Start"), "kmz_start"),
+			("survey_end_photo", "survey_latitude", "survey_longitude", _("End"), "kmz"),
+		):
+			if not self.get(photo):
+				continue
+			if self.has_value_changed(photo):
+				try:
+					found = photo_location(self.get(photo))
+				except Exception:
+					frappe.log_error(title="UG Site: could not read the survey photo location")
+					found = {}
+				if found.get("latitude") is not None:
+					self.set(lat, found["latitude"])
+					self.set(lon, found["longitude"])
+				else:
+					frappe.msgprint(_("No location found on the {0} Point Photo. Enter its latitude and longitude by hand.").format(label),
+					                indicator="orange", alert=True)
+			point = (flt(self.get(f"{kmz}_longitude")), flt(self.get(f"{kmz}_latitude")))
+			points = [point] if point[0] and point[1] else (site_points(self.name) if not self.is_new() else [])
+			km = nearest_km(self.get(lon), self.get(lat), points)
+			flag = distance_flag(km) if km is not None else None
+			if flag:
+				checks.append(f"{label}: {flag}")
+				if flag.startswith("🔴") and self.has_value_changed(photo):
+					frappe.msgprint(_("The {0} Point Photo was taken {1} km from the KMZ point. Is it the right photo?").format(
+						label, flt(km, 1)), indicator="red", title=_("Photo Far From Site"))
+		self.survey_photo_check = " · ".join(checks) or None
+
+	def auto_survey_done(self):
+		"""2026-12-10: a survey with its length, end point and a photo entered but the status left on Pending (the app's
+		Pending / Done chip not tapped) is marked Done, dated today; feasibility Feasible when not chosen."""
+		if (self.survey_status or "Pending") != "Pending" or self.is_mobilization:
+			return
+		if not (flt(self.survey_length) and flt(self.survey_latitude) and flt(self.survey_longitude)
+		        and any(row.photo for row in self.get("survey_photos") or [])):
+			return
+		self.survey_status = "Done"
+		self.survey_actual_date = self.survey_actual_date or today()
+		self.site_feasibility = self.site_feasibility or "Feasible"
+		frappe.msgprint(_("Survey marked Done (length, end point and photos are in)."), indicator="green", alert=True)
+
 	def set_ageing(self):
 		# FF1 submission is the handover: the site's clock stops there.
 		handed_over = self.ff1_submission_status not in (None, "", "Pending") and self.ff1_submission_date
@@ -1050,6 +1101,10 @@ class UGSite(Document):
 			if missing:
 				frappe.throw(_("Before marking the survey Done, fill:") + "<br>• " + "<br>• ".join(missing),
 				             title=_("Survey not complete"))
+		# 2026-12-10: Execution - OTDR / testing Passed needs at least one final geo-tagged photo (not only at FF1)
+		if self.otdr_status == "Passed" and self.changed("otdr_status") 				and not any(row.photo for row in self.get("final_photos") or []):
+			frappe.throw(_("Add at least one Final Geo-tagged Photo before setting OTDR / Testing to Passed."),
+			             title=_("Final photo required"))
 		# 2026-12-04: test run 2 - the release date could be moved after Daily Progress already entered; it may not be
 		# later than the first DPR date (nor in the future)
 		if self.execution_release_date and self.changed("execution_release_date") and not self.is_new():
@@ -2157,6 +2212,10 @@ def table_rows(rows):
 	return out
 
 
+# 2026-12-10: tables a locked section still takes new rows in (final photos come after the release is saved permanently)
+APPEND_ONLY_TABLES = ("final_photos",)
+
+
 def changed_sections(doc, before):
 	"""Lock parts whose fields the user changed in this save (2026-12-02: parts, PO / KMZ split)."""
 	out, parts = set(), part_map(doc.meta)
@@ -2165,7 +2224,12 @@ def changed_sections(doc, before):
 		if level is None or df.fieldtype in NOT_INPUT or df.read_only or df.hidden:
 			continue
 		if df.fieldtype in ("Table", "Table MultiSelect"):
-			if table_rows(doc.get(df.fieldname)) != table_rows(before.get(df.fieldname) if before else []):
+			rows, old_rows = doc.get(df.fieldname) or [], (before.get(df.fieldname) if before else []) or []
+			# 2026-12-10: new final photos may be added to a locked Execution section (only the saved ones are locked)
+			if df.fieldname in APPEND_ONLY_TABLES:
+				old_names = {r.name for r in old_rows}
+				rows = [r for r in rows if r.name in old_names]
+			if table_rows(rows) != table_rows(old_rows):
 				out.add(level)
 		elif plain(doc.get(df.fieldname), df.fieldtype) != plain(before.get(df.fieldname) if before else None, df.fieldtype):
 			out.add(level)

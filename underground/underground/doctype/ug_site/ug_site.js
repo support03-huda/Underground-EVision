@@ -1,4 +1,4 @@
-// Last edited: 2026-12-10  (tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-10  (Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -1365,6 +1365,7 @@ function ug_lock_part(df, parts) {
 	return UG_LOCK_PARTS[level] ? level : null;
 }
 
+const UG_APPEND_ONLY = ["final_photos"];  // 2026-12-10
 const UG_NOT_INPUT = ["Section Break", "Column Break", "Tab Break", "HTML", "Button", "Heading", "Fold"];
 
 function ug_locked(frm) {
@@ -1396,6 +1397,8 @@ frappe.ui.form.on("UG Site", {
 		frappe.get_meta("UG Site").fields.forEach((df) => {
 			const part = ug_lock_part(df, parts);  // 2026-12-02: by lock part (PO / KMZ separately)
 			if (UG_NOT_INPUT.includes(df.fieldtype) || part === null || !touch.has(part)) return;
+			// 2026-12-10: final photos can still be added after Execution is saved permanently (ug_site.py APPEND_ONLY_TABLES)
+			if (UG_APPEND_ONLY.includes(df.fieldname)) return;
 			frm.set_df_property(df.fieldname, "read_only", locked.includes(part) ? 1 : df.read_only || 0);
 		});
 		frm._ug_was_locked = locked;
@@ -1443,8 +1446,9 @@ const UG_FIELD_GUARDS = [
 ];
 
 // 2026-12-01: deployment plan - MIS / PM send it, the COO approves or rejects (with a reason)
+const UG_DEPLOYMENT_ON = false;  // 2026-12-10: Deployment Plan and Management tabs removed (client); kept off, not deleted
 function ug_deployment_buttons(frm) {
-	if (frm.is_new()) return;
+	if (frm.is_new() || !UG_DEPLOYMENT_ON) return;
 	const path = "underground.underground.doctype.ug_site.ug_site.";
 	const status = frm.doc.deployment_plan_status;
 	const group = __("Deployment Plan");
@@ -1517,7 +1521,8 @@ frappe.ui.form.on("UG Site", {
 				] : [],
 			});
 		}
-		if (["Pending COO", "Approved", "Rejected"].includes(d.deployment_plan_status)) {
+		// 2026-12-10: Deployment Plan tab removed (client) - no longer shown in the review box
+		if (UG_DEPLOYMENT_ON && ["Pending COO", "Approved", "Rejected"].includes(d.deployment_plan_status)) {
 			const rejected = d.deployment_plan_status === "Rejected";
 			const sender = frappe.user.has_role(["UG MIS", "UG Project Manager", "UG Admin", "System Manager"]);
 			items.push({

@@ -1,4 +1,4 @@
-// Last edited: 2026-11-28
+// Last edited: 2026-12-10  ("Get Open Invoices" renamed "Fetch Unpaid Invoices")
 // Copyright (c) 2026, huda and contributors
 
 const RCPT_METHOD = "underground.underground.doctype.ug_payment_receipt.ug_payment_receipt";
@@ -10,7 +10,7 @@ frappe.ui.form.on("UG Payment Receipt", {
 
 	refresh(frm) {
 		if (frm.doc.docstatus === 0) {
-			frm.add_custom_button(__("Get Open Invoices"), () => get_open(frm)).addClass("btn-primary");
+			frm.add_custom_button(__("Fetch Unpaid Invoices")  /* 2026-12-10: was Get Open Invoices */, () => get_open(frm)).addClass("btn-primary");
 			// 2026-11-21: a receipt made from an invoice comes with its row; take the bank amount from it
 			if (frm.is_new() && !flt(frm.doc.amount_received)) totals(frm, true);
 		}
@@ -91,6 +91,6 @@ function get_open(frm) {
 			frm.refresh_field("allocations");
 			// 2026-11-28 B1: offer each certificate's pending ATC penalty once
 			(frm.doc.allocations || []).forEach((r) => fill_penalty(frm, r.doctype, r.name));
-			if (!(message || []).length) frappe.msgprint(__("No open invoices."));
-		}), __("Open Invoices"));
+			if (!(message || []).length) frappe.msgprint(__("No unpaid invoices."));
+		}), __("Unpaid Invoices"));  // 2026-12-10
 }

@@ -1,4 +1,4 @@
-// Last edited: 2026-11-28
+// Last edited: 2026-12-10  (attaching the certificate on a new record no longer saves at once - no "missing fields" error; it is read first, then Save)
 // Copyright (c) 2026, huda and contributors
 const ug_can = (key, fallback) => frappe.user.has_role(((frappe.boot.ug_roles || {})[key]) || fallback);  // 2026-11-28: UG Settings -> Who Can Do What
 
@@ -12,6 +12,9 @@ frappe.ui.form.on("UG Billing Certificate", {
 
 	// 2026-11-21: attaching Airtel's ATC PDF fills everything, the job included (2026-11-28: ATC only)
 	attachment(frm) {
+		// 2026-12-10: Frappe saves the form right after an attach; on a new certificate that save came before the PDF was
+		// read and stopped with "missing fields" - it is skipped (validate below), the user saves after the read
+		if (frm.is_new() && frm.doc.attachment) frm._ug_skip_attach_save = true;
 		// 2026-11-27: PDF removed -> the details read from it are cleared too
 		if (!frm.doc.attachment) {
 			const values = {};
@@ -36,6 +39,13 @@ frappe.ui.form.on("UG Billing Certificate", {
 					else frappe.show_alert({ message: __("Read the {0} certificate {1} for Job {2}.", [v.certificate_type, v.certificate_no, v.job_id]), indicator: "green" });
 				});
 			});
+	},
+
+	validate(frm) {
+		if (frm._ug_skip_attach_save) {
+			frm._ug_skip_attach_save = false;
+			frappe.validated = false;
+		}
 	},
 
 	refresh(frm) {

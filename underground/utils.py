@@ -1,9 +1,9 @@
-# Last edited: 2026-12-04
+# Last edited: 2026-12-11  (Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
 # Copyright (c) 2026, huda and contributors
 """Shared helpers for the UG Fiber ERP: settings, stage SLA and alert recipients."""
 
 import frappe
-from frappe.utils import flt
+from frappe.utils import cint, flt
 
 SETTINGS_DEFAULTS = {
 	"standard_trench_depth": 1.2,
@@ -117,7 +117,9 @@ def check_photo_distance(doc, df):
 	UG Settings -> Photo Max Distance (km) from the site's KMZ points / route is warned about."""
 	from underground.kmz_reader import haversine
 
-	rows = [r for r in doc.get(df.fieldname) if r.get("__islocal") and flt(r.latitude) and flt(r.longitude)]
+	# 2026-12-10: every photo row with a location gets its distance and a flag (red when farther than the setting);
+	# the popup is still only for new rows
+	rows = [r for r in doc.get(df.fieldname) if flt(r.latitude) and flt(r.longitude)]
 	site = doc.name if doc.doctype == "UG Site" else doc.get("ug_site")
 	limit = flt(get_setting("photo_max_distance_km"))
 	if not rows or not site or not limit:
@@ -130,10 +132,40 @@ def check_photo_distance(doc, df):
 		return
 	for row in rows:
 		km = min(haversine(row.longitude, row.latitude, lon, lat) for lon, lat in points) / 1000
-		if km > limit:
+		row.site_distance_km = flt(km, 2)  # 2026-12-10
+		row.location_flag = distance_flag(km, limit)  # 2026-12-10
+		if km > limit and row.get("__islocal"):
 			frappe.msgprint(frappe._("Row {0} of {1}: the photo was taken {2} km from the site (more than {3} km). "
 			                         "Is it the right photo?").format(row.idx, frappe._(df.label), flt(km, 1), flt(limit, 1)),
 			                indicator="orange", title=frappe._("Photo Far From Site"))
+
+
+def hold_email(doc, method=None):
+	"""2026-12-11: user's ask - no mail to anyone for now. With UG Settings -> Stop All Emails ticked, every mail put in
+	the Email Queue (app alerts, bell notifications, ERPNext) is marked not sent at once, so nothing goes out now and
+	nothing old goes out later when the switch is turned off."""
+	if cint(frappe.db.get_single_value("UG Settings", "stop_all_emails")):
+		doc.status = "Error"
+		doc.error = "Not sent: UG Settings -> Stop All Emails is on."
+
+
+def distance_flag(km, limit=None):
+	"""2026-12-10: "🔴 Far (12.4 km)" when farther than UG Settings -> Photo Max Distance (km), else "🟢 OK (0.3 km)"."""
+	limit = flt(limit if limit is not None else get_setting("photo_max_distance_km"))
+	if not limit:
+		return None
+	far = flt(km) > limit
+	return ("🔴 " + frappe._("Far") if far else "🟢 " + frappe._("OK")) + f" ({flt(km, 1)} km)"
+
+
+def nearest_km(lon, lat, points):
+	"""2026-12-10: km from (lon, lat) to the nearest of the (lon, lat) points, None without points."""
+	from underground.kmz_reader import haversine
+
+	points = [p for p in points or [] if flt(p[0]) and flt(p[1])]
+	if not points or not flt(lon) or not flt(lat):
+		return None
+	return min(haversine(lon, lat, x, y) for x, y in points) / 1000
 
 
 # 2026-11-28: who may do what - UG Settings "Who Can Do What" (Role lists). These defaults are only the starting

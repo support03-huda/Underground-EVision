@@ -7,6 +7,7 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "tab_overview",
   "naming_series",
   "ug_site",
   "node_id",
@@ -19,10 +20,14 @@
   "district",
   "project_manager",
   "cb_link2",
-  "permission_status",
   "row_ageing",
   "sla_breached",
   "row_stage",
+  "sec_permission",
+  "permission_status",
+  "permission_date",
+  "cb_perm1",
+  "permission_letter",
   "sec_authority",
   "row_authority",
   "authority_type",
@@ -41,35 +46,19 @@
   "application_pdf",
   "demand_note_pdf",
   "sd_bg_pdf",
-  "sec_portal",
-  "portal_check",
-  "sec_portal_a",
-  "applied_for",
-  "state_name",
-  "ulb_type",
-  "ulb_name",
-  "portal_district",
-  "cb_portal1",
-  "infra_type",
-  "land_type",
-  "area_type",
-  "nature_of_land",
-  "mode_of_execution",
-  "restoration",
-  "cb_portal2",
-  "duct_length_m",
-  "duct_diameter_mm",
-  "duct_count",
-  "depth_m",
-  "row_width_m",
-  "land_length_km",
-  "execution_timeline_days",
-  "sec_portal_loc",
-  "start_latitude",
-  "start_longitude",
-  "cb_portal3",
-  "end_latitude",
-  "end_longitude",
+  "sec_rejection",
+  "rejection_reason",
+  "rejection_date",
+  "cb_rej1",
+  "reapplied_date",
+  "attempt_no",
+  "sec_followup",
+  "current_blocker",
+  "remark",
+  "cb_fu1",
+  "next_followup_date",
+  "responsible_person",
+  "tab_fees",
   "sec_portal_fee",
   "fee_length_km",
   "fee_rate_per_km",
@@ -132,10 +121,41 @@
   "bg_status",
   "sec_bg_renewals",
   "bg_renewals",
-  "sec_permission",
-  "permission_date",
-  "cb_perm1",
-  "permission_letter",
+  "sec_row_cost",
+  "row_cost",
+  "cb_cost1",
+  "sd_outstanding",
+  "tab_portal",
+  "sec_portal",
+  "portal_check",
+  "sec_portal_a",
+  "applied_for",
+  "state_name",
+  "ulb_type",
+  "ulb_name",
+  "portal_district",
+  "cb_portal1",
+  "infra_type",
+  "land_type",
+  "area_type",
+  "nature_of_land",
+  "mode_of_execution",
+  "restoration",
+  "cb_portal2",
+  "duct_length_m",
+  "duct_diameter_mm",
+  "duct_count",
+  "depth_m",
+  "row_width_m",
+  "land_length_km",
+  "execution_timeline_days",
+  "sec_portal_loc",
+  "start_latitude",
+  "start_longitude",
+  "cb_portal3",
+  "end_latitude",
+  "end_longitude",
+  "tab_work",
   "sec_work_window",
   "work_due_date",
   "cb_ww1",
@@ -148,6 +168,7 @@
   "restoration_photo",
   "cb_rest2",
   "restoration_remarks",
+  "tab_airtel",
   "sec_airtel_pay",
   "row_no",
   "airtel_payment_status",
@@ -221,23 +242,7 @@
   "delay_reason",
   "hold_delay_reason",
   "final_remark",
-  "special_remark",
-  "sec_row_cost",
-  "row_cost",
-  "cb_cost1",
-  "sd_outstanding",
-  "sec_rejection",
-  "rejection_reason",
-  "rejection_date",
-  "cb_rej1",
-  "reapplied_date",
-  "attempt_no",
-  "sec_followup",
-  "current_blocker",
-  "remark",
-  "cb_fu1",
-  "next_followup_date",
-  "responsible_person"
+  "special_remark"
  ],
  "fields": [
   {
@@ -340,8 +345,8 @@
    "fieldtype": "Select",
    "label": "Permission Status",
    "options": "Pending\nReceived\nRejected\nReapplied",
-   "in_list_view": 1,
-   "in_standard_filter": 1,
+   "in_list_view": 0,
+   "in_standard_filter": 0,
    "default": "Pending"
   },
   {
@@ -358,7 +363,7 @@
    "label": "SLA Breached",
    "read_only": 1,
    "no_copy": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 0
   },
   {
    "fieldname": "row_stage",
@@ -455,7 +460,7 @@
    "fieldtype": "Select",
    "label": "Application Status",
    "options": "Draft\nSubmitted\nAcknowledged",
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "default": "Draft"
   },
   {
@@ -995,7 +1000,8 @@
   {
    "fieldname": "permission_letter",
    "fieldtype": "Attach",
-   "label": "Permission Letter"
+   "label": "Permission Letter",
+   "mandatory_depends_on": "eval:doc.permission_status=='Received'"
   },
   {
    "fieldname": "sec_work_window",
@@ -1033,7 +1039,7 @@
    "fieldtype": "Select",
    "label": "Restoration Status",
    "options": "\nPending\nDone\nNot Required",
-   "in_standard_filter": 1
+   "in_standard_filter": 0
   },
   {
    "fieldname": "cb_rest1",
@@ -1069,15 +1075,15 @@
    "fieldname": "row_no",
    "fieldtype": "Data",
    "label": "ROW No",
-   "in_standard_filter": 1
+   "in_standard_filter": 0
   },
   {
    "fieldname": "airtel_payment_status",
    "fieldtype": "Select",
    "label": "Payment Status (Airtel)",
    "options": "\nNFA Pending\nWIP\nNTBIP\nOn Hold\nPayment Done\nCancelled",
-   "in_standard_filter": 1,
-   "in_list_view": 1
+   "in_standard_filter": 0,
+   "in_list_view": 0
   },
   {
    "fieldname": "row_spoc",
@@ -1415,7 +1421,7 @@
    "label": "Ageing Slab",
    "options": "\n0 to 7 Days\n8 to 10 Days\n11 to 15 Days\n>15 Days",
    "read_only": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 0
   },
   {
    "fieldname": "cb_airtel_ageing1",
@@ -1527,11 +1533,36 @@
    "fieldtype": "Link",
    "label": "Responsible Person",
    "options": "User"
+  },
+  {
+   "fieldname": "tab_overview",
+   "fieldtype": "Tab Break",
+   "label": "Overview"
+  },
+  {
+   "fieldname": "tab_fees",
+   "fieldtype": "Tab Break",
+   "label": "Fees & Payment"
+  },
+  {
+   "fieldname": "tab_portal",
+   "fieldtype": "Tab Break",
+   "label": "Portal Form"
+  },
+  {
+   "fieldname": "tab_work",
+   "fieldtype": "Tab Break",
+   "label": "Work & Restoration"
+  },
+  {
+   "fieldname": "tab_airtel",
+   "fieldtype": "Tab Break",
+   "label": "Airtel Payment"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-01 21:00:00.000000",
+ "modified": "2026-12-10 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "ROW Application",

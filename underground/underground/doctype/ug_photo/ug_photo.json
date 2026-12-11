@@ -11,6 +11,8 @@
   "latitude",
   "longitude",
   "taken_on",
+  "location_flag",
+  "site_distance_km",
   "gps_accuracy"
  ],
  "fields": [
@@ -20,7 +22,7 @@
    "label": "Photo",
    "reqd": 1,
    "in_list_view": 1,
-   "columns": 3
+   "columns": 2
   },
   {
    "fieldname": "caption",
@@ -57,12 +59,27 @@
    "fieldtype": "Float",
    "label": "GPS Accuracy (m)",
    "precision": "1"
+  },
+  {
+   "fieldname": "location_flag",
+   "fieldtype": "Data",
+   "label": "Location Check",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "site_distance_km",
+   "fieldtype": "Float",
+   "label": "Distance from KMZ (km)",
+   "precision": "2",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-11-28 23:50:00.000000",
+ "modified": "2026-12-10 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Photo",

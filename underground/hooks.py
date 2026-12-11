@@ -1,4 +1,4 @@
-# Last edited: 2026-12-10  (UG Approval Log never blocks deleting a record)
+# Last edited: 2026-12-11  (Stop All Emails switch; 2026-12-10: stock forms: ug_warehouse.js; saved views on migrate; UG Approval Log never blocks deleting a record)
 app_name = "underground"
 app_title = "Underground"
 app_publisher = "huda"
@@ -12,7 +12,7 @@ before_migrate = ["underground.install.create_roles", "underground.install.setup
 after_install = "underground.install.after_install"
 # 2026-11-24: challan / opening / Airtel dump custom fields on ERPNext Stock Entry kept after every migrate
 # 2026-11-28: + role lists (Who Can Do What)
-after_migrate = ["underground.install.setup_defaults", "underground.challan.after_migrate", "underground.vendor_billing.setup_defaults", "underground.utils.setup_role_settings", "underground.utils.setup_print_options", "underground.erp_stock.after_migrate"]  # 2026-11-30: + UG Site Material connections  # 2026-11-28: + Signature tick box in print view  # 2026-11-25: + vendor billing slab percents
+after_migrate = ["underground.install.setup_defaults", "underground.challan.after_migrate", "underground.vendor_billing.setup_defaults", "underground.utils.setup_role_settings", "underground.utils.setup_print_options", "underground.erp_stock.after_migrate", "underground.list_views.setup_saved_views"]  # 2026-12-10: + shared saved views  # 2026-11-30: + UG Site Material connections  # 2026-11-28: + Signature tick box in print view  # 2026-11-25: + vendor billing slab percents
 
 permission_query_conditions = {
 	"UG Site": "underground.permission.ug_site_conditions",
@@ -229,8 +229,9 @@ for _legacy in ("UG GRN", "UG Material Dispatch", "UG Stock Entry", "UG Material
 # 2026-11-23: Outward fills its rows from the site; the forms know whether material runs on ERPNext Stock
 # 2026-11-24: Material Request form shows the PM's material in hand
 # 2026-11-24: + public/js/pm_card.js (PM material / net requirement card) loaded with both forms
-doctype_js = {"Stock Entry": ["public/js/pm_card.js", "public/js/stock_entry.js"],
-              "Material Request": ["public/js/pm_card.js", "public/js/material_request.js"]}
+# 2026-12-10: + ug_warehouse.js (only the stores in the warehouse lists; site warehouse read-only)
+doctype_js = {"Stock Entry": ["public/js/pm_card.js", "public/js/ug_warehouse.js", "public/js/stock_entry.js"],
+              "Material Request": ["public/js/pm_card.js", "public/js/ug_warehouse.js", "public/js/material_request.js"]}
 boot_session = "underground.erp_stock.boot_session"
 doc_events["UG Invoice"] = {"on_submit": "underground.erp.invoice_on_submit", "on_cancel": "underground.erp.invoice_on_cancel"}
 doc_events["UG Payment Receipt"] = {"on_submit": "underground.erp.receipt_on_submit", "on_cancel": "underground.erp.receipt_on_cancel"}
@@ -240,6 +241,8 @@ doc_events.setdefault("Payment Entry", {})["on_cancel"] = "underground.erp.payme
 doc_events.setdefault("e-Invoice Log", {})["on_update"] = "underground.erp.e_invoice_log_on_update"
 # 2026-11-30: every bell alert is also pushed to the user's phones (mobile app, underground.push)
 doc_events.setdefault("Notification Log", {})["after_insert"] = "underground.push.on_notification_log"
+# 2026-12-11: UG Settings -> Stop All Emails: every outgoing mail is held back (never sent), see utils.hold_email
+doc_events.setdefault("Email Queue", {})["before_insert"] = "underground.utils.hold_email"
 
 # doc_events = {
 # 	"*": {

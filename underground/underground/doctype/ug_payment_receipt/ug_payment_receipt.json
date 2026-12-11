@@ -37,7 +37,8 @@
    "label": "Receipt Date",
    "reqd": 1,
    "default": "Today",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "amount_received",
@@ -56,12 +57,15 @@
    "fieldtype": "Data",
    "label": "Bank Reference / UTR",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 0,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "payer",
    "fieldtype": "Data",
-   "label": "Received From"
+   "label": "Received From",
+   "in_standard_filter": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "sec_alloc",
@@ -84,7 +88,8 @@
    "fieldtype": "Currency",
    "label": "Allocated",
    "options": "INR",
-   "read_only": 1
+   "read_only": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "cb2",
@@ -95,7 +100,8 @@
    "fieldtype": "Currency",
    "label": "Not Allocated",
    "options": "INR",
-   "read_only": 1
+   "read_only": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "sec_remarks",
@@ -118,7 +124,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-01 20:00:00.000000",
+ "modified": "2026-12-10 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Payment Receipt",

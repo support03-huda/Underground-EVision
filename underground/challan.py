@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-12-10  (D.C. No renamed Delivery Challan No.; Stock Entry challan fields grouped: Challan, Airtel Reference, Transport, Contractor, Checked / Signed By)
 # Copyright (c) 2026, huda and contributors
 """2026-11-24: material paperwork on ERPNext Stock Entries, as the client gets / gives it.
 
@@ -94,7 +94,8 @@ CUSTOM_FIELDS = {
 		{"fieldname": "ug_verified_by", "fieldtype": "Data", "label": "Verified By", "insert_after": "ug_shipped_from",
 		 "depends_on": RECEIPT},
 		# Outward: our Delivery Challan For Project Work
-		{"fieldname": "ug_dc_no", "fieldtype": "Data", "label": "D.C. No", "read_only": 1, "no_copy": 1, "in_standard_filter": 1,
+		# 2026-12-10: "D.C. No" -> "Delivery Challan No." (our outward challan number, given on save; prints on the DC)
+		{"fieldname": "ug_dc_no", "fieldtype": "Data", "label": "Delivery Challan No.", "read_only": 1, "no_copy": 1, "in_standard_filter": 1,
 		 "insert_after": "ug_challan_value", "depends_on": TRANSFER},
 		{"fieldname": "ug_work_category", "fieldtype": "Select", "label": "Work Category", "options": "\n" + "\n".join(WORK_CATEGORIES),
 		 "insert_after": "ug_dc_no", "depends_on": TRANSFER},
@@ -127,6 +128,50 @@ CUSTOM_FIELDS = {
 }
 
 
+# 2026-12-10: client's ask - the Challan fields regrouped (order below, top to bottom, after Posting Time). Fields of
+# the other movement stay hidden by their own depends_on; a group with nothing to show is hidden by itself.
+CHALLAN_BREAKS = [
+	{"fieldname": "cb_ug_challan_2", "fieldtype": "Column Break"},
+	{"fieldname": "sec_ug_airtel_ref", "fieldtype": "Section Break", "label": "Airtel Reference (on challan)",
+	 "depends_on": RECEIPT, "collapsible": 1},
+	{"fieldname": "cb_ug_airtel_ref_1", "fieldtype": "Column Break"},
+	{"fieldname": "cb_ug_airtel_ref_2", "fieldtype": "Column Break"},
+	{"fieldname": "sec_ug_transport", "fieldtype": "Section Break", "label": "Transport"},
+	{"fieldname": "cb_ug_transport", "fieldtype": "Column Break"},
+	{"fieldname": "sec_ug_contractor", "fieldtype": "Section Break", "label": "Contractor / Team"},
+	{"fieldname": "cb_ug_contractor", "fieldtype": "Column Break"},
+	{"fieldname": "sec_ug_signoff", "fieldtype": "Section Break", "label": "Checked / Signed By"},
+	{"fieldname": "cb_ug_signoff", "fieldtype": "Column Break"},
+]
+CHALLAN_LAYOUT = [
+	"sec_ug_challan", "ug_source_party", "ug_challan_no", "ug_challan_date", "ug_challan_copy",
+	"cb_ug_challan", "ug_dc_no", "ug_inward_status", "ug_challan_value",
+	"cb_ug_challan_2", "ug_po_challan_verified", "ug_quantity_checked",
+	"sec_ug_airtel_ref", "ug_move_order_no", "ug_locator", "ug_airtel_po",
+	"cb_ug_airtel_ref_1", "ug_cwip_id", "ug_airtel_node", "ug_airtel_site",
+	"cb_ug_airtel_ref_2", "ug_eway_bill_no", "ug_irn", "ug_shipped_from",
+	"sec_ug_transport", "ug_vehicle_no", "ug_lr_no", "ug_transporter",
+	"cb_ug_transport", "ug_gate_entry_no", "ug_sr_no",
+	"sec_ug_contractor", "ug_team", "ug_work_category",
+	"cb_ug_contractor", "ug_contractor_name", "ug_contractor_phone",
+	"sec_ug_signoff", "ug_verified_by", "ug_received_by",
+	"cb_ug_signoff", "ug_approved_by", "ug_issued_by", "ug_authorised_by", "ug_site_cable", "ug_legacy",
+]
+
+
+def arrange_challan_fields(stock_fields):
+	"""2026-12-10: Stock Entry challan fields in CHALLAN_LAYOUT order (insert_after chain), with its group breaks."""
+	from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+
+	by_name = {f["fieldname"]: dict(f) for f in stock_fields["Stock Entry"] + CUSTOM_FIELDS["Stock Entry"] + CHALLAN_BREAKS}
+	rows = []
+	for i, name in enumerate(CHALLAN_LAYOUT):
+		row = by_name[name]
+		row["insert_after"] = "posting_time" if not i else CHALLAN_LAYOUT[i - 1]
+		rows.append(row)
+	create_custom_fields({"Stock Entry": rows}, update=True)
+
+
 def setup_challan():
 	"""bench --site ug.local execute underground.challan.setup_challan (also run after every migrate)."""
 	if "erpnext" not in frappe.get_installed_apps():
@@ -137,6 +182,7 @@ def setup_challan():
 
 	create_custom_fields(STOCK_FIELDS, update=True)
 	create_custom_fields(CUSTOM_FIELDS, update=True)
+	arrange_challan_fields(STOCK_FIELDS)  # 2026-12-10
 	for dt in set(STOCK_FIELDS) | set(CUSTOM_FIELDS):
 		frappe.clear_cache(doctype=dt)
 	# 2026-11-24: ERPNext's Stock Balance is a "prepared report" (built by a background job, blank without a

@@ -5,6 +5,8 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "sec_emails",
+  "stop_all_emails",
   "sec_depth",
   "standard_trench_depth",
   "photo_max_distance_km",
@@ -557,12 +559,23 @@
    "fieldtype": "Table MultiSelect",
    "label": "Make Material Reco",
    "options": "UG Role Item"
+  },
+  {
+   "fieldname": "sec_emails",
+   "fieldtype": "Section Break",
+   "label": "Emails"
+  },
+  {
+   "fieldname": "stop_all_emails",
+   "fieldtype": "Check",
+   "label": "Stop All Emails",
+   "default": "1"
   }
  ],
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-04 20:00:00.000000",
+ "modified": "2026-12-11 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

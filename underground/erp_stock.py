@@ -1,4 +1,4 @@
-# Last edited: 2026-12-04
+# Last edited: 2026-12-10  (warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -57,8 +57,9 @@ CUSTOM_FIELDS = {
 		{"fieldname": "ug_site", "fieldtype": "Link", "options": "UG Site", "label": "Site ID", "insert_after": "stock_entry_type",
 		 "in_standard_filter": 1},
 		{"fieldname": "ug_purpose", "fieldtype": "Select", "label": "Used For",
-		 "options": "\nConsumption\nDamage / Scrap\nOpening", "insert_after": "ug_site",
-		 "depends_on": "eval:['Material Issue','Material Receipt'].includes(doc.purpose || doc.stock_entry_type)"},
+		 "options": "\nConsumption\nDamage / Scrap\nOpening\nReturn to Store", "insert_after": "ug_site",
+		 # 2026-12-10: + Return to Store on a Material Transfer (site -> store)
+		 "depends_on": "eval:['Material Issue','Material Receipt','Material Transfer'].includes(doc.purpose || doc.stock_entry_type)"},
 		{"fieldname": "sec_ug_challan", "fieldtype": "Section Break", "label": "Challan", "insert_after": "posting_time",
 		 "collapsible": 0},
 		{"fieldname": "ug_source_party", "fieldtype": "Data", "label": "Supplier / Source Party", "insert_after": "sec_ug_challan",
@@ -112,6 +113,8 @@ def company():
 def boot_session(bootinfo):
 	"""hooks boot_session: the forms know whether material runs on ERPNext Stock."""
 	bootinfo.ug_erp_stock = 1 if stock_enabled() else 0
+	# 2026-12-10: the stores (Pune Warje, Raigad) - the only warehouses the stock forms offer
+	bootinfo.ug_stores = [w.name for w in store_list()] if stock_enabled() else []
 	# 2026-11-28: the "Who Can Do What" role lists, so the forms show only the buttons the user may use
 	from underground.utils import role_settings
 
@@ -353,6 +356,10 @@ def stock_entry_before_validate(doc, method=None):
 	if doc.get("ug_site") and doc.purpose in ("Material Transfer", "Material Issue"):
 		wh = site_warehouse(doc.ug_site)
 		for row in doc.items:
+			# 2026-12-10: Return to Store - from the site's warehouse
+			if doc.purpose == "Material Transfer" and doc.get("ug_purpose") == "Return to Store":
+				row.s_warehouse = row.s_warehouse or wh
+				continue
 			if doc.purpose == "Material Transfer" and not row.t_warehouse and not sites.get(row.s_warehouse):
 				row.t_warehouse = wh
 			if doc.purpose == "Material Issue" and not row.s_warehouse:
@@ -558,6 +565,18 @@ def items_for_site(site, from_warehouse=None):
 
 
 @frappe.whitelist()
+def store_qty(items, warehouse):
+	"""2026-12-10: {item: qty in stock} in a store - the Material Request rows show the store's stock (the site's own
+	warehouse is empty until material is sent, which showed the rows as short)."""
+	items = frappe.parse_json(items) if isinstance(items, str) else items
+	if not items or not warehouse:
+		return {}
+	frappe.has_permission("Warehouse", "read", warehouse, throw=True)
+	return dict(frappe.get_all("Bin", filters={"warehouse": warehouse, "item_code": ["in", list(items)]},
+	                           fields=["item_code", "actual_qty"], as_list=True))
+
+
+@frappe.whitelist()
 def get_site_warehouse(site):
 	frappe.has_permission("UG Site", "read", site, throw=True)
 	return site_warehouse(site)
@@ -720,6 +739,30 @@ def after_migrate():
 	if "erpnext" in frappe.get_installed_apps():
 		ensure_site_links()
 		setup_role_permissions()
+		tidy_lists()  # 2026-12-10
+
+
+# 2026-12-10: client - lists had too many filters above the records. Material Request / Stock Entry lists: these
+# standard filters and columns only (Property Setters, as the Customize Form would; the rest stay in "Filter").
+LIST_LAYOUT = {
+	"Material Request": {"filters": ["ug_site", "material_request_type", "status", "transaction_date"],
+	                     "columns": ["ug_site", "material_request_type", "transaction_date", "set_from_warehouse", "per_ordered"]},
+	"Stock Entry": {"filters": ["ug_site", "stock_entry_type", "ug_dc_no", "posting_date"],
+	                "columns": ["stock_entry_type", "ug_site", "ug_dc_no", "ug_challan_no", "posting_date"]},
+}
+
+
+def tidy_lists():
+	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+
+	for doctype, layout in LIST_LAYOUT.items():
+		meta = frappe.get_meta(doctype)
+		for df in meta.fields:
+			for prop, wanted in (("in_standard_filter", layout["filters"]), ("in_list_view", layout["columns"])):
+				value = 1 if df.fieldname in wanted else 0
+				if cint(df.get(prop)) != value:
+					make_property_setter(doctype, df.fieldname, prop, value, "Check", validate_fields_for_doctype=False)
+		frappe.clear_cache(doctype=doctype)
 
 
 # 2026-12-01: ERPNext's Material Request and Stock Entry carry the material work, so the client's role sheet is set on

@@ -47,3 +47,5 @@ underground.patches.survey_approval
 underground.patches.employee_designations
 # 2026-12-10: site PO lines get CGST / SGST / IGST / SAC / GBPA from their Airtel PO
 underground.patches.po_line_tax_split
+# 2026-12-11: no mail to anyone for now (UG Settings -> Stop All Emails)
+underground.patches.stop_all_emails

@@ -1,4 +1,4 @@
-// Last edited: 2026-12-01
+// Last edited: 2026-12-10  (dashboard above the list made a compact strip of chips - the records are no longer pushed down)
 // Copyright (c) 2026, huda and contributors
 // ROW Applications list: a dashboard above the list (stage cards, past SLA, work window,
 // restoration, cost). It follows the list's filters; a card click filters the list.
@@ -42,17 +42,18 @@ frappe.listview_settings["ROW Application"] = {
 		}
 		if (!document.getElementById("ug-row-dash-css")) {
 			$(`<style id="ug-row-dash-css">
-				.ug-row-dash { padding: 12px 15px 4px; display: flex; flex-direction: column; gap: 12px; }
-				.ug-row-dash .rd-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-				.ug-row-dash .rd-card { border: 1px solid var(--border-color); border-radius: 10px; padding: 10px 12px;
-					background: var(--card-bg); cursor: pointer; border-top: 3px solid var(--rd, var(--gray-400)); }
+				/* 2026-12-10: client - too much above the list; the cards are one compact strip of chips */
+				.ug-row-dash { padding: 8px 15px 2px; display: flex; flex-direction: column; gap: 6px; }
+				.ug-row-dash .rd-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+				.ug-row-dash .rd-card { display: inline-flex; align-items: baseline; gap: 6px; border: 1px solid var(--border-color);
+					border-radius: 999px; padding: 3px 10px; background: var(--card-bg); cursor: pointer;
+					border-left: 4px solid var(--rd, var(--gray-400)); font-size: 12px; line-height: 18px; }
 				.ug-row-dash .rd-card:hover { box-shadow: var(--shadow-sm); }
-				.ug-row-dash .rd-card.zero { opacity: .55; }
-				.ug-row-dash .rd-label { font-size: 12px; color: var(--text-muted); }
-				.ug-row-dash .rd-value { font-size: 20px; font-weight: 600; margin-top: 2px; }
-				.ug-row-dash .rd-sub { font-size: 11px; color: var(--text-muted); }
-				.ug-row-dash .rd-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--gray-100); }
-				.ug-row-dash .rd-bar span { display: block; height: 100%; }
+				.ug-row-dash .rd-card.zero { display: none; }
+				.ug-row-dash .rd-label { color: var(--text-muted); order: 1; }
+				.ug-row-dash .rd-value { font-weight: 600; order: 2; }
+				.ug-row-dash .rd-sub { display: none; }
+				.ug-row-dash .rd-bar { display: none; }
 			</style>`).appendTo("head");
 		}
 		list.$row_dash = $('<div class="ug-row-dash"></div>');

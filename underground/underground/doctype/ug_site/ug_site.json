@@ -133,12 +133,15 @@
   "sec_survey_details",
   "survey_length",
   "survey_tapping_point",
+  "survey_photo_check",
   "cb_survey1",
   "survey_start_latitude",
   "survey_start_longitude",
+  "survey_start_photo",
   "cb_survey2",
   "survey_latitude",
   "survey_longitude",
+  "survey_end_photo",
   "sec_survey_more",
   "survey_authorities",
   "survey_remarks",
@@ -163,17 +166,6 @@
   "survey_approved_by",
   "survey_approved_on",
   "survey_rejection_reason",
-  "sec_sld",
-  "sld_prepared",
-  "sld_file",
-  "cb_sld1",
-  "airtel_sld_signature",
-  "rkbg_sld_signature",
-  "kmz_post_survey",
-  "sec_upload",
-  "sld_upload_date",
-  "cb_upl1",
-  "airtel_works_upload_status",
   "sec_exceptions",
   "length_extension_required",
   "length_extension_status",
@@ -188,6 +180,17 @@
   "truncation_request_date",
   "sec_followup",
   "followups",
+  "sec_sld",
+  "sld_prepared",
+  "sld_file",
+  "cb_sld1",
+  "airtel_sld_signature",
+  "rkbg_sld_signature",
+  "kmz_post_survey",
+  "sec_upload",
+  "sld_upload_date",
+  "cb_upl1",
+  "airtel_works_upload_status",
   "tab_row",
   "sec_row_auth",
   "row_required",
@@ -477,8 +480,9 @@
    "no_copy": 1,
    "options": "Active\nCompleted\nTruncated\nBilling Only",
    "default": "Active",
-   "in_standard_filter": 1,
-   "permlevel": 1
+   "in_standard_filter": 0,
+   "permlevel": 1,
+   "in_list_view": 0
   },
   {
    "fieldname": "cb_status",
@@ -603,7 +607,7 @@
    "fieldtype": "Data",
    "label": "PO Number",
    "reqd": 1,
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "in_global_search": 1,
    "description": "Number part only, e.g. 10012674 (from TNL-FF-Maharashtra/PUR/10012674). The current PO: a revised PO changes it, and every PO stays in PO History.",
    "permlevel": 1
@@ -689,7 +693,7 @@
    "fieldtype": "Select",
    "label": "Responsibility",
    "options": "RKBG\nAirtel\nBoth",
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "default": "RKBG",
    "permlevel": 1
   },
@@ -797,7 +801,7 @@
    "label": "Revised PO Received",
    "read_only": 1,
    "no_copy": 1,
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "permlevel": 1
   },
   {
@@ -938,7 +942,7 @@
    "fieldtype": "Select",
    "label": "KMZ Type",
    "options": "\nSingle Point\nBoth Points",
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "description": "Set from the KMZ. Single Point: only the tower (the End point). Both Points: the tapping point (Start) and the tower (End). A Single Point KMZ needs the Post-Survey KMZ before the SLD.",
    "permlevel": 1,
    "read_only_depends_on": "eval:doc.kmz_map && doc.kmz_type"
@@ -987,7 +991,7 @@
    "fieldtype": "Link",
    "label": "Zone / Area",
    "options": "UG Zone",
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "description": "Set from the site location when empty.",
    "permlevel": 1
   },
@@ -997,7 +1001,8 @@
    "label": "District",
    "options": "UG District",
    "in_standard_filter": 1,
-   "permlevel": 1
+   "permlevel": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "cb_kmz2",
@@ -1127,14 +1132,15 @@
    "options": "UG Employee",
    "in_standard_filter": 1,
    "description": "Gets the site to approve or reject (Assignments board).",
-   "permlevel": 1
+   "permlevel": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "supervisor",
    "fieldtype": "Link",
    "label": "Supervisor",
    "options": "UG Employee",
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "description": "Gets the site to approve or reject (Assignments board).",
    "permlevel": 1
   },
@@ -1169,7 +1175,7 @@
    "read_only": 1,
    "no_copy": 1,
    "options": "\nNot Sent\nWith COO\nPending\nIn Progress\nRejected\nRejected by COO\nClosed",
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "description": "Pending until the Project Manager approves (In Progress) or rejects; they close it when done. Managed from the Assignments board on the Underground workspace.",
    "permlevel": 1
   },
@@ -1216,7 +1222,7 @@
    "read_only": 1,
    "no_copy": 1,
    "options": "\nPending\nIn Progress\nRejected\nClosed",
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "description": "Pending until the Supervisor approves (In Progress) or rejects; they close it when done. Managed from the Assignments board on the Underground workspace.",
    "permlevel": 1
   },
@@ -1282,7 +1288,7 @@
    "label": "Survey Assigned To",
    "options": "User",
    "permlevel": 2,
-   "in_standard_filter": 1
+   "in_standard_filter": 0
   },
   {
    "fieldname": "cb_survey0",
@@ -1293,7 +1299,7 @@
    "fieldtype": "Select",
    "label": "Survey Status",
    "options": "Pending\nDone",
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "default": "Pending",
    "permlevel": 2
   },
@@ -1309,7 +1315,6 @@
    "fieldname": "sec_survey_details",
    "fieldtype": "Section Break",
    "label": "Survey Details",
-   "depends_on": "eval:doc.survey_status=='Done'",
    "description": "Filled after the survey. A Post-Survey KMZ fills the Start, End and length itself."
   },
   {
@@ -1364,8 +1369,7 @@
   {
    "fieldname": "sec_survey_more",
    "fieldtype": "Section Break",
-   "label": "",
-   "depends_on": "eval:doc.survey_status=='Done'"
+   "label": ""
   },
   {
    "fieldname": "survey_authorities",
@@ -1433,7 +1437,7 @@
    "fieldtype": "Select",
    "label": "Site Feasibility",
    "options": "\nFeasible\nNot Feasible",
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "permlevel": 2
   },
   {
@@ -1521,7 +1525,7 @@
    "read_only": 1,
    "no_copy": 1,
    "options": "\nNot Required\nPending\nAll Received\nRejected",
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "permlevel": 4
   },
   {
@@ -1597,7 +1601,7 @@
    "options": "\nPending\nApproved\nRejected",
    "read_only": 1,
    "no_copy": 1,
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "permlevel": 2
   },
   {
@@ -2298,7 +2302,8 @@
    "fieldtype": "Table",
    "label": "Final Photos",
    "options": "UG Photo",
-   "permlevel": 6
+   "permlevel": 6,
+   "mandatory_depends_on": "eval:doc.otdr_status=='Passed'"
   },
   {
    "fieldname": "sec_exec_docs",
@@ -2418,7 +2423,7 @@
    "read_only": 1,
    "no_copy": 1,
    "options": "\nWithin PO\nOver PO",
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "permlevel": 7
   },
   {
@@ -2733,7 +2738,7 @@
    "fieldname": "on_hold",
    "fieldtype": "Check",
    "label": "On Hold",
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "permlevel": 9
   },
   {
@@ -2759,7 +2764,8 @@
   {
    "fieldname": "tab_deployment",
    "fieldtype": "Tab Break",
-   "label": "Deployment Plan"
+   "label": "Deployment Plan",
+   "hidden": 1
   },
   {
    "fieldname": "sec_deployment",
@@ -2773,7 +2779,7 @@
    "options": "\nDraft\nPending COO\nApproved\nRejected",
    "read_only": 1,
    "no_copy": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 0
   },
   {
    "fieldname": "cb_deployment1",
@@ -2814,7 +2820,8 @@
   {
    "fieldname": "tab_management",
    "fieldtype": "Tab Break",
-   "label": "Management"
+   "label": "Management",
+   "hidden": 1
   },
   {
    "fieldname": "sec_coo",
@@ -2923,7 +2930,7 @@
    "label": "Operational Status",
    "options": "In Progress\nCompleted",
    "read_only": 1,
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "permlevel": 8
   },
   {
@@ -2933,7 +2940,7 @@
    "options": "Open\nFinancially Closed",
    "default": "Open",
    "read_only": 1,
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "permlevel": 8
   },
   {
@@ -3016,7 +3023,7 @@
    "label": "Billing Ready",
    "read_only": 1,
    "no_copy": 1,
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "description": "All PP closed + ATC ready + reconciliation approved + zonal, central and state approved.",
    "permlevel": 8
   },
@@ -3082,7 +3089,7 @@
    "label": "40% Billing Ready",
    "read_only": 1,
    "no_copy": 1,
-   "in_standard_filter": 1,
+   "in_standard_filter": 0,
    "permlevel": 8
   },
   {
@@ -3215,6 +3222,26 @@
    "fieldtype": "Date",
    "label": "SD / BG Recovery Date",
    "permlevel": 8
+  },
+  {
+   "fieldname": "survey_start_photo",
+   "fieldtype": "Attach Image",
+   "label": "Start Point Photo",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "survey_end_photo",
+   "fieldtype": "Attach Image",
+   "label": "End Point Photo",
+   "permlevel": 2
+  },
+  {
+   "fieldname": "survey_photo_check",
+   "fieldtype": "Data",
+   "label": "Start / End Photo Location",
+   "read_only": 1,
+   "permlevel": 2,
+   "depends_on": "eval:doc.survey_start_photo || doc.survey_end_photo"
   }
  ],
  "index_web_pages_for_search": 0,
@@ -3255,7 +3282,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-10 16:00:00.000000",
+ "modified": "2026-12-10 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",
