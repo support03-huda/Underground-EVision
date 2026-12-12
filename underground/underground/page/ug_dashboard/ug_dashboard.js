@@ -1,4 +1,4 @@
-// Last edited: 2026-12-11  (map loads Leaflet first (live fix); "Welcome, <user name>" in the hero (user); built to the user's dashboard design: hero with route line and T&D ring, pill tabs, labelled
+// Last edited: 2026-12-12  (ROW tab and To do from the sites' ROW tables - ROW Application removed; 2026-12-11: map loads Leaflet first (live fix); "Welcome, <user name>" in the hero (user); built to the user's dashboard design: hero with route line and T&D ring, pill tabs, labelled
 // filters, tinted KPI / attention cards, empty panels, SVG weekly progress, compact To do; colours from UG Settings ->
 // Dashboard Look; no day limits in code; 2026-12-01: satellite labels from Esri)
 // Copyright (c) 2026, huda and contributors
@@ -462,11 +462,9 @@ class UGDashboard {
 			[__("Longest-running sites"), a.late_sites,
 				(r) => this.badge(`${r.days} ${__("days")}`, r.days > od ? "red" : "orange"),
 				(r) => frappe.set_route("Form", "UG Site", r.name), "", "hourglass", "amber"],
-			[__("ROW follow-ups due"), a.row_followups, (r) => this.badge(date(r.date), r.overdue ? "red" : "orange"),
-				(r) => frappe.set_route("Form", "ROW Application", r.name),
-				a.row_breached ? __("{0} past SLA", [a.row_breached]) : "", "file-text", "violet"],
-			[__("Bank guarantees expiring"), a.bg_expiring, (r) => this.badge(date(r.date), "red"),
-				(r) => frappe.set_route("Form", "ROW Application", r.name), "", "landmark", "teal"],
+			// 2026-12-12: ROW Application removed - demand notes received on the ROW tables, not paid yet
+			[__("ROW demand notes to pay"), a.row_to_pay, (r) => this.badge(date(r.date), "orange"),
+				(r) => frappe.set_route("Form", "UG Site", r.name), "", "file-text", "violet"],
 			[__("Material requests waiting"), a.material_requests,
 				(r) => this.badge(date(r.date) || __("Requested"), "blue"),
 				(r) => frappe.set_route("Form", "UG Material Request", r.name), "", "package", "pink"],
@@ -700,51 +698,37 @@ class UGDashboard {
 	}
 
 	// ------------------------------------------------------------ ROW
+	// 2026-12-12: ROW Application removed - from the sites' ROW tables (attachments / dates); a click opens the site
 	render_row($tab, d) {
 		const r = d.row || {};
-		const row_list = (filters) => frappe.set_route("List", "ROW Application", filters);
-		// 2026-11-24: ROW stage "Fee Paid" renamed "DN Paid"
 		const colors = { "Not Applied": "gray", Applied: "blue", "Demand Note Received": "cyan", "DN Paid": "violet",
-			"Permission Received": "green", Rejected: "red" };
+			"Permission Received": "green" };
 		const icons = { "Not Applied": "file", Applied: "send", "Demand Note Received": "file-text", "DN Paid": "banknote",
-			"Permission Received": "circle-check-big", Rejected: "circle-x" };
+			"Permission Received": "circle-check-big" };
 		const date = (v) => (v ? frappe.datetime.str_to_user(v) : "");
+		const tracker = (stage) => frappe.set_route("query-report", "ROW Tracker", stage ? { stage } : {});
 		$tab.html(`
 			<div class="ugd-grid ugd-row-top"></div>
-			<div class="ugd-section-title">${__("Applications by stage")}</div>
+			<div class="ugd-section-title">${__("ROW by stage")}</div>
 			<div class="ugd-grid ugd-row-stages"></div>
 			<div class="ugd-row">
-				${this.card(__("ROW stage"), '<div class="ugd-chart" data-c="row-stage"></div>', __("all applications"))}
+				${this.card(__("ROW stage"), '<div class="ugd-chart" data-c="row-stage"></div>')}
 				${this.card(__("Stage by authority type"), '<div class="ugd-chart" data-c="row-type"></div>')}
 			</div>
 			<div class="ugd-row">
-				${this.card(__("Applied vs permission (monthly)"), '<div class="ugd-chart" data-c="row-month"></div>', __("last 12 months"))}
-				${this.card(__("Waiting for permission"), '<div class="ugd-chart" data-c="row-ageing"></div>', __("days since applied"))}
+				${this.card(__("Demand notes received vs paid"), '<div class="ugd-chart" data-c="row-month"></div>', __("last 12 months"))}
 			</div>
-			<div class="ugd-row-cost"></div>
 			<div class="ugd-row-types"></div>
 			<div class="ugd-section-title">${__("Needs attention")}</div>
 			<div class="ugd-lists ugd-row-lists"></div>`);
 
-		const top = [
-			[__("Sites Waiting on ROW"), this.num(r.sites_pending || 0), __("pending / rejected"), "map-pin", "violet",
-				() => this.site_list({ final_ug_status: "Active", row_overall_status: ["in", ["Pending", "Rejected"]] })],
-			[__("Past SLA"), this.num(r.breached || 0), __("permission still awaited"), "clock", "red",
-				() => row_list({ sla_breached: 1, permission_status: ["!=", "Received"] })],
-			[__("ROW Cost Paid"), this.inr(r.cost || 0), __("of which Airtel {0}", [this.inr(r.cost_airtel || 0)]), "banknote", "teal",
-				() => frappe.set_route("query-report", "ROW Tracker")],
-			[__("SD Outstanding"), this.inr(r.sd_outstanding || 0), __("with authorities"), "triangle-alert", "amber",
-				() => row_list({ sd_status: ["in", ["Deposited", "Refund Applied"]] })],
-		];
 		const $top = $tab.find(".ugd-row-top");
-		top.forEach(([label, value, sub, icon, color, open]) => {
-			$(`<div class="ugd-card ugd-alert link">
-				<div class="ugd-alert-top"><span class="ugd-alert-label">${this.esc(label)}</span>
-					<span class="ugd-dot-icon ${color}">${this.icon(icon, "sm")}</span></div>
-				<div class="ugd-alert-value">${value}</div>
-				<div class="ugd-alert-sub">${this.esc(sub)}</div>
-			</div>`).on("click", open).appendTo($top);
-		});
+		$(`<div class="ugd-card ugd-alert link">
+			<div class="ugd-alert-top"><span class="ugd-alert-label">${__("Sites Waiting on ROW")}</span>
+				<span class="ugd-dot-icon violet">${this.icon("map-pin", "sm")}</span></div>
+			<div class="ugd-alert-value">${this.num(r.sites_pending || 0)}</div>
+			<div class="ugd-alert-sub">${__("permission still awaited")}</div>
+		</div>`).on("click", () => this.site_list({ final_ug_status: "Active", row_overall_status: "Pending" })).appendTo($top);
 
 		const $stages = $tab.find(".ugd-row-stages");
 		(r.stages || []).forEach((s) => {
@@ -752,7 +736,7 @@ class UGDashboard {
 				<div class="ugd-alert-top"><span class="ugd-alert-label">${this.esc(__(s.stage))}</span>
 					<span class="ugd-dot-icon ${colors[s.stage] || "gray"}">${this.icon(icons[s.stage] || "file", "sm")}</span></div>
 				<div class="ugd-alert-value">${this.num(s.count)}</div>
-			</div>`).on("click", () => row_list({ row_stage: s.stage })).appendTo($stages);
+			</div>`).on("click", () => tracker(s.stage)).appendTo($stages);
 		});
 
 		const types = r.by_type || [];
@@ -762,22 +746,15 @@ class UGDashboard {
 		$tab.find(".ugd-row-types").html(this.card(__("By authority type"), types.length
 			? `<div class="ugd-table-wrap"><table class="ugd-table"><thead><tr><th>${__("Authority Type")}</th>
 				${stages.map((s) => `<th class="num">${this.esc(__(s))}</th>`).join("")}<th class="num">${__("Total")}</th></tr></thead>
-				<tbody>${types.map((t, i) => `<tr data-i="${i}"><td><b>${this.esc(t.type)}</b></td>
+				<tbody>${types.map((t) => `<tr><td><b>${this.esc(t.type)}</b></td>
 					${stages.map((s) => `<td class="num">${n(t[s], colors[s])}</td>`).join("")}
 					<td class="num"><b>${t.total}</b></td></tr>`).join("")}</tbody></table></div>`
-			: this.empty(__("No ROW applications yet.")), __("click a row to open its applications")));
-		$tab.find(".ugd-row-types tr[data-i]").on("click", (e) => {
-			const t = types[$(e.currentTarget).data("i")];
-			row_list(t.type && t.type !== __("Not set") ? { authority_type: t.type } : {});
-		});
+			: this.empty(__("No ROW rows yet."))));
 
 		const panels = [
-			[__("Past SLA, longest first"), r.late,
-				(x) => this.badge(`${x.days} / ${x.expected} ${__("days")}`, "red")],
-			[__("Work window ending"), r.window, (x) => this.badge(date(x.date), x.over ? "red" : "orange"),
-				__("finish ROW work by")],
-			[__("Restoration pending"), r.restoration, (x) => this.badge(date(x.date), "amber"),
-				__("work done on")],
+			[__("Demand notes to pay"), r.to_pay, (x) => this.badge(date(x.date), "orange"), __("received on")],
+			[__("Waiting for permission"), r.waiting, (x) => (x.date ? this.badge(date(x.date), "violet") : ""), __("DN paid on")],
+			[__("Application not attached"), r.not_applied, () => ""],
 		];
 		const $lists = $tab.find(".ugd-row-lists");
 		panels.forEach(([title, rows, right, note]) => {
@@ -786,7 +763,7 @@ class UGDashboard {
 				<div class="ugd-card-head"><div class="ugd-card-title">${this.esc(title)} ${rows.length ? this.badge(rows.length, "gray") : ""}</div>
 					${note ? `<div class="ugd-card-note">${this.esc(note)}</div>` : ""}</div>
 				${this.list_html(rows, right)}</div>`).appendTo($lists);
-			$card.find(".ugd-list-row").on("click", (e) => frappe.set_route("Form", "ROW Application", rows[$(e.currentTarget).data("i")].name));
+			$card.find(".ugd-list-row").on("click", (e) => frappe.set_route("Form", "UG Site", rows[$(e.currentTarget).data("i")].name));
 		});
 	}
 
@@ -797,10 +774,10 @@ class UGDashboard {
 		if (used.length) {
 			this.chart($c("row-stage"), {
 				type: "donut",
-				data: { labels: used.map((s) => __(s.stage)), datasets: [{ name: __("Applications"), values: used.map((s) => s.count) }] },
+				data: { labels: used.map((s) => __(s.stage)), datasets: [{ name: __("ROW"), values: used.map((s) => s.count) }] },
 				colors: used.map((s) => UGD_COLORS[colors[s.stage]] || UGD_COLORS.gray),
 			});
-		} else $c("row-stage").html(this.empty(__("No ROW applications yet.")));
+		} else $c("row-stage").html(this.empty(__("No ROW rows yet.")));
 
 		const shown = stages.filter((s) => types.some((t) => t[s]));
 		if (types.length && shown.length) {
@@ -813,47 +790,19 @@ class UGDashboard {
 			});
 		} else $c("row-type").html(this.empty());
 
-		const m = ch.months || { labels: [], applied: [], permitted: [] };
-		if (m.applied.concat(m.permitted).some(Boolean)) {
+		const m = ch.months || { labels: [], received: [], paid: [] };
+		if (m.received.concat(m.paid).some(Boolean)) {
 			this.chart($c("row-month"), {
 				type: "bar",
 				data: { labels: m.labels, datasets: [
-					{ name: __("Applied"), values: m.applied },
-					{ name: __("Permission Received"), values: m.permitted },
+					{ name: __("Demand Note Received"), values: m.received },
+					{ name: __("DN Paid"), values: m.paid },
 				] },
-				colors: [UGD_COLORS.blue, UGD_COLORS.green],
+				colors: [UGD_COLORS.cyan || UGD_COLORS.blue, UGD_COLORS.violet || UGD_COLORS.green],
 				barOptions: { spaceRatio: 0.4 },
 				axisOptions: { xAxisMode: "tick" },
 			});
-		} else $c("row-month").html(this.empty(__("No applications in the last 12 months.")));
-
-		const a = ch.ageing || { labels: [], values: [] };
-		if (a.values.some(Boolean)) {
-			this.chart($c("row-ageing"), {
-				type: "bar",
-				data: { labels: a.labels, datasets: [{ name: __("Applications"), values: a.values }] },
-				colors: [UGD_COLORS.amber],
-				barOptions: { spaceRatio: 0.4 },
-				axisOptions: { xAxisMode: "tick" },
-			});
-		} else $c("row-ageing").html(this.empty(__("Nothing waiting for permission.")));
-
-		const cost = ch.cost || { labels: [] };
-		const $cost = $tab.find(".ugd-row-cost");
-		if (cost.labels.length) {
-			$cost.html(this.card(__("ROW cost and SD by authority"), '<div class="ugd-chart" data-c="row-cost"></div>', __("top 10")));
-			this.chart($cost.find(".ugd-chart"), {
-				type: "bar",
-				data: { labels: cost.labels, datasets: [
-					{ name: __("ROW Cost Paid"), values: cost.cost },
-					{ name: __("SD Outstanding"), values: cost.sd },
-				] },
-				colors: [UGD_COLORS.teal, UGD_COLORS.amber],
-				barOptions: { spaceRatio: 0.4 },
-				axisOptions: { xAxisMode: "tick" },
-				tooltipOptions: { formatTooltipY: (v) => this.inr(v) },
-			});
-		}
+		} else $c("row-month").html(this.empty(__("No demand notes in the last 12 months.")));
 	}
 
 	// ------------------------------------------------------------ areas

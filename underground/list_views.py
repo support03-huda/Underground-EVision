@@ -1,4 +1,4 @@
-# Last edited: 2026-12-10  (new: shared saved views on the main lists)
+# Last edited: 2026-12-12  (ROW Application views removed; 2026-12-10: new: shared saved views on the main lists)
 # Copyright (c) 2026, huda and contributors
 """2026-12-10: client - the lists should be easy: a few ready views for everyone (list sidebar -> Saved Filters),
 instead of many filter boxes above the records. A view missing by its name is made on migrate; one already there
@@ -15,11 +15,6 @@ SAVED_VIEWS = {
 		("In Execution", [["current_stage", "=", "7 - Execution"]]),
 		("On Hold", [["on_hold", "=", 1]]),
 		("Completed", [["final_ug_status", "=", "Completed"]]),
-	],
-	"ROW Application": [
-		("Permission Awaited", [["permission_status", "!=", "Received"]]),
-		("Past SLA", [["sla_breached", "=", 1], ["permission_status", "!=", "Received"]]),
-		("Permission Received", [["permission_status", "=", "Received"]]),
 	],
 	"Material Request": [
 		("Open Requests", [["docstatus", "=", 1], ["status", "in", ["Pending", "Partially Ordered"]]]),

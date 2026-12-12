@@ -1,4 +1,4 @@
-# Last edited: 2026-12-03
+# Last edited: 2026-12-12  (ROW Application removed: ROW tab and To do from the sites' ROW tables)
 # Copyright (c) 2026, huda and contributors
 """Data for the UG Dashboard page (underground/page/ug_dashboard): KPI cards, money, site map,
 stage and ageing charts, area table, weekly progress and the "needs attention" lists. Everything
@@ -66,91 +66,76 @@ def get_data(zone=None, work_type=None, project_manager=None, supervisor=None):
 
 
 # 2026-11-24: stage "Fee Paid" renamed "DN Paid" (demand note paid)
-ROW_STAGES = ["Not Applied", "Applied", "Demand Note Received", "DN Paid", "Permission Received", "Rejected"]
+# 2026-12-12: ROW Application removed - a ROW table row's stage comes from its attachments / dates
+ROW_STAGES = ["Not Applied", "Applied", "Demand Note Received", "DN Paid", "Permission Received"]
+
+
+def row_stage(r):
+	if r.permission_received:
+		return "Permission Received"
+	if r.demand_note_paid_date:
+		return "DN Paid"
+	if r.demand_note_pdf or r.demand_note_received_date:
+		return "Demand Note Received"
+	return "Applied" if r.application_pdf else "Not Applied"
+
+
+def site_row_rows(names):
+	"""2026-12-12: the ROW table rows of the given (already permitted) sites, each with its stage and site label."""
+	if not names:
+		return []
+	rows = frappe.get_all(
+		"UG Site ROW Authority",
+		filters={"parenttype": "UG Site", "parentfield": "row_authorities", "parent": ["in", names]},
+		fields=["parent", "authority_type", "row_authority", "application_pdf", "demand_note_pdf", "permission_received",
+		        "demand_note_received_date", "demand_note_paid_date"],
+	)
+	nodes = dict(frappe.get_all("UG Site", filters={"name": ["in", list({r.parent for r in rows}) or [""]]},
+	                            fields=["name", "node_id"], as_list=True))
+	for r in rows:
+		r.stage = row_stage(r)
+		r.label = nodes.get(r.parent) or r.parent
+	return rows
 
 
 def row_summary(sites):
-	"""ROW tab: applications by stage and authority type, sites still waiting for ROW, and what is
-	late (past SLA, work window ending, restoration pending)."""
-	empty = {"stages": [], "by_type": [], "sites_pending": 0, "late": [], "window": [], "restoration": [],
-	         "cost": 0, "cost_airtel": 0, "sd_outstanding": 0, "breached": 0}
-	names = [s.name for s in sites if s.final_ug_status == "Active"]
-	if not names or not frappe.has_permission("ROW Application", "read"):
-		return empty
-	apps = frappe.get_list(
-		"ROW Application",
-		filters={"ug_site": ["in", names]},
-		fields=["name", "ug_site", "node_id", "row_authority", "authority_type", "row_stage", "row_ageing",
-		        "expected_days", "sla_breached", "work_due_date", "work_completed_date", "restoration_status",
-		        "row_cost", "paid_by", "sd_outstanding", "application_date", "permission_date"],
-		limit_page_length=0,
-	)
+	"""ROW tab (2026-12-12: from the sites' ROW tables): rows by stage and authority type, sites still waiting for ROW,
+	demand notes to pay and permissions awaited."""
+	active = [s.name for s in sites if s.final_ug_status == "Active" and s.row_overall_status != "Not Required"]
+	rows = site_row_rows(active)
 	counts = {stage: 0 for stage in ROW_STAGES}
 	types = {}
-	for a in apps:
-		stage = a.row_stage or "Not Applied"
-		counts[stage] = counts.get(stage, 0) + 1
-		row = types.setdefault(a.authority_type or _("Not set"), {stage: 0 for stage in ROW_STAGES})
-		row[stage] = row.get(stage, 0) + 1
-	day = getdate(today())
-	label = lambda a: a.node_id or a.ug_site
-	open_apps = [a for a in apps if a.row_stage not in ("Permission Received",)]
+	for r in rows:
+		counts[r.stage] += 1
+		row = types.setdefault(r.authority_type or _("Not set"), {stage: 0 for stage in ROW_STAGES})
+		row[r.stage] += 1
+	item = lambda r, date: {"name": r.parent, "label": r.label, "detail": r.row_authority or r.authority_type or "",
+	                        "date": str(date or "")}
+	to_pay = sorted((r for r in rows if r.stage == "Demand Note Received"), key=lambda r: str(r.demand_note_received_date or ""))
 	return {
 		"stages": [{"stage": s, "count": counts[s]} for s in ROW_STAGES],
 		"by_type": [{"type": t, **v, "total": sum(v.values())} for t, v in sorted(types.items())],
-		"sites_pending": sum(1 for s in sites if s.final_ug_status == "Active" and s.row_overall_status in ("Pending", "Rejected")),
-		"breached": sum(1 for a in open_apps if a.sla_breached),
-		"late": [
-			{"name": a.name, "label": label(a), "detail": f"{a.row_authority or a.authority_type or ''} · {_(a.row_stage or '')}",
-			 "days": cint(a.row_ageing), "expected": cint(a.expected_days)}
-			for a in sorted(open_apps, key=lambda a: -cint(a.row_ageing)) if a.sla_breached
-		][:8],
-		"window": [
-			{"name": a.name, "label": label(a), "detail": a.row_authority or a.authority_type or "",
-			 "date": str(a.work_due_date), "over": getdate(a.work_due_date) < day}
-			for a in sorted(apps, key=lambda a: getdate(a.work_due_date) if a.work_due_date else day)
-			if a.work_due_date and not a.work_completed_date and getdate(a.work_due_date) <= getdate(add_days(day, 15))
-		][:8],
-		"restoration": [
-			{"name": a.name, "label": label(a), "detail": a.row_authority or a.authority_type or "",
-			 "date": str(a.work_completed_date or "")}
-			for a in apps if a.restoration_status == "Pending" and a.work_completed_date
-		][:8],
-		"cost": sum(flt(a.row_cost) for a in apps),
-		"cost_airtel": sum(flt(a.row_cost) for a in apps if a.paid_by == "Airtel"),
-		"sd_outstanding": sum(flt(a.sd_outstanding) for a in apps),
-		"charts": row_charts(apps, open_apps, day),
+		"sites_pending": sum(1 for s in sites if s.final_ug_status == "Active" and s.row_overall_status == "Pending"),
+		"to_pay": [item(r, r.demand_note_received_date) for r in to_pay][:8],
+		"waiting": [item(r, r.demand_note_paid_date) for r in rows if r.stage in ("Applied", "DN Paid")][:8],
+		"not_applied": [item(r, None) for r in rows if r.stage == "Not Applied"][:8],
+		"charts": row_charts(rows),
 	}
 
 
-def row_charts(apps, open_apps, day):
-	"""Data for the ROW tab charts: monthly applied vs permission, ageing of open applications,
-	cost and SD by authority."""
+def row_charts(rows):
+	"""ROW tab chart: demand notes received vs paid per month (last 12 months)."""
+	first = getdate(today()).replace(day=1)
 	months = []
-	first = getdate(day).replace(day=1)
 	for i in range(11, -1, -1):
 		y, m = divmod(first.year * 12 + first.month - 1 - i, 12)
 		months.append((y, m + 1))
 	key = lambda d: (getdate(d).year, getdate(d).month) if d else None
-	applied = [sum(1 for a in apps if key(a.application_date) == ym) for ym in months]
-	permitted = [sum(1 for a in apps if key(a.permission_date) == ym) for ym in months]
-
-	buckets = [("0-30", 0, 30), ("31-60", 31, 60), ("61-90", 61, 90), ("91-180", 91, 180), ("180+", 181, 10**6)]
-	waiting = [a for a in open_apps if a.row_stage not in ("Not Applied", "Rejected")]
-	ageing = [sum(1 for a in waiting if lo <= cint(a.row_ageing) <= hi) for _l, lo, hi in buckets]
-
-	by_auth = {}
-	for a in apps:
-		row = by_auth.setdefault(a.row_authority or a.authority_type or _("Not set"), [0, 0])
-		row[0] += flt(a.row_cost)
-		row[1] += flt(a.sd_outstanding)
-	top = sorted(((k, v) for k, v in by_auth.items() if v[0] or v[1]), key=lambda kv: -(kv[1][0] + kv[1][1]))[:10]
 	return {
 		"months": {"labels": [f"{['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]} {str(y)[2:]}"
-		                      for y, m in months], "applied": applied, "permitted": permitted},
-		"ageing": {"labels": [b[0] for b in buckets], "values": ageing},
-		"cost": {"labels": [k for k, _v in top], "cost": [round(v[0]) for _k, v in top],
-		         "sd": [round(v[1]) for _k, v in top]},
+		                      for y, m in months],
+		           "received": [sum(1 for r in rows if key(r.demand_note_received_date) == ym) for ym in months],
+		           "paid": [sum(1 for r in rows if key(r.demand_note_paid_date) == ym) for ym in months]},
 	}
 
 
@@ -429,33 +414,13 @@ def attention(active, names, overdue_day):
 	][:8]
 
 	if names:
-		result["row_followups"] = [
-			{"name": r.name, "label": r.node_id or r.ug_site, "detail": r.row_authority, "date": str(r.next_followup_date),
-			 "overdue": getdate(r.next_followup_date) < getdate(day)}
-			for r in frappe.get_list(
-				"ROW Application",
-				fields=["name", "ug_site", "node_id", "row_authority", "next_followup_date"],
-				filters={"ug_site": ["in", names], "permission_status": ["!=", "Received"],
-				         "next_followup_date": ["<=", add_days(day, 2)]},
-				order_by="next_followup_date asc",
-				limit_page_length=8,
-			)
-		]
-		result["row_breached"] = frappe.db.count(
-			"ROW Application", {"ug_site": ["in", [s.name for s in active] or [""]], "sla_breached": 1, "permission_status": ["!=", "Received"]}
-		) if frappe.has_permission("ROW Application", "read") else 0
-		alert_days = cint(get_setting("bg_expiry_alert_days")) or 30
-		result["bg_expiring"] = [
-			{"name": r.name, "label": r.node_id or r.ug_site, "detail": r.row_authority, "date": str(r.bg_end_date)}
-			for r in frappe.get_list(
-				"ROW Application",
-				fields=["name", "ug_site", "node_id", "row_authority", "bg_end_date"],
-				filters={"ug_site": ["in", names], "bg_required": 1, "bg_released_date": ["is", "not set"],
-				         "bg_end_date": ["between", [add_days(day, -365), add_days(day, alert_days)]]},
-				order_by="bg_end_date asc",
-				limit_page_length=8,
-			)
-		]
+		# 2026-12-12: ROW Application removed - demand notes received on the ROW tables, not paid yet
+		to_pay = [r for r in site_row_rows([x.name for x in active]) if r.stage == "Demand Note Received"]
+		result["row_to_pay"] = [
+			{"name": r.parent, "label": r.label, "detail": r.row_authority or r.authority_type or "",
+			 "date": str(r.demand_note_received_date or "")}
+			for r in sorted(to_pay, key=lambda r: str(r.demand_note_received_date or ""))
+		][:8]
 		result["material_requests"] = [
 			{"name": r.name, "label": r.node_id or r.ug_site, "detail": r.status, "date": str(r.requested_on or "")}
 			for r in frappe.get_list(

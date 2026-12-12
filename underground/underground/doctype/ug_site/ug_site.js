@@ -1,4 +1,4 @@
-// Last edited: 2026-12-12  (survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-12  (stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -36,21 +36,6 @@ frappe.ui.form.on("UG Site", {
 		add_approval_buttons(frm);
 		if (frm.is_new() || frm.doc.is_mobilization) return;
 
-		if (frm.doc.row_required === "Yes" && (frm.doc.row_authorities || []).some((r) => !r.row_application)) {
-			frm.add_custom_button(__("Create ROW Applications"), () => {
-				frappe.call({
-					method: "underground.underground.doctype.ug_site.ug_site.create_row_applications",
-					args: { site: frm.doc.name },
-					freeze: true,
-				}).then((r) => {
-					frappe.show_alert({
-						message: __("{0} ROW Application(s) created", [(r.message || []).length]),
-						indicator: "green",
-					});
-					frm.reload_doc();
-				});
-			}, __("Create"));
-		}
 		if (frm.doc.execution_release_date) {
 			frm.add_custom_button(__("Daily Progress"), () => {
 				frappe.new_doc("UG Daily Progress", { ug_site: frm.doc.name });
@@ -230,6 +215,8 @@ function show_indicators(frm) {
 	const d = frm.doc;
 	if (frm.is_new()) return;
 	const flags = [];
+	// 2026-12-12: the stage waits while approvals / alerts are open (reasons in Stage On Hold)
+	if (d.stage_hold_reasons) flags.push([__("Stage on hold"), "red"]);
 	if (d.stage_overdue) flags.push([__("Stage overdue"), "red"]);
 	if (d.kmz_overdue) flags.push([__("KMZ overdue"), "red"]);
 	if (d.length_extension_required && d.length_extension_status === "Not Required")
@@ -666,7 +653,6 @@ function render_kmz_map_now(frm) {
 	}
 	const layers_control = L.control.layers({ [__("Street")]: street, [__("Satellite")]: satellite }, overlays,
 		{ collapsed: false }).addTo(map);
-	add_row_stretches(frm, map, layers_control);
 	const route = L.featureGroup(Object.values(overlays));
 	const fit_route = () => route.getBounds().isValid()
 		&& map.fitBounds(route.getBounds(), { padding: [40, 40], maxZoom: 18 });
@@ -751,33 +737,6 @@ function render_pp_list(frm) {
 			<th>${__("Responsible")}</th><th>${__("Status")}</th><th class="text-right">${__("Ageing")}</th></tr></thead>
 			<tbody>${body}</tbody></table>`);
 		$list.find("tr[data-name]").on("click", (e) => frappe.set_route("Form", "UG Punch Point", e.currentTarget.dataset.name));
-	});
-}
-
-// Each ROW Application's stretch (portal Start -> End lat / long) on the KMZ map, orange dashed.
-function add_row_stretches(frm, map, layers_control) {
-	if (frm.is_new()) return;
-	frappe.db.get_list("ROW Application", {
-		filters: { ug_site: frm.doc.name, start_latitude: ["!=", 0], end_latitude: ["!=", 0] },
-		fields: ["name", "row_authority", "ulb_name", "permission_status", "duct_length_m",
-			"start_latitude", "start_longitude", "end_latitude", "end_longitude"],
-		limit: 100,
-	}).then((rows) => {
-		if (!rows.length || frm._kmz_map !== map) return;
-		const esc = frappe.utils.escape_html;
-		const group = L.layerGroup();
-		rows.forEach((r) => {
-			const a = [r.start_latitude, r.start_longitude], b = [r.end_latitude, r.end_longitude];
-			const label = `${esc(r.row_authority || r.ulb_name || r.name)} · ${esc(__(r.permission_status || ""))}`
-				+ (r.duct_length_m ? ` · ${format_number(r.duct_length_m, null, 0)} m` : "");
-			L.polyline([a, b], { color: "#ea580c", weight: 6, opacity: 0.85, dashArray: "2 10", lineCap: "round" })
-				.bindTooltip(label, { sticky: true }).on("click", () => frappe.set_route("Form", "ROW Application", r.name))
-				.addTo(group);
-			[a, b].forEach((p, i) => L.circleMarker(p, { radius: 6, color: "#ea580c", weight: 2, fillColor: "#fff", fillOpacity: 1 })
-				.bindTooltip(`${__("ROW")} ${i ? __("End") : __("Start")}: ${label}`).addTo(group));
-		});
-		group.addTo(map);
-		layers_control.addOverlay(group, __("ROW Stretches"));
 	});
 }
 
@@ -1802,3 +1761,18 @@ frappe.dom.set_style(`
 	font-size: var(--text-sm, 12px); }
 .ug-sp-muted { margin: 0; color: var(--text-muted); font-size: var(--text-sm, 12px); }
 `);
+
+// 2026-12-12: ROW table (ROW Application removed) - a permission letter ticks Permission Received, a demand note fills
+// its received date (today) when empty; the server does the same on save
+frappe.ui.form.on("UG Site ROW Authority", {
+	permission_letter(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		frappe.model.set_value(cdt, cdn, "permission_received", row.permission_letter ? 1 : 0);
+	},
+	demand_note_pdf(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		if (row.demand_note_pdf && !row.demand_note_received_date) {
+			frappe.model.set_value(cdt, cdn, "demand_note_received_date", frappe.datetime.get_today());
+		}
+	},
+});

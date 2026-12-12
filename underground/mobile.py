@@ -1,4 +1,4 @@
-# Last edited: 2026-12-12  (boot sends how often the phone checks new alerts; 2026-12-11: DPR detail sends the photo history; 2026-12-04: alerts / pushes say which screen to open when the site is still hidden)
+# Last edited: 2026-12-12  (ROW Application removed from the app lists and map; 2026-12-12: boot sends how often the phone checks new alerts; 2026-12-11: DPR detail sends the photo history; 2026-12-04: alerts / pushes say which screen to open when the site is still hidden)
 # Copyright (c) 2026, huda and contributors
 """2026-11-28: read helpers and a few thin write wrappers for the UG Field mobile app (React Native / Expo,
 source in the "DPR APP" project; logs in with the Frappe user, session cookie).
@@ -124,7 +124,7 @@ def site_detail(site):
 @frappe.whitelist()
 def site_map(site):
 	"""2026-11-30: what the desk KMZ map shows (UG Site form, render_kmz_map): Pre / Post-Survey KMZ (GeoJSON kept on the
-	site), the survey track (survey start / end + geo-tagged survey photos) and the ROW Application stretches."""
+	site), the survey track (survey start / end + geo-tagged survey photos) (2026-12-12: ROW stretches gone with the ROW Application)."""
 	doc = frappe.get_doc("UG Site", site)
 	doc.check_permission("read")
 	return {
@@ -136,10 +136,7 @@ def site_map(site):
 		"survey_end": [doc.get("survey_latitude"), doc.get("survey_longitude")],
 		"survey_photos": [{"lat": r.latitude, "lon": r.longitude, "caption": r.caption} for r in (doc.get("survey_photos") or [])
 		                  if flt(r.latitude) and flt(r.longitude)],
-		"row": frappe.get_list("ROW Application", filters={"ug_site": site, "start_latitude": ["!=", 0], "end_latitude": ["!=", 0]},
-		                       fields=["name", "row_authority", "ulb_name", "permission_status", "duct_length_m", "start_latitude",
-		                               "start_longitude", "end_latitude", "end_longitude"], limit_page_length=100)
-		if frappe.has_permission("ROW Application", "read") else [],
+		"row": [],  # 2026-12-12: ROW Application (and its map stretches) removed
 	}
 
 
@@ -749,7 +746,7 @@ def upload_site_file(site, level, fieldname, filename, data):
 # Punch Points, Material Requests and ROW Applications from the app, on their own doctypes: lists through frappe.get_list,
 # forms built from the doctype (fields, permission levels, show conditions), saved with insert() / save() so every desk
 # rule runs. What a user may see / fill comes from Role Permissions, not from this file.
-APP_DOCTYPES = ("UG Punch Point", "UG Material Request", "ROW Application")
+APP_DOCTYPES = ("UG Punch Point", "UG Material Request")  # 2026-12-12: ROW Application removed
 CHILD_INPUT = INPUT_TYPES + ("Link",)
 NO_VALUE = ("Section Break", "Column Break", "Tab Break", "HTML", "Button", "Heading", "Fold")
 
@@ -764,7 +761,6 @@ DECISIONS = {
 	                         "rejection_reason", None, None)],
 	"UG Punch Point": [("verification_status", {"Returned": "bad", "Pending Verification": "wait", "Verified": "ok"},
 	                    "verification_remarks", "verified_by", "verified_on")],
-	"ROW Application": [("permission_status", {"Rejected": "bad", "Received": "ok"}, "rejection_reason", None, "rejection_date")],
 	"UG Site": [("deployment_plan_status", {"Rejected": "bad", "Pending COO": "wait", "Approved": "ok"},
 	             "deployment_coo_remarks", "deployment_approved_by", "deployment_approved_on")],
 }

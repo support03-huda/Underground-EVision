@@ -13,6 +13,7 @@
   "po_copy",
   "sec_status",
   "current_stage",
+  "stage_hold_reasons",
   "final_ug_status",
   "cb_status",
   "site_ageing",
@@ -198,14 +199,6 @@
   "cb_row1",
   "row_count",
   "row_overall_status",
-  "sec_row_cost",
-  "row_cost_total",
-  "cb_rcost1",
-  "row_cost_rkbg",
-  "cb_rcost2",
-  "row_cost_airtel",
-  "cb_rcost3",
-  "row_sd_outstanding",
   "sec_row_authorities",
   "row_authorities",
   "tab_cwip",
@@ -470,6 +463,15 @@
    "options": "1 - PO Receipt\n2 - KMZ and Team\n3 - Survey and Feasibility\n4 - SLD and Exceptions\n5 - CWIP, ROW, Job ID, VLC\n6 - Material\n7 - Execution\n8 - FF1, PP, ATC\n9 - Closure and Billing\nCompleted\nTruncated\nMO - Billing Only",
    "in_list_view": 1,
    "in_standard_filter": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "stage_hold_reasons",
+   "fieldtype": "Small Text",
+   "label": "Stage On Hold",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "stage_hold_reasons",
    "permlevel": 1
   },
   {
@@ -1524,62 +1526,15 @@
    "label": "ROW Overall Status",
    "read_only": 1,
    "no_copy": 1,
-   "options": "\nNot Required\nPending\nAll Received\nRejected",
+   "options": "Not Required\nPending\nAll Received",
    "in_standard_filter": 0,
-   "permlevel": 4
-  },
-  {
-   "fieldname": "sec_row_cost",
-   "fieldtype": "Section Break",
-   "label": "ROW Cost"
-  },
-  {
-   "fieldname": "row_cost_total",
-   "fieldtype": "Currency",
-   "label": "Total ROW Cost",
-   "read_only": 1,
-   "bold": 1,
-   "permlevel": 4
-  },
-  {
-   "fieldname": "cb_rcost1",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "row_cost_rkbg",
-   "fieldtype": "Currency",
-   "label": "Paid by RKBG",
-   "read_only": 1,
-   "permlevel": 4
-  },
-  {
-   "fieldname": "cb_rcost2",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "row_cost_airtel",
-   "fieldtype": "Currency",
-   "label": "Paid by Airtel",
-   "read_only": 1,
-   "permlevel": 4
-  },
-  {
-   "fieldname": "cb_rcost3",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "row_sd_outstanding",
-   "fieldtype": "Currency",
-   "label": "SD Outstanding",
-   "read_only": 1,
    "permlevel": 4
   },
   {
    "fieldname": "sec_row_authorities",
    "fieldtype": "Section Break",
    "label": "ROW Authorities",
-   "depends_on": "eval:doc.row_required!='No'",
-   "description": "A row per authority (the ROW Authorities (as per Survey) ticked on the survey come in by themselves). Create ROW Applications makes one application per row."
+   "depends_on": "eval:doc.row_required!='No'"
   },
   {
    "fieldname": "row_authorities",
@@ -1979,11 +1934,13 @@
   },
   {
    "fieldname": "sec_material_summary",
+   "hidden": 1,
    "fieldtype": "Section Break",
    "label": "Material Summary"
   },
   {
    "fieldname": "material_received_qty",
+   "hidden": 1,
    "fieldtype": "Float",
    "label": "Total Received",
    "read_only": 1,
@@ -1993,10 +1950,12 @@
   },
   {
    "fieldname": "cb_mat1",
+   "hidden": 1,
    "fieldtype": "Column Break"
   },
   {
    "fieldname": "material_consumed_qty",
+   "hidden": 1,
    "fieldtype": "Float",
    "label": "Total Consumed",
    "read_only": 1,
@@ -2006,10 +1965,12 @@
   },
   {
    "fieldname": "cb_mat2",
+   "hidden": 1,
    "fieldtype": "Column Break"
   },
   {
    "fieldname": "material_balance_qty",
+   "hidden": 1,
    "fieldtype": "Float",
    "label": "Balance at Site",
    "read_only": 1,
@@ -2019,10 +1980,12 @@
   },
   {
    "fieldname": "cb_mat3",
+   "hidden": 1,
    "fieldtype": "Column Break"
   },
   {
    "fieldname": "material_dispatched",
+   "hidden": 1,
    "fieldtype": "Check",
    "label": "Material Dispatched",
    "read_only": 1,
@@ -3204,8 +3167,7 @@
   {
    "fieldname": "sd_bg_outstanding",
    "fieldtype": "Currency",
-   "label": "SD / BG Outstanding (from ROW)",
-   "read_only": 1,
+   "label": "SD / BG Outstanding",
    "no_copy": 1,
    "permlevel": 8
   },
@@ -3247,11 +3209,6 @@
  "index_web_pages_for_search": 0,
  "links": [
   {
-   "group": "ROW",
-   "link_doctype": "ROW Application",
-   "link_fieldname": "ug_site"
-  },
-  {
    "group": "Execution",
    "link_doctype": "UG Daily Progress",
    "link_fieldname": "ug_site"
@@ -3282,7 +3239,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-11 12:00:00.000000",
+ "modified": "2026-12-12 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

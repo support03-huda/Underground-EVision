@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-12-12  (ROW Application removed)
 # Copyright (c) 2026, huda and contributors
 # For license information, please see license.txt
 
@@ -6,7 +6,7 @@ import frappe
 from frappe.model.document import Document
 
 # 2026-11-28: records that carry the site's vendor login (see underground.permission / utils.SITE_USER_FIELDS)
-SITE_LINKED = ("ROW Application", "UG Daily Progress", "UG Punch Point", "UG Material Request")
+SITE_LINKED = ("UG Daily Progress", "UG Punch Point", "UG Material Request")
 
 
 class UGVendor(Document):

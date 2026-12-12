@@ -1,4 +1,4 @@
-# Last edited: 2026-11-27
+# Last edited: 2026-12-12  (ROW Application removed (its portal PDF clean-up too))
 # Copyright (c) 2026, huda and contributors
 """2026-11-27: what was filled from a document goes with it.
 
@@ -72,27 +72,6 @@ def site_attachments(doc):
 		                indicator="orange", alert=True)
 
 
-def row_portal_fields():
-	"""The ROW Application fields the portal PDF fills (row_reader labels + fee lines)."""
-	from underground.row_reader import LABELS
-
-	fields = {f for _label, f in LABELS if not f.startswith("_")}
-	return fields | {"fee_length_km", "fee_rate_per_km", "total_fee", "initial_fee", "initial_fee_percent",
-	                 "balance_fee", "balance_fee_percent", "portal_check"}
-
-
-def row_application_pdf(doc):
-	"""2026-11-27 (ROW Application validate, first): portal PDF removed -> its portal fields cleared."""
-	if not doc.is_new() and cleared(doc, "application_pdf"):
-		clear(doc, row_portal_fields())
-		frappe.msgprint(_("Portal application PDF removed: its details cleared."), indicator="orange", alert=True)
-
-
-@frappe.whitelist()
-def row_portal_field_list():
-	"""For the form: the fields to clear when the portal PDF is removed before the first save."""
-	return sorted(row_portal_fields())
-
 
 # ---------------------------------------------------------------- 2. site deleted
 def unlink_airtel_po(site, file_url=None):
@@ -153,7 +132,7 @@ def site_on_trash(doc):
 		frappe.db.delete("UG Payment Allocation", {"ug_site": doc.name})
 		remove("UG Invoice", {"ug_site": doc.name})
 		for doctype in ("UG Billing Certificate", "UG Material Reco", "UG Punch Point", "UG Daily Progress",
-		                "ROW Application", "UG Material Request"):
+		                "UG Material Request"):  # 2026-12-12: ROW Application removed
 			remove(doctype, {"ug_site": doc.name})
 		# ERPNext: draft / cancelled stock entries and material requests of the site
 		remove("Stock Entry", {"ug_site": doc.name})

@@ -33,6 +33,9 @@
   "push_service_url",
   "push_access_token",
   "mobile_alert_check_seconds",
+  "sec_stage_hold",
+  "stage_hold_on_alerts",
+  "stage_hold_waiting_statuses",
   "sec_stock",
   "allow_negative_stock",
   "return_due_days",
@@ -264,6 +267,21 @@
    "fieldname": "mobile_alert_check_seconds",
    "fieldtype": "Int",
    "label": "Mobile App: Check New Alerts Every (seconds)"
+  },
+  {
+   "fieldname": "sec_stage_hold",
+   "fieldtype": "Section Break",
+   "label": "Stage Hold"
+  },
+  {
+   "fieldname": "stage_hold_on_alerts",
+   "fieldtype": "Check",
+   "label": "Site Stage Waits While Approvals / Alerts Are Open"
+  },
+  {
+   "fieldname": "stage_hold_waiting_statuses",
+   "fieldtype": "Small Text",
+   "label": "Approval Statuses That Hold the Stage (one per line)"
   },
   {
    "fieldname": "sec_stock",
@@ -785,7 +803,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-12 12:00:00.000000",
+ "modified": "2026-12-12 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

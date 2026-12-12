@@ -1,4 +1,4 @@
-# Last edited: 2026-12-04
+# Last edited: 2026-12-12  (ROW Application removed)
 # Copyright (c) 2026, huda and contributors
 """2026-11-28: delete ALL UG sites (test / sample data) with everything made for them, but KEEP the store stock
 (opening receipts into the store warehouses Pune Warje / Raigad), masters and settings. Unlike dev_reset this does
@@ -12,7 +12,7 @@ from frappe import _
 
 LEDGERS = ("Stock Ledger Entry", "GL Entry", "Payment Ledger Entry")
 UG_DOCTYPES = ["UG Vendor Payment", "UG Vendor Commercial", "UG Payment Receipt", "UG Invoice", "UG Billing Certificate",
-               "UG Material Reco", "UG Punch Point", "UG Daily Progress", "ROW Application", "UG Stock Entry", "UG GRN",
+               "UG Material Reco", "UG Punch Point", "UG Daily Progress", "UG Stock Entry", "UG GRN",
                "UG Material Dispatch", "UG Material Order", "UG Material Request", "UG Site", "Airtel PO"]
 
 

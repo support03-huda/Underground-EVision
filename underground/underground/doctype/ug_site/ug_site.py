@@ -1,4 +1,4 @@
-# Last edited: 2026-12-12  (survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-12  (stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -29,11 +29,10 @@ STAGES = [
 	"8 - FF1, PP, ATC",
 	"9 - Closure and Billing",
 ]
-ROW_SUBMITTED = ("Submitted", "Acknowledged")
 PO_LINE_FIELDS = ("line_item", "description", "qty", "uom", "civil_length", "optical_length", "rate", "amount")
 # Fields the site-linked records fetch and keep in step with the site.
 PROPAGATED_FIELDS = ("pm_user", "supervisor_user", "vendor_user", "node_id", "node_name")
-LINKED_DOCTYPES = ("ROW Application", "UG Daily Progress", "UG Punch Point", "UG Material Request")
+LINKED_DOCTYPES = ("UG Daily Progress", "UG Punch Point", "UG Material Request")  # 2026-12-12: ROW Application removed
 # 2026-12-01: survey approval - who approves (UG Settings "Who Can Do What"), and the survey fields whose change after
 # an approval / rejection asks for approval again
 SURVEY_APPROVE_KEY = "roles_survey_approve"
@@ -125,7 +124,6 @@ class UGSite(Document):
 			self.add_comment("Info", text)
 		self.make_material_request()
 		self.register_airtel_po()
-		self.push_row_details()
 		for kind in self.flags.approval_requests or []:
 			send_assignment_request(self, kind)
 		for kind in self.flags.coo_requests or []:  # 2026-12-01: PM assignment waits for the COO
@@ -137,6 +135,8 @@ class UGSite(Document):
 		notify_unassigned(self)  # 2026-12-04
 		if self.flags.get("survey_approval_request"):  # 2026-12-01
 			notify_survey_approval(self)
+		if self.flags.get("row_all_applied"):  # 2026-12-12: was on the ROW Application
+			notify_row_applied(self)
 		changed = {f: self.get(f) for f in PROPAGATED_FIELDS if self.has_value_changed(f)}
 		if changed and not self.flags.in_insert:
 			for doctype in LINKED_DOCTYPES:
@@ -479,17 +479,6 @@ class UGSite(Document):
 		self.log_po(next((line.po_type for line in lines if line.po_type), "Original"), self.po_number,
 		            self.po_copy, self.po_receipt_date, lines, rev_no=self.po_rev_no, po_date=self.po_start_date)
 
-	def push_row_details(self):
-		"""The ROW table's office, chainage, length and PDFs onto each row's ROW Application."""
-		for row in self.row_authorities:
-			if not row.row_application or not frappe.db.exists("ROW Application", row.row_application):
-				continue
-			values = {f: row.get(f) for f in ROW_SHARED_FIELDS}
-			values["row_length_km"] = flt(row.row_length_m) / 1000
-			current = frappe.db.get_value("ROW Application", row.row_application, list(values), as_dict=True)
-			changed = {f: v for f, v in values.items() if v and v != current.get(f)}
-			if changed:
-				frappe.db.set_value("ROW Application", row.row_application, changed)
 
 	def fill_from_mo_po(self):
 		"""The Mobilization PO attached above: its number, date, qty, rate and amounts, a PO History
@@ -741,68 +730,27 @@ class UGSite(Document):
 				self.set(date, today())
 
 	def set_row_rollup(self):
-		apps = []
-		if not self.is_new():
-			apps = frappe.get_all(
-				"ROW Application",
-				filters={"ug_site": self.name},
-				fields=[
-					"name",
-					"row_authority",
-					"authority_type",
-					"chainage",
-					"row_length_km",
-					"application_status",
-					"permission_status",
-					"sd_required",
-					"sd_amount",
-					"sd_refund_received_date",
-					"bg_required",
-					"bg_amount",
-					"bg_released_date",
-					"row_cost",
-					"paid_by",
-					"sd_outstanding",
-				],
-			)
-		self.row_count = len(apps)
-		self.row_cost_total = sum(flt(a.row_cost) for a in apps)
-		self.row_cost_airtel = sum(flt(a.row_cost) for a in apps if a.paid_by == "Airtel")
-		self.row_cost_rkbg = self.row_cost_total - self.row_cost_airtel
-		self.row_sd_outstanding = sum(flt(a.sd_outstanding) for a in apps)
-		# 2026-12-01: a ROW whose permission is already Received was surely applied for, even if its
-		# Application Status was left at Draft (Job ID was blocked on such a site)
-		self.flags.row_submitted = any(a.application_status in ROW_SUBMITTED or a.permission_status == "Received" for a in apps)
+		"""2026-12-12: ROW from the site's ROW table (ROW Application removed): a permission letter ticks Permission
+		Received, a demand note fills its received date (today) when empty."""
+		rows = self.row_authorities if self.row_required != "No" else []
+		for row in rows:
+			row.permission_received = 1 if row.permission_letter else 0
+			if row.demand_note_pdf and not row.demand_note_received_date:
+				row.demand_note_received_date = today()
+		self.row_count = len(rows)
+		# Job ID may be entered once an application is attached (or a permission is in)
+		self.flags.row_submitted = any(row.application_pdf or row.permission_received for row in rows)
+		all_applied = bool(rows) and all(row.application_pdf for row in rows)
+		before = self.get_doc_before_save()
+		was_applied = bool(before and before.row_required != "No" and before.row_authorities
+		                   and all(row.application_pdf for row in before.row_authorities))
+		self.flags.row_all_applied = all_applied and not was_applied and not self.is_new()
 		if self.row_required == "No":
-			status = "Not Required"
-		elif not apps:
-			status = "Pending" if self.row_required == "Yes" else ""
-		elif any(a.permission_status == "Rejected" for a in apps):
-			status = "Rejected"
-		elif all(a.permission_status == "Received" for a in apps):
-			status = "All Received"
+			self.row_overall_status = "Not Required"
+		elif rows and all(row.permission_received for row in rows):
+			self.row_overall_status = "All Received"
 		else:
-			status = "Pending"
-		self.row_overall_status = status
-		# Each ROW table row shows its application; a row without one takes an application of its
-		# type that no row has yet (made before the table, or straight in ROW Application).
-		by_name = {a.name: a for a in apps}
-		linked = {row.row_application for row in self.row_authorities if row.row_application in by_name}
-		for row in self.row_authorities:
-			if row.row_application not in by_name:
-				app = next((a for a in apps if a.name not in linked and a.authority_type == row.authority_type
-				            and (not row.row_authority or a.row_authority == row.row_authority)), None)
-				row.row_application = app and app.name
-				if app:
-					linked.add(app.name)
-					row.row_authority = row.row_authority or app.row_authority
-					row.chainage = row.chainage or app.chainage
-					row.row_length_m = flt(row.row_length_m) or flt(app.row_length_km) * 1000
-			app = by_name.get(row.row_application)
-			row.permission_status = app.permission_status if app else None
-		self.sd_bg_outstanding = sum(
-			flt(a.sd_amount) for a in apps if a.sd_required and not a.sd_refund_received_date
-		) + sum(flt(a.bg_amount) for a in apps if a.bg_required and not a.bg_released_date)
+			self.row_overall_status = "Pending" if self.row_required == "Yes" or rows else ""
 
 	def set_progress_rollup(self):
 		td = blowing = ibd = 0
@@ -1016,11 +964,57 @@ class UGSite(Document):
 
 	def set_stage(self):
 		self.close_finished_assignments()
-		self.current_stage = self.get_stage()
+		self.current_stage = self.hold_stage(self.get_stage())  # 2026-12-12: waits while approvals / alerts are open
 		end_day, _owner = get_stage_sla(self.current_stage) if self.current_stage in STAGES else (None, None)
 		self.stage_sla_end_day = cint(end_day)
 		self.stage_overdue = int(bool(end_day) and self.site_ageing > cint(end_day))
 		self.current_execution_stage = self.get_execution_stage()
+
+	def stage_hold_list(self):
+		"""2026-12-12: user's ask - what keeps the site from moving forward: approvals still waiting (statuses listed
+		in UG Settings -> Stage Hold) and the alerts shown on the form (length over the PO, photo far from the KMZ)."""
+		if not cint(get_setting("stage_hold_on_alerts")):
+			return []
+		waiting = {v.strip() for v in (get_setting("stage_hold_waiting_statuses") or "").splitlines() if v.strip()}
+		reasons = []
+		for kind, a in ASSIGNMENTS.items():
+			status = self.get(f"{a['prefix']}_approval_status")
+			if self.get(a["field"]) and status in waiting:
+				reasons.append(_("{0} approval: {1}").format(_(kind), _(status)))
+		for label, field, needed in (
+			(_("Survey approval"), "survey_approval_status", self.survey_status == "Done"),
+			(_("Job ID approval"), "job_id_approval_status", bool(self.job_id)),
+			(_("Length extension"), "length_extension_status", bool(self.length_extension_required)),
+		):
+			if needed and self.get(field) in waiting:
+				reasons.append(_("{0}: {1}").format(label, _(self.get(field))))
+		if self.length_extension_required and self.length_extension_status != "Approved" \
+				and self.length_extension_status not in waiting:
+			reasons.append(_("Route length is more than the PO civil length: length extension not approved"))
+		if self.final_length_status == "Over PO":
+			reasons.append(_("Optical length {0} m over the PO civil length").format(round(flt(self.final_optical_vs_po))))
+		if "🔴" in (self.survey_photo_check or ""):
+			reasons.append(_("Survey photo far from the KMZ point"))
+		return reasons
+
+	def hold_stage(self, stage):
+		"""2026-12-12: the stage does not move forward while stage_hold_list has anything; the reasons show on the form."""
+		reasons = self.stage_hold_list()
+		before = self.get_doc_before_save()
+		# refresh_site recalculates without a save: the stage still in the database is the one to hold
+		old = before.current_stage if before else (None if self.is_new() else
+		                                            frappe.db.get_value("UG Site", self.name, "current_stage"))
+		order = list(STAGES) + ["Completed"]
+		if reasons and old in order and stage in order and order.index(stage) > order.index(old):
+			self.stage_hold_reasons = "\n".join(reasons)
+			if not self.flags.stage_hold_told:
+				self.flags.stage_hold_told = True
+				frappe.msgprint(_("Stage stays at {0} until these are cleared:").format(_(old)) + "<br>"
+				                + "<br>".join(frappe.utils.escape_html(r) for r in reasons),
+				                title=_("Stage On Hold"), indicator="red")
+			return old
+		self.stage_hold_reasons = None
+		return stage
 
 	def get_stage(self):
 		if self.final_ug_status == "Billing Only":
@@ -1129,7 +1123,7 @@ class UGSite(Document):
 			frappe.throw(_("This site's KMZ is Single Point: attach the Post Survey KMZ before the SLD."))
 		if self.job_id and self.changed("job_id") and self.row_required != "No" and not self.flags.row_submitted:
 			frappe.throw(
-				_("Job ID can be entered only after at least one ROW Application is submitted, or ROW is marked not required.")
+				_("Job ID can be entered only after at least one ROW application is attached in the ROW tab, or ROW is marked not required.")
 			)
 		if self.execution_release_date and self.changed("execution_release_date"):
 			self.validate_release()
@@ -1403,7 +1397,6 @@ def apply_revised_po(file_url, sites, received_on=None, po_type=None):
 	return names
 
 
-ROW_SHARED_FIELDS = ("row_authority", "chainage", "application_pdf", "demand_note_pdf", "sd_bg_pdf")
 
 MO_FIELDS = ("mo_po_number", "mo_po_date", "mo_qty", "mo_uom", "mo_rate", "mo_po_amount", "mo_gst", "mo_amount_with_gst")
 
@@ -1604,6 +1597,15 @@ def send_assignment_request(site, kind):
 				_(kind), name, _(a["doctype"])),
 			indicator="orange",
 		)
+
+
+def notify_row_applied(doc):
+	"""2026-12-12: all of the site's ROW applications attached -> MIS, who then creates the Job ID."""
+	from underground.utils import get_role_users
+	from underground.vendor_billing import notify
+
+	notify(get_role_users("UG MIS"), _("All ROW applications of site {0} attached: create the Job ID").format(
+		doc.node_id or doc.name), doc)
 
 
 def notify_survey_approval(site):
@@ -2043,32 +2045,6 @@ def kmz_warnings(data):
 		warnings.append(_("No tapping point was found in this KMZ."))
 	return warnings
 
-
-@frappe.whitelist()
-def create_row_applications(site):
-	"""A draft ROW Application for every row of the site's ROW table that has none yet, with the
-	row's office, chainage, length and PDFs."""
-	frappe.has_permission("ROW Application", "create", throw=True)
-	doc = frappe.get_doc("UG Site", site)
-	doc.check_permission("read")
-	doc.set_row_rollup()  # rows take an application of their type made earlier, so none is made twice
-	created = []
-	for row in doc.row_authorities:
-		if row.row_application and frappe.db.exists("ROW Application", row.row_application):
-			continue
-		application = frappe.get_doc(
-			{
-				"doctype": "ROW Application",
-				"ug_site": site,
-				"authority_type": row.authority_type,
-				**{f: row.get(f) for f in ROW_SHARED_FIELDS},
-				"row_length_km": flt(row.row_length_m) / 1000,
-			}
-		).insert()
-		frappe.db.set_value("UG Site ROW Authority", row.name, "row_application", application.name)
-		created.append(application.name)
-	refresh_site(site)
-	return created
 
 
 @frappe.whitelist()

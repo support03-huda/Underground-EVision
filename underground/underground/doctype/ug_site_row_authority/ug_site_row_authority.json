@@ -12,9 +12,11 @@
   "row_length_m",
   "application_pdf",
   "demand_note_pdf",
-  "sd_bg_pdf",
-  "row_application",
-  "permission_status"
+  "demand_note_received_date",
+  "demand_note_paid_date",
+  "permission_letter",
+  "permission_received",
+  "sd_bg_pdf"
  ],
  "fields": [
   {
@@ -37,53 +39,61 @@
   {
    "fieldname": "chainage",
    "fieldtype": "Data",
-   "label": "Chainage",
-   "in_list_view": 1,
-   "columns": 1
+   "label": "Chainage"
   },
   {
    "fieldname": "row_length_m",
    "fieldtype": "Float",
    "label": "Length (m)",
-   "in_list_view": 1,
-   "columns": 1,
    "description": "The authorities' lengths add up to no more than the route length."
   },
   {
    "fieldname": "application_pdf",
    "fieldtype": "Attach",
-   "label": "Application PDF",
+   "label": "Application",
    "in_list_view": 1,
    "columns": 1
   },
   {
    "fieldname": "demand_note_pdf",
    "fieldtype": "Attach",
-   "label": "Demand Note PDF",
+   "label": "Demand Note",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "permission_letter",
+   "fieldtype": "Attach",
+   "label": "Permission Letter",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "permission_received",
+   "fieldtype": "Check",
+   "label": "Permission Received",
+   "read_only": 1,
    "in_list_view": 1,
    "columns": 1
   },
   {
    "fieldname": "sd_bg_pdf",
    "fieldtype": "Attach",
-   "label": "SD / BG PDF",
+   "label": "SD / BG",
    "in_list_view": 1,
    "columns": 1
   },
   {
-   "fieldname": "row_application",
-   "fieldtype": "Link",
-   "label": "ROW Application",
-   "options": "ROW Application",
-   "read_only": 1,
+   "fieldname": "demand_note_received_date",
+   "fieldtype": "Date",
+   "label": "Demand Note Received Date",
    "in_list_view": 1,
    "columns": 1
   },
   {
-   "fieldname": "permission_status",
-   "fieldtype": "Data",
-   "label": "Permission",
-   "read_only": 1,
+   "fieldname": "demand_note_paid_date",
+   "fieldtype": "Date",
+   "label": "Demand Note Paid Date",
    "in_list_view": 1,
    "columns": 1
   }
@@ -91,7 +101,7 @@
  "index_web_pages_for_search": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-11-05 13:00:00.000000",
+ "modified": "2026-12-12 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site ROW Authority",

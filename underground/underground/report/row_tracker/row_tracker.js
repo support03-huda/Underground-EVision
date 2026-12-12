@@ -1,4 +1,4 @@
-// Last edited: 2026-11-04
+// Last edited: 2026-12-12  (ROW Application removed: Stage filter on the ROW table rows)
 // Copyright (c) 2026, huda and contributors
 
 frappe.query_reports["ROW Tracker"] = {
@@ -8,8 +8,8 @@ frappe.query_reports["ROW Tracker"] = {
 		{ fieldname: "project_manager", label: __("Project Manager"), fieldtype: "Link", options: "UG Employee" },
 		{ fieldname: "work_type", label: __("Work Type"), fieldtype: "Link", options: "UG Work Type" },
 		{ fieldname: "authority_type", label: __("Authority Type"), fieldtype: "Link", options: "ROW Authority Type" },
-		{ fieldname: "permission_status", label: __("Permission Status"), fieldtype: "Select", options: "\nPending\nReceived\nRejected\nReapplied" },
-		{ fieldname: "sla_breached", label: __("SLA Breached Only"), fieldtype: "Check" },
+		// 2026-12-12: stage of the ROW table row (attachments / dates)
+		{ fieldname: "stage", label: __("Stage"), fieldtype: "Select", options: "\nNot Applied\nApplied\nDemand Note Received\nDN Paid\nPermission Received" },
 	],
 	onload(report) {
 		window.ug_add_report_download(report);

@@ -1,7 +1,7 @@
-# Last edited: 2026-12-10  (Not Sent PM assignment hidden from the PM too)
+# Last edited: 2026-12-12  (ROW Application removed; 2026-12-10: Not Sent PM assignment hidden from the PM too)
 # Copyright (c) 2026, huda and contributors
 """Record-level access: a Project Manager, Supervisor or Vendor sees only the sites assigned to
-them (and those sites' ROW Applications, Daily Progress, Punch Points and Material Requests, where
+them (and those sites' Daily Progress, Punch Points and Material Requests, where
 the record carries their user field). Every other UG role sees all sites."""
 
 import frappe
@@ -77,10 +77,6 @@ def has_app_permission():
 
 def ug_site_conditions(user=None, doctype=None):
 	return get_conditions("UG Site", user)
-
-
-def row_application_conditions(user=None, doctype=None):
-	return get_conditions("ROW Application", user)
 
 
 def daily_progress_conditions(user=None, doctype=None):

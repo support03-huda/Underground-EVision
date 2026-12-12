@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-12-12  (ROW Application removed)
 # Copyright (c) 2026, huda and contributors
 """Report Maker: any UG list (sites, POs, ROW, progress, material, cable, punch points, masters)
 or any of the ready UG reports, with the columns, filters, sorting, grouping and totals the user
@@ -27,7 +27,6 @@ SOURCES = [
 	("Follow-ups with Airtel", "UG Followup Log", "UG Site"),
 	("PO's", "Airtel PO", None),
 	("PO Lines", "Airtel PO Line", "Airtel PO"),
-	("ROW Applications", "ROW Application", None),
 	("Daily Progress", "UG Daily Progress", None),
 	("Material Requests", "UG Material Request", None),
 	("Material Request Items", "UG Material Request Item", "UG Material Request"),

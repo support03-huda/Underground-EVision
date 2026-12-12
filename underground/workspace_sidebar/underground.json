@@ -63,19 +63,6 @@
    "collapsible": 1,
    "indent": 0,
    "keep_closed": 0,
-   "label": "ROW Applications",
-   "link_type": "DocType",
-   "show_arrow": 0,
-   "type": "Link",
-   "link_to": "ROW Application",
-   "icon": "file-check",
-   "idx": 5
-  },
-  {
-   "child": 0,
-   "collapsible": 1,
-   "indent": 0,
-   "keep_closed": 0,
    "label": "Daily Progress",
    "link_type": "DocType",
    "show_arrow": 0,
@@ -401,19 +388,6 @@
    "type": "Link",
    "link_to": "ROW Tracker",
    "idx": 31
-  },
-  {
-   "child": 1,
-   "collapsible": 1,
-   "indent": 0,
-   "keep_closed": 0,
-   "show_arrow": 0,
-   "type": "Link",
-   "label": "ROW Payment Dashboard",
-   "link_type": "Report",
-   "link_to": "ROW Payment Dashboard",
-   "icon": "indian-rupee",
-   "idx": 32
   },
   {
    "child": 1,
@@ -925,7 +899,7 @@
    "idx": 73
   }
  ],
- "modified": "2026-12-11 20:00:00.000000",
+ "modified": "2026-12-12 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "Underground",

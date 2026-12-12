@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-12-12  (ROW Application removed: its daily ageing / follow-up / work window / BG alerts gone)
 # Copyright (c) 2026, huda and contributors
 """Nightly job: recalculate ageing (it changes every day without anyone saving) and send the
 UG alerts — one digest per person by email plus an in-app notification."""
@@ -8,7 +8,6 @@ from collections import defaultdict
 import frappe
 from frappe.utils import add_days, cint, date_diff, flt, get_url_to_form, getdate, today
 
-from underground.underground.doctype.row_application.row_application import refresh_ageing
 from underground.underground.doctype.ug_site.ug_site import refresh_site
 from underground.utils import get_role_users, get_setting, get_stage_sla
 
@@ -20,7 +19,6 @@ def daily():
 	frappe.db.commit()
 	digest = Digest()
 	site_alerts(digest)
-	row_alerts(digest)
 	punch_point_alerts(digest)
 	material_alerts(digest)
 	billing_alerts(digest)
@@ -31,12 +29,6 @@ def daily():
 def refresh_open_records():
 	for site in frappe.get_all("UG Site", filters={"final_ug_status": "Active"}, pluck="name"):
 		refresh_site(site)
-	row_names = set(frappe.get_all("ROW Application", filters={"permission_status": ("!=", "Received")}, pluck="name"))
-	row_names |= set(
-		frappe.get_all("ROW Application", filters={"bg_required": 1, "bg_released_date": ("is", "not set")}, pluck="name")
-	)
-	for name in row_names:
-		refresh_ageing(name)
 	for pp in frappe.get_all("UG Punch Point", filters={"status": ("!=", "Closed")}, fields=["name", "date_assigned"]):
 		if pp.date_assigned:
 			frappe.db.set_value(
@@ -189,56 +181,6 @@ def reminder_due(request_date, last_reminder):
 	if not last_reminder:
 		return True
 	return getdate(today()).weekday() == 0 and getdate(last_reminder) < getdate(today())
-
-
-def row_alerts(digest):
-	row_team = get_role_users("UG FF1 ATC")
-	accounts = get_role_users("UG Billing Invoicing")
-	apps = frappe.get_all(
-		"ROW Application",
-		filters={"permission_status": ("!=", "Received")},
-		fields=["name", "ug_site", "node_id", "row_authority", "authority_type", "row_ageing", "expected_days", "sla_breached",
-		        "next_followup_date", "responsible_person", "pm_user"],
-	)
-	for app in apps:
-		link = f'<a href="{get_url_to_form("ROW Application", app.name)}">{app.name}</a> ({app.row_authority or app.authority_type}, {app.node_id or app.ug_site})'
-		if app.sla_breached:
-			digest.add([*row_team, app.pm_user], "ROW delayed", f"{link}: {app.row_ageing} days (expected {app.expected_days})")
-		if app.next_followup_date and getdate(app.next_followup_date) <= getdate(today()):
-			digest.add([app.responsible_person], "ROW follow-up due", f"{link}: follow-up date {app.next_followup_date}")
-
-	# Work window from the permission: finish within the portal's execution timeline.
-	due = frappe.get_all(
-		"ROW Application",
-		filters={"work_due_date": ("<=", add_days(today(), 7)), "work_completed_date": ("is", "not set"),
-		         "permission_status": "Received"},
-		fields=["name", "ug_site", "node_id", "row_authority", "authority_type", "work_due_date", "pm_user"],
-	)
-	for app in due:
-		link = f'<a href="{get_url_to_form("ROW Application", app.name)}">{app.name}</a> ({app.row_authority or app.authority_type}, {app.node_id or app.ug_site})'
-		late = getdate(app.work_due_date) < getdate(today())
-		digest.add([*row_team, app.pm_user], "ROW work window over" if late else "ROW work window ending",
-		           f"{link}: work to finish by {app.work_due_date}")
-
-	# Road restoration is ours ("Restoration by Applicant"): pending a week after the work is done.
-	restore = frappe.get_all(
-		"ROW Application",
-		filters={"restoration_status": "Pending", "work_completed_date": ("<", add_days(today(), -7))},
-		fields=["name", "ug_site", "node_id", "row_authority", "authority_type", "work_completed_date", "pm_user"],
-	)
-	for app in restore:
-		link = f'<a href="{get_url_to_form("ROW Application", app.name)}">{app.name}</a> ({app.row_authority or app.authority_type}, {app.node_id or app.ug_site})'
-		digest.add([*row_team, app.pm_user], "Restoration pending",
-		           f"{link}: ROW work done on {app.work_completed_date}, restoration not done")
-
-	expiring = frappe.get_all(
-		"ROW Application",
-		filters={"bg_status": ("in", ["Expiring", "Expired"])},
-		fields=["name", "row_authority", "bg_no", "bg_end_date", "bg_status"],
-	)
-	for app in expiring:
-		link = f'<a href="{get_url_to_form("ROW Application", app.name)}">{app.name}</a> ({app.row_authority})'
-		digest.add([*row_team, *accounts], "BG expiring", f"{link}: BG {app.bg_no or ''} {app.bg_status.lower()} on {app.bg_end_date}")
 
 
 def punch_point_alerts(digest):

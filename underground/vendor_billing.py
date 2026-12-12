@@ -1,4 +1,4 @@
-# Last edited: 2026-12-04
+# Last edited: 2026-12-12  (ROW cost from the ROW rate only - ROW Application removed)
 # Copyright (c) 2026, huda and contributors
 """Vendor billing (2026-11-25): the vendor cost of a site (Vendor Rate x Total Length) is paid in slabs,
 each a percent of the whole cost (percents in UG Settings):
@@ -95,7 +95,7 @@ def eligibility(site, slab, amount, total_length, vendor):
 
 SITE_FIELDS = ["name", "job_id", "node_name", "work_type", "zone", "district", "project_manager", "pm_user",
                "execution_vendor", "po_number", "po_amount", "survey_length", "recommended_length",
-               "row_cost_total", "row_cost_rkbg", "row_cost_airtel", "td_scope_km", "td_cumulative_km",
+               "td_scope_km", "td_cumulative_km",
                "cable_blowing_cumulative_km", "otdr_status", "ff1_submission_status", "route_offered_date",
                "atc_status", "reconciliation_status", "final_civil_length"]
 
@@ -145,9 +145,9 @@ def fill_commercial(doc, exclude_payment=None):
 	rate = flt(doc.approved_rate) if doc.approval_status == "Approved" else flt(doc.vendor_rate)
 	doc.projected_cost = rate * flt(doc.total_length)
 
-	# ROW: rate x length when a ROW rate is given, else the site's total ROW cost
-	doc.row_cost = flt(doc.row_rate) * flt(doc.total_length) if flt(doc.row_rate) else flt(s.row_cost_total)
-	doc.row_paid = flt(s.row_cost_rkbg) + flt(s.row_cost_airtel)
+	# ROW: rate x length (2026-12-12: the site's ROW cost came from ROW Applications - removed)
+	doc.row_cost = flt(doc.row_rate) * flt(doc.total_length)
+	doc.row_paid = 0
 	doc.row_balance = flt(doc.row_cost) - flt(doc.row_paid)
 
 	percents = slab_percents()

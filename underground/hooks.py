@@ -1,4 +1,4 @@
-# Last edited: 2026-12-11  (JS link carries a version so browsers take updates; app-wide theme and My Work removed (user); Warehouse dropdowns: stores only; Stop All Emails switch; 2026-12-10: stock forms: ug_warehouse.js; saved views on migrate; UG Approval Log never blocks deleting a record)
+# Last edited: 2026-12-12  (ROW Application removed; 2026-12-11: JS link carries a version so browsers take updates; app-wide theme and My Work removed (user); Warehouse dropdowns: stores only; Stop All Emails switch; 2026-12-10: stock forms: ug_warehouse.js; saved views on migrate; UG Approval Log never blocks deleting a record)
 app_name = "underground"
 app_title = "Underground"
 app_publisher = "huda"
@@ -16,7 +16,6 @@ after_migrate = ["underground.install.setup_defaults", "underground.challan.afte
 
 permission_query_conditions = {
 	"UG Site": "underground.permission.ug_site_conditions",
-	"ROW Application": "underground.permission.row_application_conditions",
 	"UG Daily Progress": "underground.permission.daily_progress_conditions",
 	"UG Punch Point": "underground.permission.punch_point_conditions",
 	"UG Material Request": "underground.permission.material_request_conditions",
@@ -25,7 +24,6 @@ permission_query_conditions = {
 }
 has_permission = {
 	"UG Site": "underground.permission.has_site_permission",
-	"ROW Application": "underground.permission.has_site_permission",
 	"UG Daily Progress": "underground.permission.has_site_permission",
 	"UG Punch Point": "underground.permission.has_site_permission",
 	"UG Material Request": "underground.permission.has_site_permission",
@@ -383,7 +381,6 @@ def _add_event(doctype, event, method):
 
 for _doctype, _event, _method in (
 	("UG Site", "on_update", "underground.alerts.site_on_update"),
-	("ROW Application", "on_update", "underground.alerts.row_on_update"),
 	("Material Request", "on_submit", "underground.alerts.material_request_on_submit"),
 	("Stock Entry", "on_submit", "underground.alerts.stock_entry_on_submit"),
 	("UG Vendor Payment", "after_insert", "underground.alerts.vendor_payment_after_insert"),

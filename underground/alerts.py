@@ -1,4 +1,4 @@
-# Last edited: 2026-12-01
+# Last edited: 2026-12-12  (ROW Application removed: its 'all applied' alert now comes from the UG Site)
 # Copyright (c) 2026, huda and contributors
 """2026-12-01: the "Trigger -> Notify" list of the client's process sheet (Roles_visibility.docx). Each alert is a bell
 notification (and a phone push through underground.push). Alerts made elsewhere are noted, not repeated here:
@@ -54,25 +54,6 @@ def site_on_update(doc, method=None):
 	if doc.job_id and before and not before.job_id:
 		notify([*get_role_users("UG Material"), doc.pm_user], _("Job ID {0} created for site {1}: book the material").format(
 			doc.job_id, label), doc)
-
-
-# ------------------------------------------------------------------ ROW Application
-ROW_DONE = ("Submitted", "Acknowledged")
-
-
-def row_done(app):
-	return app.get("application_status") in ROW_DONE or app.get("permission_status") == "Received"
-
-
-def row_on_update(doc, method=None):
-	"""ROW applications completed (all of the site's submitted) -> MIS, who then creates the Job ID."""
-	before = doc.get_doc_before_save()
-	if not doc.ug_site or not row_done(doc) or (before and row_done(before)):
-		return
-	apps = frappe.get_all("ROW Application", filters={"ug_site": doc.ug_site}, fields=["application_status", "permission_status"])
-	if apps and all(row_done(a) for a in apps):
-		notify(get_role_users("UG MIS"), _("All ROW applications of site {0} submitted: create the Job ID").format(
-			site_label(doc.ug_site)), frappe.get_doc("UG Site", doc.ug_site))
 
 
 # ------------------------------------------------------------------ material (ERPNext)

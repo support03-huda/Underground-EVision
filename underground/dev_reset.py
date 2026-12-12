@@ -1,4 +1,4 @@
-# Last edited: 2026-11-25
+# Last edited: 2026-12-12  (ROW Application removed)
 # Copyright (c) 2026, huda and contributors
 """Wipe the transactions of a DEVELOPMENT site: sites, PO's, ROW, DPR, material, stock, punch points,
 with their child rows, attached files, comments, versions, ToDos, notifications and number series.
@@ -18,7 +18,6 @@ TRANSACTIONS = [
 	"UG Material Reco",  # 2026-11-23: Airtel material reco sheets are test data too
 	"UG Punch Point",
 	"UG Daily Progress",
-	"ROW Application",
 	"UG Stock Entry",
 	"UG GRN",
 	"UG Material Dispatch",

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-01
+# Last edited: 2026-12-12  (ROW cost from the commercial only - ROW Application removed)
 # Copyright (c) 2026, huda and contributors
 """2026-12-01: Site Projection - per site, what Airtel will pay for the work done (PO value for the length done, capped
 at the PO), less the ATC penalties / deductions plus rewards, less the vendor cost and the ROW cost RKBG bears = margin.
@@ -13,7 +13,7 @@ from frappe import _
 from frappe.utils import flt
 
 SITE_FIELDS = ["name", "node_id", "job_id", "work_type", "current_stage", "site_ageing", "po_amount", "po_civil_length",
-               "survey_length", "final_civil_length", "row_cost_rkbg"]
+               "survey_length", "final_civil_length"]
 
 
 def execute(filters=None):
@@ -106,8 +106,8 @@ def get_rows(filters):
 		           + flt(inv.get("other_deduction_total")))
 		reward = flt(cert.get("performance_reward")) or flt(inv.get("reward_amount"))
 		net = revenue - penalty + reward
-		# ROW: what RKBG pays - the commercial's ROW rate x length when given, else RKBG's share on the ROW applications
-		row_cost = flt(com.row_cost) if flt(com.row_rate) else flt(s.row_cost_rkbg)
+		# ROW: what RKBG pays - the commercial's ROW rate x length (2026-12-12: ROW Application removed)
+		row_cost = flt(com.row_cost)
 		vendor = flt(com.projected_cost)
 		margin = net - vendor - row_cost
 		rows.append({

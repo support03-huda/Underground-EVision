@@ -1,4 +1,4 @@
-# Last edited: 2026-11-05
+# Last edited: 2026-12-12  (ROW Application removed: demo ROW goes on the site's ROW table)
 # Copyright (c) 2026, huda and contributors
 """Four example UG sites at different stages, with their linked records, for training and testing.
 
@@ -268,19 +268,14 @@ def po_line(item_code, description, qty, rate, scope="T&D"):
 
 
 def row_application(site, authority, authority_type, offset, **values):
-	return frappe.get_doc(
-		{
-			"doctype": "ROW Application",
-			"ug_site": site,
-			"row_authority": authority,
-			"authority_type": authority_type,
-			"application_mode": "Online",
-			"application_no": f"DEMO/ROW/{authority_type}/{offset}",
-			"application_status": "Submitted",
-			"application_date": day(offset),
-			**values,
-		}
-	).insert(ignore_permissions=True)
+	"""2026-12-12: ROW Application removed - a row on the site's ROW table with its documents."""
+	doc = frappe.get_doc("UG Site", site)
+	doc.append("row_authorities", {
+		"authority_type": authority_type, "row_authority": authority, "application_pdf": f"/files/demo-row-{offset}.pdf",
+		"demand_note_received_date": values.get("demand_note_date"), "demand_note_paid_date": values.get("payment_date"),
+		"permission_letter": f"/files/demo-permission-{offset}.pdf" if values.get("permission_status") == "Received" else None,
+	})
+	doc.save(ignore_permissions=True)
 
 
 def material(site, offset, cable_qty, duct_qty):
@@ -527,7 +522,7 @@ def site_new_with_kmz():
 # ---------------------------------------------------------------- cleanup
 def delete():
 	sites = frappe.get_all("UG Site", filters={"node_id": ("in", NODES)}, pluck="name")
-	for doctype in ("UG Daily Progress", "UG Punch Point", "ROW Application", "UG Material Request"):
+	for doctype in ("UG Daily Progress", "UG Punch Point", "UG Material Request"):
 		for name in frappe.get_all(doctype, filters={"ug_site": ("in", sites or [""])}, pluck="name"):
 			frappe.delete_doc(doctype, name, force=True, ignore_permissions=True)
 	for doctype, child in (("UG Material Dispatch", "UG Material Dispatch Item"), ("UG Material Order", "UG Material Order Item")):

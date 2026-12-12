@@ -63,3 +63,7 @@ underground.patches.ug_theme_settings
 underground.patches.survey_approver_coo
 # 2026-12-12: mobile app shows new bell alerts as phone notifications
 underground.patches.mobile_alert_check
+# 2026-12-12: ROW Application removed - documents on the site ROW table
+underground.patches.remove_row_application
+# 2026-12-12: stage waits while approvals / alerts are open
+underground.patches.stage_hold
