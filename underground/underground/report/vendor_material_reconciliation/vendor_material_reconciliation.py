@@ -1,4 +1,4 @@
-# Last edited: 2026-11-19
+# Last edited: 2026-12-12  (FTV date dropped - FTV is not in the UG flow)
 # Copyright (c) 2026, huda and contributors
 """Vendor Material Reconciliation — per vendor, site and material: what was sent, used, damaged and
 is still at the site, against what the site should use (PO optical length for cable, PO civil length
@@ -26,7 +26,8 @@ def execute(filters=None):
 		for s in frappe.get_list(
 			"UG Site", filters=site_filters, limit_page_length=0,
 			fields=["name", "node_id", "node_name", "zone", "execution_vendor", "final_ug_status", "handover_status",
-			        "handover_date", "clock_off_date", "ftv_date", "atc_date", "modified", "po_civil_length",
+			        # 2026-12-12: FTV date dropped (FTV removed from the UG flow)
+			        "handover_date", "clock_off_date", "atc_date", "modified", "po_civil_length",
 			        "po_optical_length"])
 	}
 	moved = {}

@@ -1,4 +1,4 @@
-# Last edited: 2026-11-24
+# Last edited: 2026-12-12  (FTV date dropped - FTV is not in the UG flow)
 # Copyright (c) 2026, huda and contributors
 """Material inventory, worked out from the records that move material (there is no separate ledger table):
 
@@ -398,7 +398,8 @@ def site_done(site):
 	done = site.final_ug_status in ("Completed", "Truncated") or site.handover_status == "Handed Over"
 	if not done:
 		return False, None
-	date = site.handover_date or site.clock_off_date or site.ftv_date or site.atc_date or site.modified
+	# 2026-12-12: FTV date dropped (FTV removed from the UG flow)
+	date = site.handover_date or site.clock_off_date or site.atc_date or site.modified
 	return True, getdate(date)
 
 
@@ -410,7 +411,7 @@ def return_due(rows=None, site_filters=None):
 		s.name: s
 		for s in frappe.get_all("UG Site", filters=site_filters or {}, limit_page_length=0,
 		                        fields=["name", "node_id", "node_name", "zone", "execution_vendor", "pm_user", "vendor_user",
-		                                "final_ug_status", "handover_status", "handover_date", "clock_off_date", "ftv_date",
+		                                "final_ug_status", "handover_status", "handover_date", "clock_off_date",
 		                                "atc_date", "modified"])
 	}
 	held = {}

@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-12-12  (ATOC certificates read as ATOC again)
 # Copyright (c) 2026, huda and contributors
 """2026-11-21: reads Airtel's ATOC ("Provisional Acceptance - AT Offer") and ATC ("AT Clearance Certificate")
 PDFs. Airtel's PDFs are fillable forms, so the values are read straight from the form fields
@@ -29,7 +29,7 @@ def from_fields(f):
 	"""Our certificate fields from Airtel's form field names."""
 	atc = bool(f.get("atClearanceDate")) or "penalty" in f or "partnerRating" in f
 	out = {
-		"certificate_type": "ATC",  # 2026-11-28: ATC only (no ATOC)
+		"certificate_type": "ATC" if atc else "ATOC",  # 2026-12-12: ATOC back (In-Building too)
 		"certificate_no": clean(f.get("certificateNumber")),
 		"job_id": clean(f.get("jobId")),
 		"po_number_on_certificate": clean(f.get("ponumber") or f.get("poNo")),
@@ -82,7 +82,7 @@ def from_text(text):
 	if (out.get("job_type") or "").upper() == "OFC":
 		out.pop("job_type")  # the next label ("OFC Connectivity"), not a value
 	atc = bool(re.search(r"AT\s*CLEARANCE\s*CERTIFICATE", t, re.I))
-	out["certificate_type"] = "ATC"  # 2026-11-28: ATC only (no ATOC)
+	out["certificate_type"] = "ATC" if atc else "ATOC"  # 2026-12-12: ATOC back (In-Building too)
 	# lengths are printed in this order: civil, aerial, IBD, additional blowing, optical
 	metres = [flt(x) for x in re.findall(r"(\d+(?:\.\d+)?)\s*Meter", t, re.I)]
 	for field, value in zip(["civil_length", "aerial_length", "ibd_length", "additional_blowing", "optical_length"], metres):

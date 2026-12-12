@@ -1,4 +1,4 @@
-# Last edited: 2026-12-11  (Enter IRN by hand from the IRP portal, QR made here; earlier 2026-12-11: a Stage Bill needs a submitted ATC certificate)
+# Last edited: 2026-12-12  (Invoice Date editable, filled with the day the invoice is made; ATOC certificate back - ATOC - Execution 40% is the same stage as ATC - Execution; Enter IRN by hand from the IRP portal, QR made here; earlier 2026-12-11: a Stage Bill needs a submitted ATC certificate)
 # Copyright (c) 2026, huda and contributors
 """UG Invoice — Airtel UG invoicing as per the client's process:
 
@@ -35,6 +35,9 @@ DEFAULTS = {
 STANDARD_STAGES = [
 	# 2026-11-28: ATC only - the old ATOC 40% stage is "ATC - Execution" on the ATC certificate
 	{"milestone": "ATC - Execution", "percent": 40, "certificate": "ATC", "condition": "", "is_retention": 0, "retention_years": 0},
+	# 2026-12-12: user's ask - ATOC back (In-Building too): the 40% on the ATOC, the same stage as "ATC - Execution"
+	{"milestone": "ATOC - Execution", "percent": 40, "certificate": "ATOC", "same_as": "ATC - Execution", "condition": "",
+	 "is_retention": 0, "retention_years": 0},
 	{"milestone": "ATC - Service", "percent": 30, "certificate": "ATC", "condition": "ROW Permissions Received", "is_retention": 0,
 	 "retention_years": 0},
 	{"milestone": "ATC - Material Reconciliation", "percent": 10, "certificate": "ATC",
@@ -58,7 +61,7 @@ def setting(field):
 
 def billing_stages():
 	rows = frappe.get_all("UG Billing Milestone", filters={"parent": "UG Settings", "parenttype": "UG Settings"},
-	                      fields=["milestone", "percent", "certificate", "condition", "is_retention", "retention_years"],
+	                      fields=["milestone", "percent", "certificate", "same_as", "condition", "is_retention", "retention_years"],
 	                      order_by="idx asc")
 	return [frappe._dict(r) for r in rows] or [frappe._dict(r) for r in STANDARD_STAGES]
 
@@ -84,7 +87,7 @@ class UGInvoice(Document):
 		self.set_status()
 
 	def before_submit(self):
-		"""Submit = issue the invoice: number, system date, statutory checks.
+		"""Submit = issue the invoice: number, invoice date (2026-12-12: as entered, else today), statutory checks.
 		2026-11-24: no approval step any more (client's choice): whoever may submit (UG Billing Invoicing, Billing
 		Approver, Admin) issues it directly; the "Send for Approval" step is gone."""
 		if not self.items or not self.milestones:
@@ -93,7 +96,8 @@ class UGInvoice(Document):
 		if errors:
 			frappe.throw("<br>".join(errors), title=_("GST / PAN Check"))
 		self.check_duplicate_stages()
-		self.invoice_date = today()
+		# 2026-12-12: user's ask - the date the invoice was made (filled on creation), changeable before submit
+		self.invoice_date = self.invoice_date or today()
 		self.invoice_no = next_invoice_no(self.invoice_date)
 		self.approved_by = frappe.session.user
 		self.approved_on = now_datetime()
@@ -153,7 +157,7 @@ class UGInvoice(Document):
 		cert = frappe.db.get_value("UG Billing Certificate", self.billing_certificate,
 		                           ["ug_site", "certificate_type", "po_check", "performance_reward", "docstatus"], as_dict=True)
 		if not cert:
-			frappe.throw(_("Select the ATC certificate."))
+			frappe.throw(_("Select the ATC / ATOC certificate."))  # 2026-12-12: ATOC back
 		# 2026-12-11: Save -> Submit -> Invoice on the certificate
 		if cert.docstatus != 1:
 			frappe.throw(_("Submit the certificate {0} first.").format(self.billing_certificate))
@@ -228,10 +232,13 @@ class UGInvoice(Document):
 		"""2026-11-28 B5: a stage is billed once per PO LINE (not once per job), so lines of a later LA / extension
 		PO can still be billed for stages already billed on the original lines."""
 		billed = billed_pairs(self.ug_site, exclude=self.name)
+		stages = {s.milestone: s for s in billing_stages()}
 		again = []
 		for m in self.milestones:
+			# 2026-12-12: and its "Same Stage As" (ATOC - Execution / ATC - Execution)
+			names = {m.milestone} | (same_stages(stages[m.milestone], stages.values()) if m.milestone in stages else set())
 			for row in self.items:
-				if (row.po_line or "") in billed.get(m.milestone, set()):
+				if any((row.po_line or "") in billed.get(n, set()) for n in names):
 					again.append(f"{m.milestone} - {row.line_item or row.item_code or row.idx}")
 		if again:
 			frappe.throw(_("Already billed for these PO lines: {0}.").format(", ".join(dict.fromkeys(again))),
@@ -501,6 +508,14 @@ def billed_stages(site, exclude=None):
 	return {r[0] for r in rows}
 
 
+def same_stages(stage, stages):
+	"""2026-12-12: the stages billed as one with this one (UG Settings -> Billing Stages -> Same Stage As, both ways)."""
+	out = {stage.same_as} if stage.get("same_as") else set()
+	out |= {s.milestone for s in stages if s.get("same_as") == stage.milestone}
+	out.discard(stage.milestone)
+	return out
+
+
 def billed_pairs(site, exclude=None):
 	"""2026-11-28 B5: {stage: {po_line keys}} already on an invoice of the job (drafts included) - a stage is
 	billed once per PO line."""
@@ -583,12 +598,16 @@ def eligible_stages(site, certificate_type, exclude=None, certificate=None):
 	billed = billed_pairs(site, exclude)
 	lines = stage_lines(site)
 	out = []
-	for stage in billing_stages():
-		# 2026-11-28: ATC only - every stage is billed on the ATC certificate
+	stages = billing_stages()
+	for stage in stages:
+		# each stage is billed on its own certificate (2026-12-12: ATC or ATOC)
 		if stage.certificate != certificate_type:
 			continue
 		ok, why = stage_condition_met(site, stage.condition)
-		done = billed.get(stage.milestone, set())
+		# 2026-12-12: a stage and its "Same Stage As" (ATOC - Execution / ATC - Execution) are billed once between them
+		done = set(billed.get(stage.milestone, set()))
+		for other in same_stages(stage, stages):
+			done |= billed.get(other, set())
 		stage.pending_lines = [k for k in lines if k not in done]
 		stage.billed = bool(done) and not stage.pending_lines
 		# 2026-11-28 B3: retention only from the ATC date + retention years
@@ -892,7 +911,17 @@ def close_financially(site, reopen=0):
 		return "Open"
 	problems = []
 	billed = billed_stages(site)
-	missing = [s.milestone for s in billing_stages() if s.milestone not in billed]
+	# 2026-12-12: a stage counts as billed when its "Same Stage As" was billed (ATOC - Execution / ATC - Execution);
+	# of such a pair only one is needed
+	stages = billing_stages()
+	missing, seen = [], set()
+	for s in stages:
+		group = {s.milestone} | same_stages(s, stages)
+		if group & seen:
+			continue
+		seen |= group
+		if not group & set(billed):
+			missing.append(" / ".join(sorted(group)))
 	if missing:
 		problems.append(_("Not billed: {0}").format(", ".join(missing)))
 	open_inv = frappe.get_all("UG Invoice", filters={"ug_site": site, "docstatus": 0}, pluck="name")

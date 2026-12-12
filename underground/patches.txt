@@ -67,3 +67,5 @@ underground.patches.mobile_alert_check
 underground.patches.remove_row_application
 # 2026-12-12: stage waits while approvals / alerts are open
 underground.patches.stage_hold
+# 2026-12-12: ATOC certificate back - ATOC 40% stage
+underground.patches.atoc_back

@@ -316,9 +316,6 @@
   "cb_atc1",
   "atc_date",
   "clock_off_date",
-  "cb_atc2",
-  "ftv_status",
-  "ftv_date",
   "tab_closure",
   "sec_handover",
   "handover_status",
@@ -403,7 +400,6 @@
   "b40_trenching",
   "b40_retention",
   "b40_sd_bg",
-  "b40_ftv",
   "cb_b40b",
   "billing_40_status",
   "billing_40_invoice_no",
@@ -2533,25 +2529,6 @@
    "permlevel": 7
   },
   {
-   "fieldname": "cb_atc2",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "ftv_status",
-   "fieldtype": "Select",
-   "label": "FTV",
-   "options": "Pending\nDone",
-   "default": "Pending",
-   "permlevel": 7
-  },
-  {
-   "fieldname": "ftv_date",
-   "fieldtype": "Date",
-   "label": "FTV Date",
-   "depends_on": "eval:doc.ftv_status=='Done'",
-   "permlevel": 7
-  },
-  {
    "fieldname": "tab_closure",
    "fieldtype": "Tab Break",
    "label": "Closure"
@@ -3036,7 +3013,7 @@
    "fieldtype": "Section Break",
    "label": "40% Billing",
    "depends_on": "eval:!doc.is_mobilization",
-   "description": "Due 180 days after clock-off, once trenching, retention, SD / BG and FTV are clear."
+   "description": "Due 180 days after clock-off, once trenching, retention and SD / BG are clear."
   },
   {
    "fieldname": "billing_40_due_date",
@@ -3079,14 +3056,6 @@
    "fieldname": "b40_sd_bg",
    "fieldtype": "Check",
    "label": "SD / BG Cleared",
-   "read_only": 1,
-   "no_copy": 1,
-   "permlevel": 8
-  },
-  {
-   "fieldname": "b40_ftv",
-   "fieldtype": "Check",
-   "label": "FTV Done",
    "read_only": 1,
    "no_copy": 1,
    "permlevel": 8
@@ -3239,7 +3208,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-12 16:00:00.000000",
+ "modified": "2026-12-12 16:30:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

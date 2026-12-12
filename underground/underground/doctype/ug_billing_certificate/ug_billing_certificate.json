@@ -94,12 +94,11 @@
    "fieldname": "certificate_type",
    "fieldtype": "Select",
    "label": "Certificate",
-   "options": "ATC",
+   "options": "ATC\nATOC",
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "default": "ATC",
-   "read_only": 1
+   "default": "ATC"
   },
   {
    "fieldname": "certificate_no",
@@ -319,7 +318,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-11 17:00:00.000000",
+ "modified": "2026-12-12 17:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Billing Certificate",

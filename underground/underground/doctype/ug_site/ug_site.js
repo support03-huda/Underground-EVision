@@ -1,4 +1,4 @@
-// Last edited: 2026-12-12  (stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-12  (ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -85,14 +85,15 @@ frappe.ui.form.on("UG Site", {
 		}
 		if (when.ff1_submitted) frm.add_custom_button(__("Punch Points from List"), () => add_punch_points(frm), __("Create"));  // 2026-12-11
 		// 2026-11-28: roles from UG Settings -> Who Can Do What
-		if (when.atc_approved && !frm.doc.is_mobilization && frappe.user.has_role((frappe.boot.ug_roles || {}).roles_invoice_create || ["UG Billing Invoicing", "UG Admin", "System Manager"])) {
+		// 2026-12-12: an ATOC certificate (before the ATC) can be billed too
+		if ((when.atc_approved || when.ff1_accepted) && !frm.doc.is_mobilization && frappe.user.has_role((frappe.boot.ug_roles || {}).roles_invoice_create || ["UG Billing Invoicing", "UG Admin", "System Manager"])) {
 			// an invoice starts from the job's ATC certificate not billed yet
 			frm.add_custom_button(__("Invoice"), () => frappe.db.get_list("UG Billing Certificate", {
 				// 2026-12-11: a submitted certificate only (Save -> Submit -> Invoice)
 				filters: { ug_site: frm.doc.name, docstatus: 1 }, fields: ["name"], order_by: "certificate_date desc", limit: 1,
 			}).then((rows) => rows.length
 				? frappe.new_doc("UG Invoice", { billing_certificate: rows[0].name })
-				: frappe.msgprint(__("Upload and submit the job's ATC certificate first (Create → ATC Certificate)."))), __("Create"));
+				: frappe.msgprint(__("Upload and submit the job's ATC / ATOC certificate first (Create → ATC / ATOC Certificate)."))), __("Create"));
 		}
 	},
 
@@ -1375,7 +1376,8 @@ function render_finance(frm) {
 	}
 	const when = UG_CREATE_WHEN(frm.doc);  // 2026-12-11
 	if (when.ff1_accepted && frappe.user.has_role(["UG FF1 ATC", "UG Admin", "System Manager"])) {
-		frm.add_custom_button(__("ATC Certificate"), () => frappe.new_doc("UG Billing Certificate", { ug_site: frm.doc.name }), __("Create"));
+		// 2026-12-12: ATOC back (In-Building too) - one menu item for both certificates
+		frm.add_custom_button(__("ATC / ATOC Certificate"), () => frappe.new_doc("UG Billing Certificate", { ug_site: frm.doc.name }), __("Create"));
 	}
 	// 2026-11-21: Airtel Material Reco of this job, filled by the system from the stock records
 	// 2026-11-28: roles from UG Settings -> Who Can Do What

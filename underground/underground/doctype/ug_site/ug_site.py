@@ -1,4 +1,4 @@
-# Last edited: 2026-12-12  (stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-12  (FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -935,18 +935,18 @@ class UGSite(Document):
 
 	def set_billing_40(self):
 		"""40% billing: N days (UG Settings, 180) after clock-off (the ATC), once trenching is done, retention and
-		SD / BG are cleared and FTV is done. FTTB sites get their own rules later."""
+		SD / BG are cleared. FTTB sites get their own rules later. 2026-12-12: user's ask - FTV is not part of the UG
+		flow: removed."""
 		self.clock_off_date = self.clock_off_date or self.atc_date
 		# 2026-11-28: the wait after clock-off from UG Settings (was 180 in code)
 		self.billing_40_due_date = add_days(self.clock_off_date, cint(get_setting("billing_40_after_days"))) if self.clock_off_date else None
 		self.b40_trenching = int(flt(self.td_scope_km) > 0 and flt(self.td_balance_km) <= 0)
 		self.b40_retention = int(self.retention_recovery_status == "Recovered")
 		self.b40_sd_bg = int(self.sd_bg_recovery_status in ("Recovered", "NA") or not flt(self.sd_bg_outstanding))
-		self.b40_ftv = int(self.ftv_status == "Done")
 		self.billing_40_ready = int(
 			not self.is_mobilization
 			and bool(self.billing_40_due_date) and getdate(self.billing_40_due_date) <= getdate(today())
-			and all((self.b40_trenching, self.b40_retention, self.b40_sd_bg, self.b40_ftv))
+			and all((self.b40_trenching, self.b40_retention, self.b40_sd_bg))
 		)
 		if self.billing_40_ready and not flt(self.billing_40_amount):
 			self.billing_40_amount = flt(self.po_amount) * 0.4
@@ -1138,7 +1138,7 @@ class UGSite(Document):
 				frappe.throw(_("State Approval follows Central Approval: get the central approval first."))
 		b40_fields = ("billing_40_status", "billing_40_invoice_no", "billing_40_amount")
 		if not self.billing_40_ready and self.billing_40_status != "Pending" and any(self.changed(f) for f in b40_fields):
-			frappe.throw(_("40% billing opens {0} days after clock-off, once trenching, retention, SD / BG and FTV are clear.").format(
+			frappe.throw(_("40% billing opens {0} days after clock-off, once trenching, retention and SD / BG are clear.").format(
 				cint(get_setting("billing_40_after_days"))))
 		# 2026-11-21: invoice no / date / amount / status now come from the UG Invoices of the site (read-only here,
 		# set by underground.underground.doctype.ug_invoice.ug_invoice.update_site_billing), so no gate on them

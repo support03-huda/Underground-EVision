@@ -133,7 +133,7 @@
   {
    "fieldname": "billing_certificate",
    "fieldtype": "Link",
-   "label": "ATC Certificate",
+   "label": "ATC / ATOC Certificate",
    "options": "UG Billing Certificate",
    "in_standard_filter": 0,
    "mandatory_depends_on": "eval:doc.invoice_kind=='Stage Bill'",
@@ -197,7 +197,7 @@
    "fieldname": "invoice_date",
    "fieldtype": "Date",
    "label": "Invoice Date",
-   "read_only": 1,
+   "default": "Today",
    "no_copy": 1,
    "in_list_view": 1
   },
@@ -850,7 +850,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-10 18:00:00.000000",
+ "modified": "2026-12-12 17:30:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Invoice",
