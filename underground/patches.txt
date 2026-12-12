@@ -59,3 +59,7 @@ underground.patches.print_after_defaults
 underground.patches.desk_icon_no_picture
 # 2026-12-11: Dashboard Look and the site form switch - starting values in UG Settings
 underground.patches.ug_theme_settings
+# 2026-12-12: surveys approved by the COO
+underground.patches.survey_approver_coo
+# 2026-12-12: mobile app shows new bell alerts as phone notifications
+underground.patches.mobile_alert_check

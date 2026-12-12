@@ -1,4 +1,4 @@
-# Last edited: 2026-12-10  (survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-12  (survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -1034,7 +1034,8 @@ class UGSite(Document):
 		if self.execution_release_date:
 			return STAGES[6]
 		# Until the survey finds it Feasible the site stays at KMZ / survey, even if a CWIP ID came with the PO.
-		if self.site_feasibility != "Feasible":
+		# 2026-12-12: user's ask - and until the survey is approved (COO); a rejected survey is done again
+		if self.site_feasibility != "Feasible" or self.survey_approval_status != "Approved":
 			return STAGES[2] if self.kmz_received else STAGES[1] if self.po_lines else STAGES[0]
 		# VLC comes early (with CWIP, before the survey); material starts once Airtel approves the Job ID.
 		if self.material_dispatched or (self.job_id and self.job_id_approval_status == "Approved"):
@@ -1606,7 +1607,7 @@ def send_assignment_request(site, kind):
 
 
 def notify_survey_approval(site):
-	"""2026-12-01: the site's PM is asked to approve the survey (bell alert + phone push)."""
+	"""2026-12-01: the "Approve Survey" roles of UG Settings (2026-12-12: the COO) are asked to approve the survey."""
 	from frappe.utils import get_fullname
 
 	from underground.vendor_billing import notify
@@ -1627,9 +1628,8 @@ def set_survey_approval(site, status, reason=None):
 		frappe.throw(_("You are not allowed to approve surveys."), frappe.PermissionError)
 	doc = frappe.get_doc("UG Site", site)
 	doc.check_permission("read")
-	# 2026-12-02: an approver role without level-2 write would have its decision quietly reset on save
-	if not doc.has_permlevel_access_to("survey_approval_status", permission_type="write"):
-		frappe.throw(_("Your role cannot change the survey approval (no write on Survey & SLD)."), frappe.PermissionError)
+	# 2026-12-12: the COO approves surveys (user) but has no write on Survey & SLD - the approver (checked above) saves
+	# only the approval, so the save skips the field-level permission check that would undo it
 	if doc.survey_status != "Done":
 		frappe.throw(_("The survey of this site is not Done yet."))
 	# 2026-12-01: a survey section saved permanently (section lock) is not approved / rejected again
@@ -1643,6 +1643,7 @@ def set_survey_approval(site, status, reason=None):
 	            "survey_approved_on": frappe.utils.now_datetime(),
 	            "survey_rejection_reason": (reason or "").strip() if status == "Rejected" else None})
 	doc.flags.survey_approval_action = True
+	doc.flags.ignore_permissions = True  # 2026-12-12: see above
 	doc.save()
 	from underground.approvals import log_decision  # 2026-12-04
 

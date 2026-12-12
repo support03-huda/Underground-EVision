@@ -5,7 +5,7 @@ notification (and a phone push through underground.push). Alerts made elsewhere 
 
 	PM allocation submitted -> COO ............. ug_site.notify_coo
 	PM allocation approved -> assigned PM ...... ug_site.send_assignment_request (after the COO's Yes)
-	Survey submitted -> MIS .................... ug_site.notify_survey_approval (UG Settings "Approve Survey" = MIS)
+	Survey submitted -> COO .................... ug_site.notify_survey_approval (UG Settings "Approve Survey", 2026-12-12: COO)
 	ATOC / ATC received -> Billing / Material .. ug_billing_certificate
 """
 

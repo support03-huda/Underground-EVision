@@ -32,6 +32,7 @@
   "send_emails",
   "push_service_url",
   "push_access_token",
+  "mobile_alert_check_seconds",
   "sec_stock",
   "allow_negative_stock",
   "return_due_days",
@@ -258,6 +259,11 @@
    "fieldname": "push_access_token",
    "fieldtype": "Password",
    "label": "Mobile App Push Access Token (Expo)"
+  },
+  {
+   "fieldname": "mobile_alert_check_seconds",
+   "fieldtype": "Int",
+   "label": "Mobile App: Check New Alerts Every (seconds)"
   },
   {
    "fieldname": "sec_stock",
@@ -779,7 +785,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-11 22:00:00.000000",
+ "modified": "2026-12-12 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-11  (Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
+# Last edited: 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
 # Copyright (c) 2026, huda and contributors
 """Shared helpers for the UG Fiber ERP: settings, stage SLA and alert recipients."""
 
@@ -174,7 +174,7 @@ ROLE_DEFAULTS = {
 	# 2026-12-01: per the client's role sheet - E = does it, A (CFO) = approves
 	"roles_vendor_rate_send": ["UG Project Manager", "UG Admin"],
 	"roles_dpr_approve": ["UG Project Manager", "UG Admin"],  # 2026-11-28: approve Daily Progress (mobile app + desk)
-	"roles_survey_approve": ["UG MIS", "UG Admin"],  # 2026-12-01: survey verification & approval = MIS (process sheet step 04)
+	"roles_survey_approve": ["UG COO", "UG Admin"],  # 2026-12-12: survey approval = COO (user; was MIS, process sheet step 04)
 	"roles_vendor_rate_approve": ["UG CFO", "UG Admin"],
 	"roles_vendor_payment": ["UG Accounts", "UG Admin"],
 	"roles_invoice_create": ["UG Billing Invoicing", "UG Accounts", "UG Admin"],

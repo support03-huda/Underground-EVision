@@ -1,4 +1,4 @@
-# Last edited: 2026-12-11  (DPR detail sends the photo history; 2026-12-04: alerts / pushes say which screen to open when the site is still hidden)
+# Last edited: 2026-12-12  (boot sends how often the phone checks new alerts; 2026-12-11: DPR detail sends the photo history; 2026-12-04: alerts / pushes say which screen to open when the site is still hidden)
 # Copyright (c) 2026, huda and contributors
 """2026-11-28: read helpers and a few thin write wrappers for the UG Field mobile app (React Native / Expo,
 source in the "DPR APP" project; logs in with the Frappe user, session cookie).
@@ -75,6 +75,8 @@ def boot():
 		# 2026-12-01: the field records this user may open / create in the app (Role Permissions)
 		"docs": {dt: {"read": bool(frappe.has_permission(dt, "read")), "create": bool(frappe.has_permission(dt, "create"))}
 		         for dt in APP_DOCTYPES},
+		# 2026-12-12: the phone checks the bell alerts this often and shows new ones as phone notifications (0 = off)
+		"alert_check_seconds": cint(frappe.db.get_single_value("UG Settings", "mobile_alert_check_seconds")),
 	}
 
 
@@ -537,8 +539,12 @@ def notifications(limit=50):
 	rows = frappe.get_list("Notification Log", filters={"for_user": frappe.session.user},
 	                       fields=["name", "subject", "document_type", "document_name", "read", "creation"],
 	                       order_by="creation desc", limit_page_length=cint(limit) or 50)
+	from underground.push import site_of
+
 	for r in rows:
 		r.screen = open_screen(frappe.session.user, r.document_type, r.document_name)  # 2026-12-04
+		# 2026-12-12: the site to open when the app shows this alert as a phone notification and it is tapped
+		r.site = None if r.screen else site_of(r.document_type, r.document_name)
 	return rows
 
 
