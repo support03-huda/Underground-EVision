@@ -1,4 +1,4 @@
-// Last edited: 2026-12-11  (Leaflet loaded when Frappe has not (live map fix); section cards + accent headings on every form (user); Save / main buttons in the accent like New UG Site (user); app-wide theme removed - only the Dashboard's colour variables are set; theme fonts and colour lookup for charts; print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
+// Last edited: 2026-12-15  (compact form layout on phones - UG Settings switch; 2026-12-11: Leaflet loaded when Frappe has not (live map fix); section cards + accent headings on every form (user); Save / main buttons in the accent like New UG Site (user); app-wide theme removed - only the Dashboard's colour variables are set; theme fonts and colour lookup for charts; print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
 // 2026-12-04: COO Approve / Reject and Ask Again from the Assignments board
 // Copyright (c) 2026, huda and contributors
 // Loaded on every desk page (hooks.app_include_js).
@@ -428,3 +428,117 @@ frappe.dom.set_style(`
 .page-container .form-dashboard-section .section-head, .page-container .form-link-title { color: var(--ug-brand-dark); font-weight: 600; }
 .page-container .form-page { padding-bottom: var(--padding-md); }
 `);
+
+// 2026-12-15: user's ask - a better view of the UG forms on a phone. Switch: UG Settings -> Phone: Compact Form Layout.
+// The phone check is Frappe's own (frappe.is_mobile), so no screen width is written here.
+function ug_phone_class() {
+	const on = cint((frappe.boot.ug_ui || {}).phone_layout) && frappe.is_mobile();  // 2026-12-15: switch on + phone screen
+	document.body.classList.toggle("ug-phone", !!on);  // 2026-12-15: every phone rule below hangs on this class
+	document.body.classList.toggle("ug-mobile", frappe.is_mobile());  // 2026-12-15: phone screen, for fixes that need no switch
+}
+// 2026-12-15: fix - on a phone, Notification in the side menu showed nothing: Frappe opens the list inside the side menu
+// and closes the menu (0 wide, overflow hidden) in the same tap, so the list was cut off. On a phone the list now sits on
+// top of the page, full screen; its X closes it as before.
+frappe.dom.set_style(`
+body.ug-mobile .body-sidebar .dropdown-notifications .notifications-list { position: fixed; top: 0; left: 0; width: 100%;
+	min-height: 0; z-index: 1050; }`);
+$(document).on("app_ready", ug_phone_class);  // 2026-12-15: set once the boot is in
+$(window).on("resize orientationchange", frappe.utils.debounce(ug_phone_class, 200));  // 2026-12-15: phone turned / window resized
+frappe.dom.set_style(`
+/* 2026-12-15: phone - slimmer section cards, so the fields get the screen width */
+body.ug-phone .page-container .form-section.visible-section, body.ug-phone .page-container .form-dashboard-section {
+	margin: var(--margin-sm) var(--margin-xs) 0; padding-left: var(--padding-sm); padding-right: var(--padding-sm); }
+/* 2026-12-15: phone - the 13 site tabs as small chips: fewer rows at the top (still wrapping, no sideways scrollbar) */
+body.ug-phone .form-tabs-list { padding-left: var(--padding-xs); padding-right: var(--padding-xs); }
+body.ug-phone .form-tabs-list .form-tabs { column-gap: var(--margin-xs); }
+body.ug-phone .form-tabs-list .form-tabs .nav-item .nav-link { padding: var(--padding-xs) var(--padding-sm); font-size: var(--text-sm);
+	margin: 0; }
+/* 2026-12-15: phone - no help text under the fields or section headings (user: no help text on forms) */
+body.ug-phone .page-container .frappe-control .help-box, body.ug-phone .page-container .form-section-description { display: none !important; }
+/* 2026-12-15: phone - tighter gap between fields */
+body.ug-phone .page-container .frappe-control .form-group { margin-bottom: var(--margin-sm); }
+body.ug-phone .page-container .frappe-control .control-label { margin-bottom: var(--margin-xs); }
+/* 2026-12-15: phone - full document title on two lines instead of "PATAS/KHAD..." */
+body.ug-phone .page-head li:has(> .title-text-form) { white-space: normal; }
+body.ug-phone .page-head .title-text-form { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+	font-size: var(--text-md); line-height: 1.25; word-break: break-word; }
+/* 2026-12-15: user's ask - reports on a phone: filters two per row instead of one */
+body.ug-phone #page-query-report .page-form { padding: var(--padding-xs) var(--padding-sm); }
+body.ug-phone #page-query-report .page-form .frappe-control { width: 50%; padding-right: var(--padding-xs); margin-bottom: var(--margin-xs); }
+/* 2026-12-15: report summary numbers two per row, smaller */
+body.ug-phone #page-query-report .report-summary { gap: var(--margin-sm); padding: var(--padding-sm); justify-content: flex-start; }
+body.ug-phone #page-query-report .report-summary .summary-item { width: calc(50% - var(--margin-sm)); margin: 0; }
+body.ug-phone #page-query-report .report-summary .summary-label { font-size: var(--text-xs); }
+body.ug-phone #page-query-report .report-summary .summary-value { font-size: var(--text-xl); }
+/* 2026-12-15: report chart - less padding around it */
+body.ug-phone #page-query-report .chart-wrapper { padding: var(--padding-xs); }
+/* 2026-12-15: user's ask - list views on a phone: each record a card with a bigger tap area (the header row stays as it is) */
+body.ug-phone[data-route^="List/"] .result { padding-bottom: var(--padding-sm); }
+body.ug-phone[data-route^="List/"] .frappe-list .result-container .result .list-row-container:not(:has(.list-row-head)) { margin: var(--margin-sm) var(--margin-sm) 0; width: auto; min-width: 0;
+	border: 1px solid var(--border-color); border-radius: var(--border-radius-lg); background: var(--card-bg); box-shadow: var(--shadow-xs, var(--shadow-sm)); }
+body.ug-phone[data-route^="List/"] .frappe-list .result-container .result .list-row-container:not(:has(.list-row-head)) .list-row { padding: var(--padding-sm) var(--padding-xs);
+	height: auto; border-bottom: 0; }
+body.ug-phone[data-route^="List/"] .frappe-list .result-container .result .list-row-container .list-row:hover { background: transparent; }
+/* 2026-12-15: list card - the title on its own line (wraps, not cut off), the details (site, node, date ...) flow under it */
+body.ug-phone[data-route^="List/"] .frappe-list .result-container .result .list-row-container:not(:has(.list-row-head)) .level-left {
+	display: flex; flex-wrap: wrap; align-items: center; row-gap: var(--margin-xs); white-space: normal; overflow: visible; min-width: 0; }
+body.ug-phone[data-route^="List/"] .frappe-list .result-container .result .list-row-container:not(:has(.list-row-head)) .list-subject {
+	flex: 1 1 100%; min-width: 0; white-space: normal; overflow: visible; }  /* 2026-12-15: title row takes the full width */
+/* 2026-12-15: list - no select tick boxes on a phone (bulk select stays on the computer), so title and details line up */
+body.ug-phone[data-route^="List/"] .frappe-list .list-row .select-like, body.ug-phone[data-route^="List/"] .frappe-list .list-row-head .select-like {
+	display: none; }
+/* 2026-12-15: list card - each detail (site, node, date ...) on its own line, no "•" between them */
+body.ug-phone[data-route^="List/"] .frappe-list .result-container .result .list-row-container:not(:has(.list-row-head)) .mobile-layout {
+	flex: 1 1 100%; margin-left: 0 !important; padding-left: 0 !important; }  /* 2026-12-15: !important - Frappe's rule is more specific */
+body.ug-phone[data-route^="List/"] .frappe-list .result-container .result .list-row-container:not(:has(.list-row-head)) .mobile-layout-seperator::after {
+	content: none !important; display: none !important; }
+body.ug-phone[data-route^="List/"] .frappe-list .result-container .result .list-row-container:not(:has(.list-row-head)) .mobile-layout .list-row-col {
+	text-align: left !important; justify-content: flex-start !important; }  /* 2026-12-15: numbers (e.g. site ageing) left like the rest */
+body.ug-phone[data-route^="List/"] .frappe-list .result-container .result .list-row-container:not(:has(.list-row-head)) .list-subject .level-item:not(.select-like),
+body.ug-phone[data-route^="List/"] .frappe-list .result-container .result .list-row-container:not(:has(.list-row-head)) .list-subject a {
+	white-space: normal; overflow: visible; text-overflow: clip; word-break: break-word; }  /* 2026-12-15: long titles wrap */
+body.ug-phone[data-route^="List/"] .frappe-list .result-container .result .list-row-container:not(:has(.list-row-head)) .mobile-layout {
+	max-width: 100%; min-width: 0; }  /* 2026-12-15: a long detail is shortened with "..." inside the card */
+/* 2026-12-15: list - the ID search box uses the free width of its row */
+body.ug-phone[data-route^="List/"] .mobile-id-filter { flex: 1; margin-right: var(--margin-sm); }
+body.ug-phone[data-route^="List/"] .mobile-id-filter .frappe-control { width: 100%; max-width: none; }
+/* 2026-12-15: list - full list name on two lines instead of "UG Material Req..." */
+body.ug-phone[data-route^="List/"] .page-head .title-text { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2;
+	-webkit-box-orient: vertical; font-size: var(--text-md); line-height: 1.25; }
+body.ug-phone[data-route^="List/"] .page-head .title-text:not(:only-child), body.ug-phone[data-route^="List/"] .page-head .ellipsis:has(> .title-text) {
+	white-space: normal; }
+`);
+
+// 2026-12-15: ROW money (ROW Budget / ROW Payment Request / ROW Budget Extension) - shared form helpers.
+// ug_can: the user has a role of that UG Settings -> Who Can Do What list (same as the server's utils.can).
+window.ug_can = (key) => frappe.session.user === "Administrator"
+	|| ((frappe.boot.ug_roles || {})[key] || []).some((role) => frappe.user_roles.includes(role));
+// 2026-12-15: COO (Pending COO) / CFO (Pending CFO) decide: Approve, Needs Correction or Reject (reason needed)
+window.ug_row_decide_buttons = (frm) => {
+	const turn = { "Pending COO": "roles_row_coo", "Pending CFO": "roles_row_cfo" }[frm.doc.status];
+	if (frm.is_new() || !turn || !ug_can(turn)) return;
+	const go = (decision, remarks) => frappe.call({ method: "underground.row_money.decide", freeze: true,
+		args: { doctype: frm.doctype, name: frm.docname, decision, remarks } }).then(() => frm.reload_doc());
+	const ask = (decision) => frappe.prompt({ fieldname: "remarks", fieldtype: "Small Text", label: __("Reason"), reqd: 1 },
+		(v) => go(decision, v.remarks), __(decision));
+	frm.add_custom_button(__("Approve"), () => frappe.confirm(__("Approve {0}?", [frm.docname]), () => go("Approved", "")))
+		.addClass("btn-primary");  // 2026-12-15
+	frm.add_custom_button(__("Needs Correction"), () => ask("Needs Correction"));  // 2026-12-15: back to the ROW Manager
+	frm.add_custom_button(__("Reject"), () => ask("Rejected"));  // 2026-12-15
+};
+// 2026-12-15: the status as the form's indicator (Draft grey ... Approved green)
+window.ug_row_indicator = (frm) => {
+	const colour = { Draft: "gray", "Pending COO": "orange", "Pending CFO": "orange", Approved: "green",
+		"Needs Correction": "yellow", Rejected: "red" }[frm.doc.status] || "gray";
+	if (!frm.is_new()) frm.page.set_indicator(__(frm.doc.status), colour);
+};
+// 2026-12-15: the site's ROW budget now (approved / paid / pending / available) above a request or extension form
+window.ug_row_budget_headline = (frm) => {
+	if (!frm.doc.ug_site) return frm.dashboard.clear_headline();
+	frappe.xcall("underground.row_money.budget_figures", { site: frm.doc.ug_site }).then((b) => {
+		const m = (v) => format_currency(v, "INR", 0);
+		frm.dashboard.set_headline(b.budget && b.status === "Approved"
+			? __("ROW budget {0}: approved {1} · paid {2} · pending {3} · <b>available {4}</b>", [b.budget, m(b.approved), m(b.paid), m(b.pending), m(b.available)])
+			: __("This site has no approved ROW budget yet."), b.status === "Approved" ? "blue" : "orange");
+	});
+};

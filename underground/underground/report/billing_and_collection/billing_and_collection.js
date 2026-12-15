@@ -6,7 +6,7 @@ frappe.query_reports["Billing and Collection"] = {
 		{ fieldname: "view", label: __("View"), fieldtype: "Select", reqd: 1, default: "Job ID-wise",
 			options: "Job ID-wise\nPO-wise\nMonthly\nOutstanding Ageing\nRetention Due\nPenalty & Reward\nProject Manager-wise\nClosed but Financially Open" },
 		{ fieldname: "zone", label: __("Area"), fieldtype: "Link", options: "UG Zone" },
-		{ fieldname: "project_manager", label: __("Project Manager"), fieldtype: "Link", options: "UG Employee" },
+		{ fieldname: "project_manager", label: __("Project Manager"), fieldtype: "Link", options: "Employee", get_query: () => ({ query: "underground.employee.pick_employee" }) /* 2026-12-14: active employees (UG roles have no Employee read) */ },
 		{ fieldname: "ug_site", label: __("Project ID"), fieldtype: "Link", options: "UG Site" },
 		{ fieldname: "from_date", label: __("Invoice From"), fieldtype: "Date" },
 		{ fieldname: "to_date", label: __("Invoice To"), fieldtype: "Date" },

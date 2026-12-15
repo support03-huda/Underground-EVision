@@ -1,4 +1,4 @@
-# Last edited: 2026-12-12  (ROW Application removed)
+# Last edited: 2026-12-14  (Employees = Employee; ROW Application removed)
 # Copyright (c) 2026, huda and contributors
 """Report Maker: any UG list (sites, POs, ROW, progress, material, cable, punch points, masters)
 or any of the ready UG reports, with the columns, filters, sorting, grouping and totals the user
@@ -43,7 +43,7 @@ SOURCES = [
 	("ATC Certificates", "UG Billing Certificate", None),  # 2026-11-28
 	("Payment Receipts", "UG Payment Receipt", None),
 	("Payment Allocations", "UG Payment Allocation", "UG Payment Receipt"),
-	("Employees", "UG Employee", None),
+	("Employees", "Employee", None),  # 2026-12-14: UG Employee retired
 	("Vendors", "UG Vendor", None),
 	("Zones / Areas", "UG Zone", None),
 ]

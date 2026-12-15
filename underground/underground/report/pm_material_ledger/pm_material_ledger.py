@@ -73,7 +73,7 @@ def C(fieldname, label, fieldtype="Data", width=100, options=None):
 
 
 def columns(view):
-	cols = [C("project_manager", "Project Manager", "Link", 150, "UG Employee")]
+	cols = [C("project_manager", "Project Manager", "Link", 150, "Employee")]
 	if view == "By Site":
 		cols += [C("ug_site", "Site ID", "Link", 140, "UG Site"), C("job_id", "Job ID", width=85),
 		         C("node_name", "Node ID", width=120), C("status", "Site Status", width=95)]

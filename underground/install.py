@@ -1,4 +1,4 @@
-# Last edited: 2026-12-03
+# Last edited: 2026-12-15  (UG ROW Manager is a UG role; 2026-12-14: desk tile shows the UG icon from hooks.app_logo_url; 2026-12-03)
 # Copyright (c) 2026, huda and contributors
 """Roles and starting masters for the UG Fiber ERP. Runs after install and after every
 migrate; it only adds what is missing, so admin edits to these records are kept."""
@@ -17,6 +17,7 @@ ROLES = [
 	"UG MIS",
 	"UG Project Manager",
 	"UG FF1 ATC",
+	"UG ROW Manager",  # 2026-12-15: ROW budget / payments (ROW & ATC Manager)
 	"UG Material",
 	"UG Survey Team",
 	"UG Execution Team",
@@ -178,7 +179,8 @@ def setup_defaults():
 
 
 def setup_app_icon():
-	"""Show Underground as its own app on the desktop, as a plain tile (letter U, blue) with no picture.
+	"""Show Underground as its own app on the desktop, with the UG icon (2026-12-14: hooks.app_logo_url - blue tile,
+	white tray; was a plain tile with no picture).
 
 	Frappe skips the app icon when a workspace icon already holds the "Underground" label,
 	so that icon is turned into the app icon here."""
@@ -189,7 +191,7 @@ def setup_app_icon():
 		"link_type": "External",
 		"link": "/app/ug-dashboard",
 		"app": "underground",
-		"logo_url": None,
+		"logo_url": (frappe.get_hooks("app_logo_url", app_name="underground") or [None])[-1],  # 2026-12-14: UG icon
 		"icon_image": None,
 		"bg_color": "blue",
 		"hidden": 0,

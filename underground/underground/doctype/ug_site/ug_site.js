@@ -1,12 +1,12 @@
-// Last edited: 2026-12-12  (ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-15  (ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
 	setup(frm) {
 		frm.set_query("district", () => ({ filters: frm.doc.zone ? { zone: frm.doc.zone } : {} }));
 		frm.set_query("route", () => ({ filters: frm.doc.district ? { district: frm.doc.district } : {} }));
-		frm.set_query("project_manager", () => ({ filters: { is_active: 1, designation: "Project Manager" } }));
-		frm.set_query("supervisor", () => ({ filters: { is_active: 1, designation: "Supervisor" } }));
+		frm.set_query("project_manager", () => ({ filters: { status: "Active", ug_designation: "Project Manager" } })); // 2026-12-14: Employee
+		frm.set_query("supervisor", () => ({ filters: { status: "Active", ug_designation: "Supervisor" } })); // 2026-12-14: Employee
 		// 2026-12-01: the survey goes to a Site Team user
 		frm.set_query("survey_assigned_to", () => ({ query: "underground.underground.doctype.ug_site.ug_site.survey_team_users" }));
 		frm.set_query("execution_spoc", () => ({ filters: { is_active: 1 } }));
@@ -94,6 +94,15 @@ frappe.ui.form.on("UG Site", {
 			}).then((rows) => rows.length
 				? frappe.new_doc("UG Invoice", { billing_certificate: rows[0].name })
 				: frappe.msgprint(__("Upload and submit the job's ATC / ATOC certificate first (Create → ATC / ATOC Certificate)."))), __("Create"));
+		}
+		// 2026-12-15: ROW money (ROW Manager - UG Settings -> Who Can Do What): the site's ROW Budget, then payment
+		// requests / budget extensions once it is approved
+		if (frm.doc.row_required === "Yes" && ug_can("roles_row_manager")) {
+			// 2026-12-15: the budget itself is made in the ROW tab (Send ROW Budget for Approval) - nothing in Create for it
+			if (flt(frm.doc.row_approved_budget)) {  // 2026-12-15: needs an approved budget
+				frm.add_custom_button(__("ROW Payment Request"), () => frappe.new_doc("UG ROW Payment Request", { ug_site: frm.doc.name }), __("Create"));
+				frm.add_custom_button(__("ROW Budget Extension"), () => frappe.new_doc("UG ROW Budget Extension", { ug_site: frm.doc.name }), __("Create"));
+			}
 		}
 	},
 
@@ -1766,10 +1775,19 @@ frappe.dom.set_style(`
 
 // 2026-12-12: ROW table (ROW Application removed) - a permission letter ticks Permission Received, a demand note fills
 // its received date (today) when empty; the server does the same on save
+// 2026-12-15: ROW flow - a permission letter sets Permission Status Received (and its date), an application PDF sets
+// Application Status Applied; the server checks the rest on save (underground.row.apply_row_rules)
 frappe.ui.form.on("UG Site ROW Authority", {
 	permission_letter(frm, cdt, cdn) {
 		const row = locals[cdt][cdn];
-		frappe.model.set_value(cdt, cdn, "permission_received", row.permission_letter ? 1 : 0);
+		if (row.permission_letter && row.permission_status === "Pending") frappe.model.set_value(cdt, cdn, "permission_status", "Received");
+		if (row.permission_letter && !row.permission_date) frappe.model.set_value(cdt, cdn, "permission_date", frappe.datetime.get_today());
+		frappe.model.set_value(cdt, cdn, "permission_received", row.permission_status === "Received" ? 1 : 0);
+	},
+	application_pdf(frm, cdt, cdn) {  // 2026-12-15
+		const row = locals[cdt][cdn];
+		if (row.application_pdf && row.application_status === "Not Applied") frappe.model.set_value(cdt, cdn, "application_status", "Applied");
+		if (row.application_pdf && !row.application_date) frappe.model.set_value(cdt, cdn, "application_date", frappe.datetime.get_today());
 	},
 	demand_note_pdf(frm, cdt, cdn) {
 		const row = locals[cdt][cdn];
@@ -1777,4 +1795,87 @@ frappe.ui.form.on("UG Site ROW Authority", {
 			frappe.model.set_value(cdt, cdn, "demand_note_received_date", frappe.datetime.get_today());
 		}
 	},
+	row_length_m: ug_row_amount,  // 2026-12-15: Amount = Length x Rate / m, live (budget made in the ROW tab)
+	rate_per_m: ug_row_amount,  // 2026-12-15
+	authority_type(frm, cdt, cdn) {  // 2026-12-15: rate from ROW Authority Type -> Rate / m when empty
+		const row = locals[cdt][cdn];
+		if (!row.authority_type || flt(row.rate_per_m)) return;
+		frappe.db.get_value("ROW Authority Type", row.authority_type, "rate_per_m").then(({ message }) =>
+			frappe.model.set_value(cdt, cdn, "rate_per_m", flt((message || {}).rate_per_m)));
+	},
+	row_authorities_remove: (frm) => ug_row_total(frm),  // 2026-12-15
 });
+
+// 2026-12-15: one ROW row's Amount, then the site's Total Projected ROW Cost
+function ug_row_amount(frm, cdt, cdn) {
+	const row = locals[cdt][cdn];
+	frappe.model.set_value(cdt, cdn, "row_amount", flt(row.row_length_m) * flt(row.rate_per_m)).then(() => ug_row_total(frm));
+}
+function ug_row_total(frm) {  // 2026-12-15: sum of the ROW rows' Amount
+	frm.set_value("row_projected_cost", (frm.doc.row_authorities || []).reduce((s, r) => s + flt(r.row_amount), 0));
+}
+
+// 2026-12-15: ROW tab -> ROW Budget & Payments: the site's ROW Budget, payment requests and budget extensions with
+// their status (click opens one), and New buttons for the ROW Manager - so the whole ROW flow is seen in the ROW tab
+frappe.ui.form.on("UG Site", {
+	refresh(frm) {
+		const field = frm.get_field("row_money_html");
+		if (!field || frm.is_new() || frm.doc.row_required !== "Yes") return;
+		frappe.xcall("underground.row_money.site_records", { site: frm.doc.name }).then((r) => ug_row_money_html(frm, field, r));
+	},
+});
+
+function ug_row_money_html(frm, field, r) {
+	const m = (v) => format_currency(v, "INR", 0);
+	const colour = { Draft: "gray", "Pending COO": "orange", "Pending CFO": "orange", Approved: "green",
+		"Needs Correction": "yellow", Rejected: "red" };
+	const pill = (s) => `<span class="indicator-pill ${colour[s] || "gray"}">${__(s)}</span>`;
+	const table = (title, doctype, rows, cols) => `
+		<div class="ug-rowm-block"><div class="ug-rowm-title">${title}</div>
+		${rows.length ? `<table class="table table-sm ug-rowm-table"><tbody>${rows.map((row) => `
+			<tr data-doctype="${doctype}" data-name="${frappe.utils.escape_html(row.name)}">${cols(row).map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}
+		</tbody></table>` : `<div class="text-muted small">${__("None yet")}</div>`}</div>`;
+	const $w = $(field.wrapper).html(`
+		${table(__("ROW Budget"), "UG ROW Budget", r.budgets, (b) => [b.name, pill(b.status), __("Projected {0}", [m(b.projected_cost)]),
+			flt(b.approved_budget) ? __("Approved {0}", [m(b.approved_budget)]) : ""])}
+		${table(__("Payment Requests"), "UG ROW Payment Request", r.requests, (q) => [q.name, pill(q.status),
+			frappe.utils.escape_html(q.purpose || ""), m(q.amount), q.payment_status === "Paid" ? `<b>${__("Paid {0}", [m(q.released_amount)])}</b>` : ""])}
+		${table(__("Budget Extensions"), "UG ROW Budget Extension", r.extensions, (x) => [x.name, pill(x.status), `+ ${m(x.additional_budget)}`,
+			frappe.utils.escape_html((x.reason || "").slice(0, 60))])}
+		<div class="ug-rowm-actions"></div>`);
+	$w.find("tr[data-name]").css("cursor", "pointer").on("click", function () {
+		frappe.set_route("Form", $(this).data("doctype"), $(this).data("name"));  // 2026-12-15: open the record
+	});
+	if (!r.can_manage) return;
+	const $a = $w.find(".ug-rowm-actions");
+	const btn = (label, fn) => $(`<button class="btn btn-xs btn-default">${label}</button>`).on("click", fn).appendTo($a);
+	// 2026-12-15: the budget is made here - Rate / m on each ROW row, then this button builds the ROW Budget and sends it
+	const status = (r.budgets[0] || {}).status;
+	if (!status || ["Draft", "Needs Correction", "Rejected"].includes(status)) {
+		btn(status ? __("Send ROW Budget Again") : __("Send ROW Budget for Approval"), () => {
+			const send = () => frappe.call({ method: "underground.row_money.send_site_budget", args: { site: frm.doc.name },
+				freeze: true }).then(() => frm.reload_doc());  // 2026-12-15: ROW rows -> budget -> COO
+			frappe.confirm(__("Send the ROW budget of {0} (Total Projected ROW Cost) to the COO?", [m(frm.doc.row_projected_cost)]),
+				() => (frm.is_dirty() ? frm.save().then(send) : send()));  // 2026-12-15: unsaved rates are saved first
+		}).addClass("btn-primary");
+	}
+	if (flt(frm.doc.row_approved_budget) && flt(frm.doc.row_projected_cost) > flt(frm.doc.row_approved_budget)) {
+		// 2026-12-15: the ROW rows now cost more than the approved budget - say so (an extension is needed)
+		$a.before(`<div class="text-danger small" style="margin-bottom: var(--margin-xs)">${__(
+			"Total Projected ROW Cost {0} is more than the approved budget {1} - raise a Budget Extension.",
+			[m(frm.doc.row_projected_cost), m(frm.doc.row_approved_budget)])}</div>`);
+	}
+	if (flt(frm.doc.row_approved_budget)) {  // 2026-12-15: requests / extensions need an approved budget
+		btn(__("New Payment Request"), () => frappe.new_doc("UG ROW Payment Request", { ug_site: frm.doc.name }));
+		btn(__("New Budget Extension"), () => frappe.new_doc("UG ROW Budget Extension", { ug_site: frm.doc.name }));
+	}
+}
+frappe.dom.set_style(`
+/* 2026-12-15: ROW Budget & Payments list in the ROW tab */
+.ug-rowm-block { margin-bottom: var(--margin-md); }
+.ug-rowm-title { font-weight: 600; margin-bottom: var(--margin-xs); }
+.ug-rowm-table { margin-bottom: 0; }
+.ug-rowm-table td { vertical-align: middle; }
+.ug-rowm-table tr:hover td { background: var(--subtle-fg); }
+.ug-rowm-actions { display: flex; flex-wrap: wrap; gap: var(--margin-xs); }
+`);

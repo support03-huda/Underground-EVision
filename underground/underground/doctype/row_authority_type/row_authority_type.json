@@ -7,7 +7,8 @@
  "engine": "InnoDB",
  "field_order": [
   "authority_type",
-  "expected_days"
+  "expected_days",
+  "rate_per_m"
  ],
  "fields": [
   {
@@ -25,11 +26,18 @@
    "default": "40",
    "in_list_view": 1,
    "description": "Days from application to permission before the ROW delayed alert (40 normal, 50 NH / Railway / Forest)."
+  },
+  {
+   "fieldname": "rate_per_m",
+   "fieldtype": "Currency",
+   "label": "ROW Rate / m",
+   "options": "INR",
+   "in_list_view": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-01 20:00:00.000000",
+ "modified": "2026-12-15 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "ROW Authority Type",

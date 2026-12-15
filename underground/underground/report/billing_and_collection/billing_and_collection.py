@@ -156,7 +156,7 @@ def by_site(sites, invoices):
 def job_columns():
 	return [
 		C("job_id", "Job ID", width=95), C("ug_site", "Project ID", "Link", 135, "UG Site"), C("node_id", "Node ID", width=90),
-		C("site_name", "Site Name", width=120), C("project_manager", "Project Manager", "Link", 120, "UG Employee"),
+		C("site_name", "Site Name", width=120), C("project_manager", "Project Manager", "Link", 120, "Employee"),
 		C("po_number", "PO No", width=95), C("po_value", "PO Value", "Currency", 115), C("billed_percent", "Billed %", "Percent", 80),
 		C("atc_billed", "ATC Billed", "Currency", 110),
 		C("invoiced_total", "Invoiced (incl. GST)", "Currency", 130), C("received", "Received", "Currency", 115),

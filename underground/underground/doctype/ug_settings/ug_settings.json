@@ -33,6 +33,7 @@
   "push_service_url",
   "push_access_token",
   "mobile_alert_check_seconds",
+  "mobile_background_check_minutes",
   "sec_stage_hold",
   "stage_hold_on_alerts",
   "stage_hold_waiting_statuses",
@@ -96,8 +97,23 @@
   "roles_invoice_approver",
   "roles_grn_approver",
   "roles_material_reco",
+  "roles_row_manager",
+  "roles_row_coo",
+  "roles_row_cfo",
+  "roles_row_accounts",
+  "sec_leave",
+  "leave_approver",
+  "home_location_approver",
+  "roles_team_dashboard",
+  "roles_leave_hr",
+  "col_leave",
+  "hr_company",
+  "hr_leave_policy",
+  "hr_shift_type",
+  "hr_office_location",
   "sec_my_work",
   "hide_later_tabs",
+  "phone_layout",
   "sec_theme",
   "theme_brand",
   "theme_brand_dark",
@@ -267,6 +283,11 @@
    "fieldname": "mobile_alert_check_seconds",
    "fieldtype": "Int",
    "label": "Mobile App: Check New Alerts Every (seconds)"
+  },
+  {
+   "fieldname": "mobile_background_check_minutes",
+   "fieldtype": "Int",
+   "label": "Mobile App: Check Alerts When Closed Every (minutes)"
   },
   {
    "fieldname": "sec_stage_hold",
@@ -619,6 +640,83 @@
    "options": "UG Role Item"
   },
   {
+   "fieldname": "roles_row_manager",
+   "fieldtype": "Table MultiSelect",
+   "label": "ROW Budget / Payment Requests (ROW Manager)",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_row_coo",
+   "fieldtype": "Table MultiSelect",
+   "label": "Approve ROW Money - first (COO)",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_row_cfo",
+   "fieldtype": "Table MultiSelect",
+   "label": "Approve ROW Money - final (CFO)",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_row_accounts",
+   "fieldtype": "Table MultiSelect",
+   "label": "Release ROW Payments (Accounts)",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "sec_leave",
+   "fieldtype": "Section Break",
+   "label": "Attendance and Leave"
+  },
+  {
+   "fieldname": "leave_approver",
+   "fieldtype": "Link",
+   "label": "Leave Approver",
+   "options": "User"
+  },
+  {
+   "fieldname": "home_location_approver",
+   "fieldtype": "Link",
+   "label": "Home Location Approver",
+   "options": "User"
+  },
+  {
+   "fieldname": "roles_team_dashboard",
+   "fieldtype": "Table MultiSelect",
+   "label": "Team Dashboard (who sees everyone's attendance)",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_leave_hr",
+   "fieldtype": "Table MultiSelect",
+   "label": "Told When Leave Is Approved",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "col_leave",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "hr_company",
+   "fieldtype": "Data",
+   "label": "HR Company"
+  },
+  {
+   "fieldname": "hr_leave_policy",
+   "fieldtype": "Data",
+   "label": "New Employee Leave Policy"
+  },
+  {
+   "fieldname": "hr_shift_type",
+   "fieldtype": "Data",
+   "label": "New Employee Shift"
+  },
+  {
+   "fieldname": "hr_office_location",
+   "fieldtype": "Data",
+   "label": "Office Location (Shift Location)"
+  },
+  {
    "fieldname": "sec_emails",
    "fieldtype": "Section Break",
    "label": "Emails"
@@ -650,6 +748,11 @@
    "fieldname": "hide_later_tabs",
    "fieldtype": "Check",
    "label": "Site Form: Hide Tabs of Later Stages"
+  },
+  {
+   "fieldname": "phone_layout",
+   "fieldtype": "Check",
+   "label": "Phone: Compact Form Layout"
   },
   {
    "fieldname": "sec_theme",
@@ -803,7 +906,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-12 16:00:00.000000",
+ "modified": "2026-12-15 17:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- 2026-12-14: user's UG desk icon - white tray (U) hanging from a bar with two ring handles; tile #0289F7 = Organization icon colour (2026-12-14) -->
+  <rect width="128" height="128" rx="28" fill="#0289F7"/>
+  <g fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 2026-12-14: ring handles -->
+    <circle cx="44" cy="42" r="6"/>
+    <circle cx="84" cy="42" r="6"/>
+    <!-- 2026-12-14: handle stems down to the bar -->
+    <path d="M44 48v10M84 48v10"/>
+    <!-- 2026-12-14: bar -->
+    <path d="M30 58h68"/>
+    <!-- 2026-12-14: tray -->
+    <path d="M44 58v20a8 8 0 0 0 8 8h24a8 8 0 0 0 8-8V58"/>
+  </g>
+</svg>

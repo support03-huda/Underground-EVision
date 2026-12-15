@@ -69,3 +69,27 @@ underground.patches.remove_row_application
 underground.patches.stage_hold
 # 2026-12-12: ATOC certificate back - ATOC 40% stage
 underground.patches.atoc_back
+# 2026-12-14: UG Designation master (designations with their login roles)
+underground.patches.ug_designation_master
+# 2026-12-14: mobile app access + home tiles per designation
+underground.patches.ug_designation_app_tiles
+# 2026-12-14: leave flow - COO approves, HR told, rejection reason
+underground.patches.ug_leave_flow
+# 2026-12-14: one employee master - UG Employee moved to Employee
+underground.patches.ug_employee_to_employee
+# 2026-12-14: office location (Shift Location) for office staff, as on 8005
+underground.patches.ug_office_location
+# 2026-12-14: Shift Location latitude / longitude with all digits
+underground.patches.shift_location_precision
+# 2026-12-14: home location approval by the COO
+underground.patches.ug_home_location
+# 2026-12-14: Full Site in App per designation (others go to the Frappe site page)
+underground.patches.ug_full_site_in_app
+# 2026-12-14: team attendance dashboard roles (Admin, COO)
+underground.patches.ug_team_dashboard
+# 2026-12-15: compact form layout on phones (UG Settings switch)
+underground.patches.ug_phone_layout
+# 2026-12-15: ROW flow - ROW Manager role, payment purposes, ROW rows onto the new statuses
+underground.patches.ug_row_flow
+# 2026-12-15: mobile app checks alerts every N minutes while closed (no-Firebase fallback)
+underground.patches.mobile_background_check

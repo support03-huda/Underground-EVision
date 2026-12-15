@@ -1,4 +1,4 @@
-# Last edited: 2026-11-27  (2026-11-27: Node Name column dropped - Node ID is the name)
+# Last edited: 2026-12-14  (Project Manager links to Employee; 2026-11-27: Node Name column dropped - Node ID is the name)
 # Copyright (c) 2026, huda and contributors
 """Site Tracker — one row per site: stage, ageing, key Airtel IDs, blocker and next action."""
 
@@ -32,7 +32,7 @@ COLUMNS = [
 	col("work_type", "Work Type", width=90),
 	col("zone", "Zone"),
 	col("district", "District"),
-	col("project_manager", "Project Manager", "Link", 140, "UG Employee"),
+	col("project_manager", "Project Manager", "Link", 140, "Employee"),
 	col("po_number", "PO Number"),
 	col("po_amount", "PO Amount", "Currency"),
 	col("current_stage", "Stage", width=190),

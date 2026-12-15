@@ -1,0 +1,364 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-15 13:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-15 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "owner": "Administrator",
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "name": "UG ROW Budget",
+ "autoname": "naming_series:",
+ "title_field": "node_id",
+ "show_title_field_in_link": 0,
+ "track_changes": 1,
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "share": 1
+  },
+  {
+   "role": "UG Admin",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "share": 1
+  },
+  {
+   "role": "UG ROW Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "UG COO",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1
+  },
+  {
+   "role": "UG CFO",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1
+  },
+  {
+   "role": "UG Accounts",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1
+  },
+  {
+   "role": "UG Group Director",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1
+  },
+  {
+   "role": "UG Management Representative",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1
+  }
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "ROWB-.YYYY.-",
+   "default": "ROWB-.YYYY.-",
+   "reqd": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "ug_site",
+   "fieldtype": "Link",
+   "label": "UG Site",
+   "options": "UG Site",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "ignore_user_permissions": 1
+  },
+  {
+   "fieldname": "cb_site",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "node_id",
+   "fieldtype": "Data",
+   "label": "Node ID",
+   "fetch_from": "ug_site.node_id",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "node_name",
+   "fieldtype": "Data",
+   "label": "Node Name",
+   "fetch_from": "ug_site.node_name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_lines",
+   "fieldtype": "Section Break",
+   "label": "ROW Rates and Projected Cost"
+  },
+  {
+   "fieldname": "lines",
+   "fieldtype": "Table",
+   "label": "Authorities",
+   "options": "UG ROW Budget Line",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_length_m",
+   "fieldtype": "Float",
+   "label": "Total ROW Length (m)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_total",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "projected_cost",
+   "fieldtype": "Currency",
+   "label": "Total Projected ROW Cost",
+   "options": "INR",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sec_approval",
+   "fieldtype": "Section Break",
+   "label": "Approval"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nPending COO\nPending CFO\nApproved\nNeeds Correction\nRejected",
+   "default": "Draft",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "sent_by",
+   "fieldtype": "Link",
+   "label": "Sent By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sent_on",
+   "fieldtype": "Datetime",
+   "label": "Sent On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_coo",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "coo_decision",
+   "fieldtype": "Select",
+   "label": "COO Decision",
+   "options": "\nApproved\nRejected\nNeeds Correction",
+   "read_only": 1
+  },
+  {
+   "fieldname": "coo_by",
+   "fieldtype": "Link",
+   "label": "COO",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "coo_on",
+   "fieldtype": "Datetime",
+   "label": "COO Decided On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "coo_remarks",
+   "fieldtype": "Small Text",
+   "label": "COO Remarks",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_cfo",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cfo_decision",
+   "fieldtype": "Select",
+   "label": "CFO Decision",
+   "options": "\nApproved\nRejected\nNeeds Correction",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cfo_by",
+   "fieldtype": "Link",
+   "label": "CFO",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cfo_on",
+   "fieldtype": "Datetime",
+   "label": "CFO Decided On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cfo_remarks",
+   "fieldtype": "Small Text",
+   "label": "CFO Remarks",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_budget",
+   "fieldtype": "Section Break",
+   "label": "Budget"
+  },
+  {
+   "fieldname": "original_budget",
+   "fieldtype": "Currency",
+   "label": "Original Approved Budget",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "approved_budget",
+   "fieldtype": "Currency",
+   "label": "Current Approved Budget",
+   "options": "INR",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "extensions",
+   "fieldtype": "Int",
+   "label": "Budget Extensions",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_budget",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "amount_paid",
+   "fieldtype": "Currency",
+   "label": "Amount Paid",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pending_commitments",
+   "fieldtype": "Currency",
+   "label": "Pending Payment Requests",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "available_budget",
+   "fieldtype": "Currency",
+   "label": "Available Budget",
+   "options": "INR",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb_budget2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "refundable_paid",
+   "fieldtype": "Currency",
+   "label": "Refundable Paid (SD / BG)",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "outside_budget_paid",
+   "fieldtype": "Currency",
+   "label": "Paid Outside the Budget",
+   "options": "INR",
+   "read_only": 1
+  }
+ ],
+ "field_order": [
+  "naming_series",
+  "ug_site",
+  "cb_site",
+  "node_id",
+  "node_name",
+  "sec_lines",
+  "lines",
+  "total_length_m",
+  "cb_total",
+  "projected_cost",
+  "sec_approval",
+  "status",
+  "sent_by",
+  "sent_on",
+  "cb_coo",
+  "coo_decision",
+  "coo_by",
+  "coo_on",
+  "coo_remarks",
+  "cb_cfo",
+  "cfo_decision",
+  "cfo_by",
+  "cfo_on",
+  "cfo_remarks",
+  "sec_budget",
+  "original_budget",
+  "approved_budget",
+  "extensions",
+  "cb_budget",
+  "amount_paid",
+  "pending_commitments",
+  "available_budget",
+  "cb_budget2",
+  "refundable_paid",
+  "outside_budget_paid"
+ ],
+ "in_create": 1
+}

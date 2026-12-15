@@ -1,0 +1,71 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-15 13:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-15 13:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "owner": "Administrator",
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "name": "UG ROW Budget Line",
+ "istable": 1,
+ "editable_grid": 1,
+ "permissions": [],
+ "fields": [
+  {
+   "fieldname": "authority_type",
+   "fieldtype": "Link",
+   "label": "Authority Type",
+   "options": "ROW Authority Type",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "row_authority",
+   "fieldtype": "Link",
+   "label": "Authority Office",
+   "options": "ROW Authority",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "row_length_m",
+   "fieldtype": "Float",
+   "label": "Length (m)",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "rate_per_m",
+   "fieldtype": "Currency",
+   "label": "Rate / m",
+   "options": "INR",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "options": "INR",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2
+  }
+ ],
+ "field_order": [
+  "authority_type",
+  "row_authority",
+  "row_length_m",
+  "rate_per_m",
+  "amount"
+ ]
+}

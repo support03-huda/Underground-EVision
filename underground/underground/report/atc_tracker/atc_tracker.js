@@ -5,7 +5,7 @@ frappe.query_reports["ATC Tracker"] = {
 	filters: [
 		{ fieldname: "zone", label: __("Zone / Area"), fieldtype: "Link", options: "UG Zone" },
 		{ fieldname: "district", label: __("District"), fieldtype: "Link", options: "UG District" },
-		{ fieldname: "project_manager", label: __("Project Manager"), fieldtype: "Link", options: "UG Employee" },
+		{ fieldname: "project_manager", label: __("Project Manager"), fieldtype: "Link", options: "Employee", get_query: () => ({ query: "underground.employee.pick_employee" }) /* 2026-12-14: active employees (UG roles have no Employee read) */ },
 		{ fieldname: "work_type", label: __("Work Type"), fieldtype: "Link", options: "UG Work Type" },
 		{ fieldname: "ug_site", label: __("UG Site"), fieldtype: "Link", options: "UG Site" },
 		{ fieldname: "status", label: __("Status"), fieldtype: "Select", options: "\nOpen\nIn Progress\nClosed\nNot Closed", default: "Not Closed" },

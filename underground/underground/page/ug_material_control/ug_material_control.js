@@ -17,9 +17,10 @@ class UGMaterialControl {
 	constructor(page) {
 		this.page = page;
 		this.filters = {};
-		[["item", __("Material"), "UG Material Item"], ["project_manager", __("Project Manager"), "UG Employee"], ["zone", __("Area"), "UG Zone"]]
+		[["item", __("Material"), "UG Material Item"], ["project_manager", __("Project Manager"), "Employee"], ["zone", __("Area"), "UG Zone"]]
 			.forEach(([fieldname, label, options]) => this.page.add_field({
 				fieldname, label, fieldtype: "Link", options,
+				get_query: options === "Employee" ? () => ({ query: "underground.employee.pick_employee" }) : null, // 2026-12-14: active employees
 				change: () => {
 					const v = this.page.fields_dict[fieldname].get_value();
 					if ((this.filters[fieldname] || "") === (v || "")) return;
@@ -81,7 +82,7 @@ class UGMaterialControl {
 			d.stores.rows.map((r) => `<tr><td>${it(r)}</td>${stores.map((w) => `<td class="n">${this.num(r[w])}</td>`).join("")}
 				<td class="n"><b>${this.num(r.total)}</b></td></tr>`), __("No stock in the warehouses."));
 
-		const q3 = d.pms.length ? d.pms.map((p) => `<div class="ugmc-pm"><div class="ugmc-pm-h">${this.link("UG Employee", p.project_manager)}</div>
+		const q3 = d.pms.length ? d.pms.map((p) => `<div class="ugmc-pm"><div class="ugmc-pm-h">${this.link("Employee", p.project_manager)}</div>
 			${this.table([[__("Material")], [__("Free with PM"), 1], [__("At his Sites"), 1], [__("Total held"), 1]],
 				p.items.map((r) => `<tr><td>${it(r)}</td><td class="n g">${this.num(r.free)}</td><td class="n o">${this.num(r.at_site)}</td>
 					<td class="n"><b>${this.num(r.total)}</b></td></tr>`))}</div>`).join("")

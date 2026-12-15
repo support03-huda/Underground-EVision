@@ -7,7 +7,7 @@ frappe.query_reports["Site Punch Points"] = {
 			default: "Site Summary", reqd: 1 },
 		{ fieldname: "zone", label: __("Area"), fieldtype: "Link", options: "UG Zone" },
 		{ fieldname: "ug_site", label: __("UG Site"), fieldtype: "Link", options: "UG Site" },
-		{ fieldname: "project_manager", label: __("Project Manager"), fieldtype: "Link", options: "UG Employee" },
+		{ fieldname: "project_manager", label: __("Project Manager"), fieldtype: "Link", options: "Employee", get_query: () => ({ query: "underground.employee.pick_employee" }) /* 2026-12-14: active employees (UG roles have no Employee read) */ },
 		{ fieldname: "vendor", label: __("Vendor / Team"), fieldtype: "Link", options: "UG Vendor" },
 		{ fieldname: "status", label: __("Status"), fieldtype: "Select", options: "\nOpen\nIn Progress\nClosed" },
 		{ fieldname: "responsible_party", label: __("Responsible"), fieldtype: "Select", options: "\nRKBG\nAirtel" },

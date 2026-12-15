@@ -1,4 +1,4 @@
-# Last edited: 2026-12-12  (ROW Application removed; 2026-12-11: JS link carries a version so browsers take updates; app-wide theme and My Work removed (user); Warehouse dropdowns: stores only; Stop All Emails switch; 2026-12-10: stock forms: ug_warehouse.js; saved views on migrate; UG Approval Log never blocks deleting a record)
+# Last edited: 2026-12-14  (Employee events (one employee master); leave flow events on Leave Application; new UG app icon - blue tile, white tray; 2026-12-12: ROW Application removed; 2026-12-11: JS link carries a version so browsers take updates; app-wide theme and My Work removed (user); Warehouse dropdowns: stores only; Stop All Emails switch; 2026-12-10: stock forms: ug_warehouse.js; saved views on migrate; UG Approval Log never blocks deleting a record)
 app_name = "underground"
 app_title = "Underground"
 app_publisher = "huda"
@@ -52,7 +52,8 @@ override_whitelisted_methods = {
 # 2026-11-30: ERPNext must be installed first (Frappe Cloud install order)
 required_apps = ["erpnext"]
 
-app_logo_url = "/assets/underground/images/underground-logo.svg"
+# 2026-12-14: user's new UG icon (blue tile, white tray)
+app_logo_url = "/assets/underground/images/ug-icon.svg?v=20261214c"  # 2026-12-14: ?v= so browsers load the new Organization-blue icon
 app_home = "/app/ug-dashboard"
 app_color = "#1D4E89"
 
@@ -60,7 +61,7 @@ app_color = "#1D4E89"
 add_to_apps_screen = [
 	{
 		"name": "underground",
-		"logo": None,
+		"logo": app_logo_url,  # 2026-12-14: the UG icon on the apps screen (was a plain tile)
 		"title": "Underground",
 		"route": app_home,
 		"has_permission": "underground.permission.has_app_permission",
@@ -239,6 +240,12 @@ for _legacy in ("UG GRN", "UG Material Dispatch", "UG Stock Entry", "UG Material
 doctype_js = {"Stock Entry": ["public/js/pm_card.js", "public/js/ug_warehouse.js", "public/js/stock_entry.js"],
               "Material Request": ["public/js/pm_card.js", "public/js/ug_warehouse.js", "public/js/material_request.js"]}
 boot_session = "underground.erp_stock.boot_session"
+# 2026-12-14: the Employee is the one employee master - roles from its UG Designation, HR set-up (underground.employee)
+doc_events["Employee"] = {"validate": "underground.employee.validate", "on_update": "underground.employee.on_update"}
+# 2026-12-14: leave flow - the approver of UG Settings gets every leave, decided = submitted, employee / HR told
+doc_events["Leave Application"] = {"before_validate": "underground.hr_leave.before_validate",
+                                   "after_insert": "underground.hr_leave.after_insert",
+                                   "on_submit": "underground.hr_leave.on_submit"}
 doc_events["UG Invoice"] = {"on_submit": "underground.erp.invoice_on_submit", "on_cancel": "underground.erp.invoice_on_cancel"}
 doc_events["UG Payment Receipt"] = {"on_submit": "underground.erp.receipt_on_submit", "on_cancel": "underground.erp.receipt_on_cancel"}
 # 2026-11-28: cancelling the ERPNext Payment Entry of a vendor payment puts the UG Vendor Payment back to Unpaid

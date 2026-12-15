@@ -1,4 +1,4 @@
-# Last edited: 2026-12-10  (Approval Inbox: Rejected section - assignments rejected by the COO / PM with the reason; PM not sent to the COO as a To Do)
+# Last edited: 2026-12-15  (ROW money in Pending Approvals and the Approval Inbox; 2026-12-10: Approval Inbox: Rejected section - assignments rejected by the COO / PM with the reason; PM not sent to the COO as a To Do)
 # Copyright (c) 2026, huda and contributors
 """2026-12-03: "Pending for my approval" on the Underground home page (Custom HTML Block "UG Pending Approvals").
 
@@ -85,6 +85,19 @@ def get_pending():
 		add(_("Invoices to approve"), "UG Invoice", [["docstatus", "=", 0]])
 	if can("roles_invoice_create"):
 		add(_("Invoices returned for correction"), "UG Invoice", [["docstatus", "=", 0], ["return_reason", "is", "set"]])
+	# 2026-12-15: ROW money - COO / CFO decisions, Accounts release, ROW Manager's records sent back
+	from underground import row_money
+
+	for doctype, label in ((row_money.BUDGET, _("ROW budgets")), (row_money.REQUEST, _("ROW payment requests")),
+	                       (row_money.EXTENSION, _("ROW budget extensions"))):
+		if can(row_money.COO):
+			add(_("{0} waiting for COO approval").format(label), doctype, [["status", "=", "Pending COO"]])
+		if can(row_money.CFO):
+			add(_("{0} waiting for CFO approval").format(label), doctype, [["status", "=", "Pending CFO"]])
+		if can(row_money.MANAGER):
+			add(_("{0} sent back for correction").format(label), doctype, [["status", "=", "Needs Correction"]])
+	if can(row_money.ACCOUNTS):
+		add(_("ROW payments to release"), row_money.REQUEST, [["status", "=", "Approved"], ["payment_status", "=", "Unpaid"]])
 	return rows
 
 
@@ -106,6 +119,7 @@ INBOX_KINDS = {
 	"vendor_payment": (_("Vendor Payment"), "green"),
 	"invoice": (_("Invoice"), "pink"),
 	"material": (_("Material Request"), "orange"),
+	"row_money": (_("ROW Money"), "yellow"),  # 2026-12-15: ROW budget / payment request / budget extension
 	"task": (_("To Do"), "gray"),
 	"rejected": (_("Rejected"), "red"),  # 2026-12-10
 }
@@ -236,6 +250,21 @@ def inbox_items():
 				                   d.ug_site, "", [(_("Site"), d.ug_site), (_("Type"), d.material_request_type),
 				                   (_("Required By"), frappe.format(d.schedule_date, {"fieldtype": "Date"}))], ["approve"]))
 
+	# 2026-12-15: ROW money waiting for this user's COO / CFO decision
+	from underground import row_money
+
+	for status, key in (("Pending COO", row_money.COO), ("Pending CFO", row_money.CFO)):
+		if not can(key):
+			continue
+		for doctype in row_money.DOCTYPES:
+			amount_field = {row_money.BUDGET: "projected_cost", row_money.REQUEST: "amount",
+			                row_money.EXTENSION: "additional_budget"}[doctype]
+			for d in frappe.get_list(doctype, filters={"status": status},
+			                         fields=["name", "ug_site", "node_id", "sent_by", "sent_on", amount_field]):
+				items.append(_item("row_money", doctype, d.name, d.node_id or d.name, d.sent_on, _full_name(d.sent_by),
+				                   _(doctype), _money(d.get(amount_field)), [(_("Site"), d.ug_site), (_("Status"), _(status))],
+				                   ["approve", "reject", "send_back"]))
+
 	# things to do (no approval: open and finish them)
 	def task(label, doctype, filters, title_field, since_field):
 		for d in frappe.get_list(doctype, filters=filters, fields=["name", title_field, since_field], limit_page_length=100):
@@ -256,6 +285,13 @@ def inbox_items():
 	if can("roles_invoice_create"):
 		task(_("Invoice returned for correction"), "UG Invoice", [["docstatus", "=", 0], ["return_reason", "is", "set"]],
 		     "node_id", "modified")
+	if can(row_money.ACCOUNTS):  # 2026-12-15
+		task(_("ROW payment to release"), row_money.REQUEST, [["status", "=", "Approved"], ["payment_status", "=", "Unpaid"]],
+		     "node_id", "cfo_on")
+	if can(row_money.MANAGER):  # 2026-12-15
+		for doctype in row_money.DOCTYPES:
+			task(_("{0} sent back for correction").format(_(doctype)), doctype, [["status", "=", "Needs Correction"]],
+			     "node_id", "modified")
 	if can_reassign():  # 2026-12-10: PM saved with "Save only" - still to send to the COO
 		task(_("Project Manager not sent for COO approval"), "UG Site", [["pm_approval_status", "=", "Not Sent"]],
 		     "node_id", "pm_request_date")
@@ -380,6 +416,11 @@ def _run(kind, doctype, name, action, remarks, sub):
 	elif kind == "vendor_rate":
 		vendor_billing.approve_rate(name) if ok else vendor_billing.reject_rate(name, remarks)
 		took_remarks = not ok
+	elif kind == "row_money":  # 2026-12-15: same step as the form's buttons (logs itself)
+		from underground import row_money
+
+		row_money.decide(doctype, name, {"approve": "Approved", "reject": "Rejected", "send_back": "Needs Correction"}[action],
+		                 remarks)
 	elif kind in ("vendor_payment", "invoice", "material") and ok:
 		frappe.get_doc(doctype, name).submit()
 		took_remarks = False

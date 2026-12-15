@@ -6,7 +6,7 @@ frappe.query_reports["PM Material Ledger"] = {
 	filters: [
 		{ fieldname: "view", label: __("View"), fieldtype: "Select", reqd: 1, default: "By Project Manager",
 			options: "By Project Manager\nBy Site" },
-		{ fieldname: "project_manager", label: __("Project Manager"), fieldtype: "Link", options: "UG Employee" },
+		{ fieldname: "project_manager", label: __("Project Manager"), fieldtype: "Link", options: "Employee", get_query: () => ({ query: "underground.employee.pick_employee" }) /* 2026-12-14: active employees (UG roles have no Employee read) */ },
 		{ fieldname: "item", label: __("Item"), fieldtype: "Link", options: "UG Material Item" },
 		{ fieldname: "zone", label: __("Area"), fieldtype: "Link", options: "UG Zone" },
 		{ fieldname: "ug_site", label: __("Site ID"), fieldtype: "Link", options: "UG Site" },

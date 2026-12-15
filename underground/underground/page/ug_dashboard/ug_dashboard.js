@@ -1,4 +1,4 @@
-// Last edited: 2026-12-12  (ROW tab and To do from the sites' ROW tables - ROW Application removed; 2026-12-11: map loads Leaflet first (live fix); "Welcome, <user name>" in the hero (user); built to the user's dashboard design: hero with route line and T&D ring, pill tabs, labelled
+// Last edited: 2026-12-15  (ROW tab money cards: budget / paid / pending / available / approvals; 2026-12-14: PM / supervisor filters by the Employee's UG Designation; Project Manager links to Employee; ROW tab and To do from the sites' ROW tables - ROW Application removed; 2026-12-11: map loads Leaflet first (live fix); "Welcome, <user name>" in the hero (user); built to the user's dashboard design: hero with route line and T&D ring, pill tabs, labelled
 // filters, tinted KPI / attention cards, empty panels, SVG weekly progress, compact To do; colours from UG Settings ->
 // Dashboard Look; no day limits in code; 2026-12-01: satellite labels from Esri)
 // Copyright (c) 2026, huda and contributors
@@ -56,8 +56,8 @@ class UGDashboard {
 		[
 			["zone", __("Area"), "UG Zone", null, __("All areas")],
 			["work_type", __("Work type"), "UG Work Type", null, __("All work types")],
-			["project_manager", __("Project manager"), "UG Employee", "Project Manager", __("All managers")],
-			["supervisor", __("Supervisor"), "UG Employee", "Supervisor", __("All supervisors")],
+			["project_manager", __("Project manager"), "Employee", "Project Manager", __("All managers")],
+			["supervisor", __("Supervisor"), "Employee", "Supervisor", __("All supervisors")],
 		].forEach(([fieldname, label, options, designation, placeholder]) => {
 			// 2026-12-11: design - the filters sit in the page as labelled fields, not in the toolbar
 			const $cell = $(`<div class="ugd-filter"></div>`).appendTo(this.$body.find(".ugd-filters"));
@@ -65,7 +65,7 @@ class UGDashboard {
 				parent: $cell,
 				df: {
 					fieldname, label, fieldtype: "Link", options, placeholder,
-					get_query: designation ? () => ({ filters: { designation } }) : null,
+					get_query: designation ? () => ({ query: "underground.employee.pick_employee", filters: { ug_designation: designation } }) : null, // 2026-12-14: Employee's UG Designation (UG roles have no Employee read)
 					change: () => {
 						const value = control.get_value();
 						if ((this.filters[fieldname] || "") === (value || "")) return;
@@ -729,6 +729,35 @@ class UGDashboard {
 			<div class="ugd-alert-value">${this.num(r.sites_pending || 0)}</div>
 			<div class="ugd-alert-sub">${__("permission still awaited")}</div>
 		</div>`).on("click", () => this.site_list({ final_ug_status: "Active", row_overall_status: "Pending" })).appendTo($top);
+
+		// 2026-12-15: ROW money cards (approved budget, paid, pending, available, refundable SD/BG, Airtel paid,
+		// approvals waiting and payments to release); each card opens the matching ROW list
+		const m = r.money || {}, ap = r.approvals || {};
+		const req = (f) => () => frappe.set_route("List", "UG ROW Payment Request", f || {});  // 2026-12-15: open requests list
+		[
+			[__("ROW Approved Budget"), this.inr(m.row_approved_budget), "wallet", "blue", __("budget + extensions"),
+				() => frappe.set_route("List", "UG ROW Budget", { status: "Approved" })],
+			[__("ROW Paid"), this.inr(m.row_paid), "banknote", "green", __("counts against budget"), req({ payment_status: "Paid" })],
+			[__("ROW Pending Payments"), this.inr(m.row_pending), "hourglass", "orange", __("sent / approved, not paid"),
+				req({ payment_status: "Unpaid" })],
+			[__("ROW Available Budget"), this.inr(m.row_available), "piggy-bank", m.row_available < 0 ? "red" : "cyan",
+				__("approved − paid − pending"), () => frappe.set_route("List", "UG ROW Budget")],
+			[__("Refundable SD / BG"), this.inr(m.row_refundable_paid), "shield", "violet", __("not counted in budget"),
+				req({ refundable: 1 })],
+			[__("Paid by Airtel"), this.inr(m.row_airtel_paid), "building-2", "gray", __("tracked only"), null],
+			[__("ROW Approvals Waiting"), this.num(ap.approvals || 0), "clock", "yellow", __("with COO / CFO"),
+				req({ status: ["in", ["Pending COO", "Pending CFO"]] })],
+			[__("ROW Payments to Release"), this.num(ap.to_release || 0), "send", "red", __("approved, Accounts to pay"),
+				req({ status: "Approved", payment_status: "Unpaid" })],
+		].forEach(([label, value, icon, color, sub, open]) => {
+			const $c = $(`<div class="ugd-card ugd-alert ${open ? "link" : ""}">
+				<div class="ugd-alert-top"><span class="ugd-alert-label">${this.esc(label)}</span>
+					<span class="ugd-dot-icon ${color}">${this.icon(icon, "sm")}</span></div>
+				<div class="ugd-alert-value">${value}</div>
+				<div class="ugd-alert-sub">${this.esc(sub)}</div>
+			</div>`).appendTo($top);  // 2026-12-15: one money card
+			if (open) $c.on("click", open);  // 2026-12-15: card opens its list
+		});
 
 		const $stages = $tab.find(".ugd-row-stages");
 		(r.stages || []).forEach((s) => {

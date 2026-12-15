@@ -4,7 +4,7 @@
 
 frappe.query_reports["Vendor Cost Projection"] = {
 	filters: [
-		{ fieldname: "project_manager", label: __("Project Manager"), fieldtype: "Link", options: "UG Employee" },
+		{ fieldname: "project_manager", label: __("Project Manager"), fieldtype: "Link", options: "Employee", get_query: () => ({ query: "underground.employee.pick_employee" }) /* 2026-12-14: active employees (UG roles have no Employee read) */ },
 		{ fieldname: "vendor", label: __("Vendor"), fieldtype: "Link", options: "UG Vendor" },
 		{ fieldname: "zone", label: __("Area"), fieldtype: "Link", options: "UG Zone" },
 		{ fieldname: "site", label: __("Project ID"), fieldtype: "Link", options: "UG Site" },

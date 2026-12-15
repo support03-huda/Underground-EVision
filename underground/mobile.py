@@ -1,4 +1,4 @@
-# Last edited: 2026-12-12  (ROW Application removed from the app lists and map; 2026-12-12: boot sends how often the phone checks new alerts; 2026-12-11: DPR detail sends the photo history; 2026-12-04: alerts / pushes say which screen to open when the site is still hidden)
+# Last edited: 2026-12-15  (My Work sends the ROW approvals / releases / budgets to send; alerts: a daily digest sends its lines and each line's site, so a tap opens something); 2026-12-14  (boot says if the full site opens in the app; home location alerts open the approvals / home page; leave alerts open the leave screens); 2026-12-12  (ROW Application removed from the app lists and map; 2026-12-12: boot sends how often the phone checks new alerts; 2026-12-11: DPR detail sends the photo history; 2026-12-04: alerts / pushes say which screen to open when the site is still hidden)
 # Copyright (c) 2026, huda and contributors
 """2026-11-28: read helpers and a few thin write wrappers for the UG Field mobile app (React Native / Expo,
 source in the "DPR APP" project; logs in with the Frappe user, session cookie).
@@ -9,6 +9,7 @@ billing and notifications run exactly as for a desk entry."""
 
 import base64
 import json
+import re  # 2026-12-15: reading the lines of a daily digest alert
 
 import frappe
 from frappe import _
@@ -52,6 +53,8 @@ SURVEY_INPUT = ("survey_planned_date", "survey_spoc", "survey_status", "survey_a
 @frappe.whitelist()
 def boot():
 	"""Who is logged in and what they may do (+ the session's CSRF token for the app's POST calls)."""
+	from underground.employee import full_site_in_app, site_desk_path  # 2026-12-14: full site in app or on the desk
+
 	user = frappe.session.user
 	roles = set(frappe.get_roles(user))
 	vendor = frappe.db.get_value("UG Vendor", {"user": user}, "name")
@@ -77,6 +80,11 @@ def boot():
 		         for dt in APP_DOCTYPES},
 		# 2026-12-12: the phone checks the bell alerts this often and shows new ones as phone notifications (0 = off)
 		"alert_check_seconds": cint(frappe.db.get_single_value("UG Settings", "mobile_alert_check_seconds")),
+		# 2026-12-15: ... and every this many minutes while the app is closed (background task, no Firebase; 0 = off)
+		"background_check_minutes": cint(frappe.db.get_single_value("UG Settings", "mobile_background_check_minutes")),
+		# 2026-12-14: user's ask - the full site opens in the app only for its designation (else the Frappe desk page)
+		"full_site_in_app": full_site_in_app(user),
+		"site_desk_path": site_desk_path(),
 	}
 
 
@@ -224,6 +232,9 @@ def pm_pending():
 	out["no_vendor"] = safe_list("UG Site", fields=["name", "node_id", "node_name", "current_stage", "pm_approval_status"],
 	                             filters={"pm_user": user, "final_ug_status": "Active", "execution_vendor": ["is", "not set"]},
 	                             limit_page_length=100)
+	from underground.row_money import app_work
+
+	out["row"] = app_work(user)  # 2026-12-15: ROW budget / payment work (COO, CFO, Accounts, ROW Manager)
 	return out
 
 
@@ -534,7 +545,8 @@ def unregister_push(token):
 @frappe.whitelist()
 def notifications(limit=50):
 	rows = frappe.get_list("Notification Log", filters={"for_user": frappe.session.user},
-	                       fields=["name", "subject", "document_type", "document_name", "read", "creation"],
+	                       fields=["name", "subject", "document_type", "document_name", "read", "creation",
+	                               "email_content"],  # 2026-12-15: + email_content - the lines of a daily digest
 	                       order_by="creation desc", limit_page_length=cint(limit) or 50)
 	from underground.push import site_of
 
@@ -542,13 +554,57 @@ def notifications(limit=50):
 		r.screen = open_screen(frappe.session.user, r.document_type, r.document_name)  # 2026-12-04
 		# 2026-12-12: the site to open when the app shows this alert as a phone notification and it is tapped
 		r.site = None if r.screen else site_of(r.document_type, r.document_name)
+		# 2026-12-15: fix - a daily digest ("UG alerts: ...") has no record, so a tap opened nothing; the app now shows its
+		# lines, and a tap on a line opens that line's site
+		r.lines = digest_lines(r.email_content) if not r.document_type else []
+		r.pop("email_content", None)  # 2026-12-15: the app gets the lines, not the HTML
 	return rows
+
+
+DIGEST_LINK = re.compile(r'href="[^"]*/(?:app|desk)/([^/"]+)/([^/"?#]+)')  # 2026-12-15: a record link in a digest line
+
+
+def digest_lines(html):
+	"""2026-12-15: a digest's lines (tasks.Digest: <h4>alert (n)</h4><ul><li>line</li>...</ul>) as
+	[{"title", "text", "site"}] - "site" is the UG Site the line's link points to (directly or through its record)."""
+	from urllib.parse import unquote
+
+	from frappe.utils import strip_html
+
+	from underground.push import site_of
+
+	slugs = {}  # 2026-12-15: "ug-punch-point" -> "UG Punch Point", for the record types in the links
+	out = []
+	for title, body in re.findall(r"<h4>(.*?)</h4>\s*<ul>(.*?)</ul>", html or "", re.S):  # 2026-12-15: one block per alert
+		for item in re.findall(r"<li>(.*?)</li>", body, re.S):  # 2026-12-15: one line per record
+			site = None
+			m = DIGEST_LINK.search(item)
+			if m:
+				slug, name = m.group(1), unquote(m.group(2))
+				if slug not in slugs:  # 2026-12-15: the doctype whose URL slug this is
+					slugs[slug] = frappe.db.get_value("DocType", {"name": ["like", slug.replace("-", " ")]}, "name")
+				doctype = slugs[slug]
+				site = site_of(doctype, name) if doctype and frappe.db.exists(doctype, name) else None
+			out.append({"title": strip_html(title), "text": strip_html(item), "site": site})
+	return out
 
 
 def open_screen(user, doctype, name):
 	"""2026-12-04: a site assigned to the user is hidden from them until they accept it, and a site they were taken off
 	is no longer theirs - a tap on such an alert opens My Work ("approvals": Accept / Reject there) or stays on Alerts,
 	instead of a site that cannot open. None = open the record as usual."""
+	if doctype == "Leave Application":  # 2026-12-14: leave alert - approver opens his dashboard, the employee his leaves
+		from underground.hr_leave import is_approver
+
+		return "leaveApprovals" if is_approver(user) else "hrLeave"
+	if doctype == "Employee Home Location":  # 2026-12-14: home alert - approver opens his dashboard, the employee home
+		from underground.hr_leave import is_home_approver
+
+		return "leaveApprovals" if is_home_approver(user) else "hrPunch"
+	from underground.row_money import DOCTYPES as ROW_MONEY
+
+	if doctype in ROW_MONEY:  # 2026-12-15: ROW budget / payment alert - My Work has its Approve / Release / Send buttons
+		return "approvals"
 	if doctype != "UG Site" or not name or not frappe.db.exists("UG Site", name):
 		return None
 	from underground.underground.doctype.ug_site.ug_site import ASSIGNMENTS
@@ -746,7 +802,8 @@ def upload_site_file(site, level, fieldname, filename, data):
 # Punch Points, Material Requests and ROW Applications from the app, on their own doctypes: lists through frappe.get_list,
 # forms built from the doctype (fields, permission levels, show conditions), saved with insert() / save() so every desk
 # rule runs. What a user may see / fill comes from Role Permissions, not from this file.
-APP_DOCTYPES = ("UG Punch Point", "UG Material Request")  # 2026-12-12: ROW Application removed
+APP_DOCTYPES = ("UG Punch Point", "UG Material Request",  # 2026-12-12: ROW Application removed
+                "UG ROW Payment Request", "UG ROW Budget Extension")  # 2026-12-15: ROW Manager corrects a sent-back one
 CHILD_INPUT = INPUT_TYPES + ("Link",)
 NO_VALUE = ("Section Break", "Column Break", "Tab Break", "HTML", "Button", "Heading", "Fold")
 

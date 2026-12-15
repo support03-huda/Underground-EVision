@@ -1,4 +1,4 @@
-# Last edited: 2026-12-11  (Stock Entry: item list above the challan fields; 2026-12-10: D.C. No renamed Delivery Challan No.; Stock Entry challan fields grouped: Challan, Airtel Reference, Transport, Contractor, Checked / Signed By)
+# Last edited: 2026-12-14  (PM warehouse links to Employee; Stock Entry: item list above the challan fields; 2026-12-10: D.C. No renamed Delivery Challan No.; Stock Entry challan fields grouped: Challan, Airtel Reference, Transport, Contractor, Checked / Signed By)
 # Copyright (c) 2026, huda and contributors
 """2026-11-24: material paperwork on ERPNext Stock Entries, as the client gets / gives it.
 
@@ -57,7 +57,7 @@ CUSTOM_FIELDS = {
 	],
 	# 2026-11-24: a Project Manager's own warehouse (left-over from his sites, underground.pm_stock)
 	"Warehouse": [
-		{"fieldname": "ug_project_manager", "fieldtype": "Link", "options": "UG Employee", "label": "Project Manager",
+		{"fieldname": "ug_project_manager", "fieldtype": "Link", "options": "Employee", "label": "Project Manager", "ignore_user_permissions": 1,  # 2026-12-14: Employee
 		 "read_only": 1, "insert_after": "ug_site"},
 	],
 	"Stock Entry": [

@@ -1,4 +1,4 @@
-# Last edited: 2026-11-27  (2026-11-27: Node Name column dropped - Node ID is the name)
+# Last edited: 2026-12-14  (Project Manager links to Employee; 2026-11-27: Node Name column dropped - Node ID is the name)
 # Copyright (c) 2026, huda and contributors
 """Site Punch Points — punch points site by site: Site Summary (one row per site: total / open /
 in progress / closed, open per category, RKBG vs Airtel, oldest open, overdue, closure %) or All
@@ -118,7 +118,7 @@ def summary_columns(categories):
 		{"fieldname": "ug_site", "label": _("UG Site"), "fieldtype": "Link", "options": "UG Site", "width": 140},
 		{"fieldname": "node_id", "label": _("Node ID"), "fieldtype": "Data", "width": 95},
 		{"fieldname": "zone", "label": _("Area"), "fieldtype": "Link", "options": "UG Zone", "width": 100},
-		{"fieldname": "project_manager", "label": _("Project Manager"), "fieldtype": "Link", "options": "UG Employee", "width": 130},
+		{"fieldname": "project_manager", "label": _("Project Manager"), "fieldtype": "Link", "options": "Employee", "width": 130},
 		{"fieldname": "vendor", "label": _("Vendor / Team"), "fieldtype": "Link", "options": "UG Vendor", "width": 130},
 		{"fieldname": "ff1_status", "label": _("FF1"), "fieldtype": "Data", "width": 90},
 		{"fieldname": "atc_status", "label": _("ATC"), "fieldtype": "Data", "width": 85},

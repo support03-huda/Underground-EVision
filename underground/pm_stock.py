@@ -31,7 +31,8 @@ def pm_warehouse(pm, create=True):
 	found = frappe.db.get_value("Warehouse", {"ug_project_manager": pm, "company": company()}, "name")
 	if found or not create:
 		return found
-	wh = frappe.get_doc({"doctype": "Warehouse", "warehouse_name": f"PM - {pm}", "company": company(), "is_group": 0,
+	pm_name = frappe.db.get_value("Employee", pm, "employee_name") or pm  # 2026-12-14: PM is an Employee - name, not ID
+	wh = frappe.get_doc({"doctype": "Warehouse", "warehouse_name": f"PM - {pm_name}", "company": company(), "is_group": 0,
 	                     "parent_warehouse": ensure_group_warehouse(PM_GROUP), "ug_project_manager": pm})
 	wh.insert(ignore_permissions=True)
 	return wh.name

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-12  (ROW Application removed: ROW tab and To do from the sites' ROW tables)
+# Last edited: 2026-12-15  (ROW tab: budget / paid / pending / available totals and ROW approvals waiting; 2026-12-14: PM names from Employee; ROW Application removed: ROW tab and To do from the sites' ROW tables)
 # Copyright (c) 2026, huda and contributors
 """Data for the UG Dashboard page (underground/page/ug_dashboard): KPI cards, money, site map,
 stage and ageing charts, area table, weekly progress and the "needs attention" lists. Everything
@@ -16,7 +16,11 @@ SITE_FIELDS = [
 	"retention_recovery_status", "sd_bg_outstanding", "open_pp", "row_overall_status", "kmz_latitude",
 	"kmz_longitude", "survey_latitude", "survey_longitude", "project_manager", "supervisor",
 	"td_cumulative_km", "td_scope_km", "is_mobilization", "material_dispatched", "execution_release_date",
+	# 2026-12-15: ROW money totals kept on the site by row_money.refresh (shown on the ROW tab)
+	"row_approved_budget", "row_paid", "row_pending", "row_available", "row_refundable_paid", "row_airtel_paid",
 ]
+ROW_MONEY = ("row_approved_budget", "row_paid", "row_pending", "row_available", "row_refundable_paid",
+             "row_airtel_paid")  # 2026-12-15: ROW money fields summed for the ROW tab cards
 FILTERS = ("zone", "work_type", "project_manager", "supervisor")
 BILLED = ("Submitted", "Approved", "Paid")
 AGEING_BUCKETS = [(0, 30, "0-30"), (31, 90, "31-90"), (91, 120, "91-120"), (121, 150, "121-150"),
@@ -88,7 +92,11 @@ def site_row_rows(names):
 		"UG Site ROW Authority",
 		filters={"parenttype": "UG Site", "parentfield": "row_authorities", "parent": ["in", names]},
 		fields=["parent", "authority_type", "row_authority", "application_pdf", "demand_note_pdf", "permission_received",
-		        "demand_note_received_date", "demand_note_paid_date"],
+		        "demand_note_received_date", "demand_note_paid_date",
+		        # 2026-12-15: ROW flow fields shown in the ROW Tracker
+		        "application_status", "application_no", "demand_note_status", "demand_note_amount", "paid_by",
+		        "payment_amount", "permission_status", "row_stage", "current_blocker", "next_followup_date",
+		        "responsible_person", "row_ageing_days", "sla_days", "sla_breach"],
 	)
 	nodes = dict(frappe.get_all("UG Site", filters={"name": ["in", list({r.parent for r in rows}) or [""]]},
 	                            fields=["name", "node_id"], as_list=True))
@@ -120,6 +128,22 @@ def row_summary(sites):
 		"waiting": [item(r, r.demand_note_paid_date) for r in rows if r.stage in ("Applied", "DN Paid")][:8],
 		"not_applied": [item(r, None) for r in rows if r.stage == "Not Applied"][:8],
 		"charts": row_charts(rows),
+		"money": {f: flt(sum(flt(s.get(f)) for s in sites)) for f in ROW_MONEY},  # 2026-12-15: ROW budget / paid totals
+		"approvals": row_approvals_pending([s.name for s in sites]),  # 2026-12-15: ROW money records waiting for a decision
+	}
+
+
+def row_approvals_pending(names):
+	"""2026-12-15: count of ROW budgets / payment requests / extensions still waiting for COO / CFO, and approved
+	payment requests still to be released by Accounts, for the given sites."""
+	if not names:
+		return {"approvals": 0, "to_release": 0}
+	waiting = ("Pending COO", "Pending CFO")
+	count = lambda dt, **f: frappe.db.count(dt, {"ug_site": ["in", names], **f})
+	return {
+		"approvals": sum(count(dt, status=["in", waiting])
+		                 for dt in ("UG ROW Budget", "UG ROW Payment Request", "UG ROW Budget Extension")),
+		"to_release": count("UG ROW Payment Request", status="Approved", payment_status="Unpaid"),
 	}
 
 
@@ -260,7 +284,7 @@ def finance(names):
 		status[i.status] = status.get(i.status, 0) + 1
 	out["status"] = [{"status": s, "count": c} for s, c in sorted(status.items(), key=lambda x: -x[1])]
 
-	pm_names = dict(frappe.get_all("UG Employee", fields=["name", "employee_name"], as_list=True))
+	pm_names = dict(frappe.get_all("Employee", fields=["name", "employee_name"], as_list=True))  # 2026-12-14: PM is an Employee
 	pms = {}
 	for i in issued:
 		key = i.project_manager or ""

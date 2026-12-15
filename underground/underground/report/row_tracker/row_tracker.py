@@ -1,4 +1,4 @@
-# Last edited: 2026-12-12  (ROW Application removed: one line per row of the sites' ROW tables, with its documents and stage)
+# Last edited: 2026-12-15  (ROW flow columns: application / DN / payment / permission status, blocker, follow-up, ageing, SLA; 2026-12-12: ROW Application removed: one line per row of the sites' ROW tables, with its documents and stage)
 # Copyright (c) 2026, huda and contributors
 """ROW Tracker - one line per authority row of the sites' ROW tables (UG Site, ROW tab): documents, dates and stage."""
 
@@ -38,4 +38,18 @@ def get_columns():
 		{"fieldname": "demand_note_received_date", "label": _("DN Received"), "fieldtype": "Date", "width": 105},
 		{"fieldname": "demand_note_paid_date", "label": _("DN Paid"), "fieldtype": "Date", "width": 105},
 		{"fieldname": "permission_received", "label": _("Permission Received"), "fieldtype": "Check", "width": 100},
+		# 2026-12-15: ROW flow columns (from the ROW tab rows)
+		{"fieldname": "application_status", "label": _("Application Status"), "fieldtype": "Data", "width": 110},  # 2026-12-15
+		{"fieldname": "application_no", "label": _("Application No"), "fieldtype": "Data", "width": 120},  # 2026-12-15
+		{"fieldname": "demand_note_status", "label": _("DN Status"), "fieldtype": "Data", "width": 110},  # 2026-12-15
+		{"fieldname": "demand_note_amount", "label": _("DN Amount"), "fieldtype": "Currency", "width": 110},  # 2026-12-15
+		{"fieldname": "paid_by", "label": _("Paid By"), "fieldtype": "Data", "width": 80},  # 2026-12-15
+		{"fieldname": "payment_amount", "label": _("Paid Amount"), "fieldtype": "Currency", "width": 110},  # 2026-12-15
+		{"fieldname": "permission_status", "label": _("Permission Status"), "fieldtype": "Data", "width": 110},  # 2026-12-15
+		{"fieldname": "current_blocker", "label": _("Blocker"), "fieldtype": "Data", "width": 150},  # 2026-12-15
+		{"fieldname": "next_followup_date", "label": _("Next Follow-up"), "fieldtype": "Date", "width": 105},  # 2026-12-15
+		{"fieldname": "responsible_person", "label": _("Responsible"), "fieldtype": "Link", "options": "User", "width": 150},  # 2026-12-15
+		{"fieldname": "row_ageing_days", "label": _("Ageing (days)"), "fieldtype": "Int", "width": 90},  # 2026-12-15
+		{"fieldname": "sla_days", "label": _("SLA (days)"), "fieldtype": "Int", "width": 80},  # 2026-12-15
+		{"fieldname": "sla_breach", "label": _("SLA Breach"), "fieldtype": "Check", "width": 80},  # 2026-12-15
 	]

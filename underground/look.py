@@ -1,4 +1,4 @@
-# Last edited: 2026-12-11  (Dashboard Size (%) added - user: smaller dashboard; new: UG Dashboard look and the site form switch from UG Settings, for the boot)
+# Last edited: 2026-12-15  (phone_layout switch sent to the browser; 2026-12-11: Dashboard Size (%) added - user: smaller dashboard; new: UG Dashboard look and the site form switch from UG Settings, for the boot)
 # Copyright (c) 2026, huda and contributors
 """2026-12-11: UG Settings -> Dashboard Look (colours, tint, radius, fonts of the UG Dashboard page) and
 "Site Form: Hide Tabs of Later Stages". Nothing in code: underground.js turns these into --ug-* CSS variables."""
@@ -15,4 +15,5 @@ LOOK_FIELDS = ["theme_brand", "theme_brand_dark", "theme_brand_soft", "theme_bra
 def ui_settings():
 	s = frappe.get_single("UG Settings")
 	theme = {f: s.get(f) for f in LOOK_FIELDS if s.meta.has_field(f) and s.get(f) not in (None, "", 0)}
-	return {"theme": theme, "hide_later_tabs": cint(s.get("hide_later_tabs"))}
+	# 2026-12-15: + phone_layout - UG Settings switch for the compact form layout on phones (underground.js)
+	return {"theme": theme, "hide_later_tabs": cint(s.get("hide_later_tabs")), "phone_layout": cint(s.get("phone_layout"))}

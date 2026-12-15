@@ -1,4 +1,4 @@
-/* Last edited: 2026-12-11  (white page with bordered cards (user); smaller, like the TechPark dashboard (user): spacing and big type scale with UG Settings ->
+/* Last edited: 2026-12-15  (compact phone layout - UG Settings switch; 2026-12-11: white page with bordered cards (user); smaller, like the TechPark dashboard (user): spacing and big type scale with UG Settings ->
    Dashboard Size (%) via --ugd-s, small text keeps its size; full width; built to the user's dashboard design; every colour / font / radius / tint from UG Settings -> Dashboard Look) */
 /* UG Dashboard. 2026-12-11: hero with route line and T&D ring, pill tabs, labelled filters, tinted KPI and attention cards,
    white rounded panels, empty panels with an icon, SVG weekly progress, compact To do cards. Colours, tint, radius and
@@ -263,3 +263,71 @@ body[data-route="ug-dashboard"], body[data-route="ug-dashboard"] .page-container
 /* 2026-12-11: SVG sizes follow the dashboard size too (user: smaller, like TechPark) */
 .ugd-ring-card svg { width: calc(140px * var(--ugd-s)); height: calc(140px * var(--ugd-s)); flex: none; }
 .ugd-empty-panel svg { width: calc(96px * var(--ugd-s)); height: calc(96px * var(--ugd-s)); }
+
+/* 2026-12-15: user's ask - the dashboard looks better on a phone. Only when UG Settings -> Phone: Compact Form Layout is on
+   (underground.js puts "ug-phone" on the page for a phone screen). Sizes are the same --ugd-s scale as above. */
+body.ug-phone .ugd { gap: calc(14px * var(--ugd-s)); padding: calc(10px * var(--ugd-s)) var(--padding-sm) calc(32px * var(--ugd-s)); }  /* 2026-12-15: less space between blocks */
+body.ug-phone .ugd-tab { gap: calc(14px * var(--ugd-s)); }  /* 2026-12-15: same, inside a tab */
+/* 2026-12-15: hero - smaller, ring and its numbers side by side in a short card */
+body.ug-phone .ugd-hero { gap: calc(14px * var(--ugd-s)); padding: calc(18px * var(--ugd-s)) calc(16px * var(--ugd-s)) calc(30px * var(--ugd-s)); }
+body.ug-phone .ugd-hero-welcome { margin-top: calc(10px * var(--ugd-s)); font-size: var(--text-md); }
+body.ug-phone .ugd-hero-title { font-size: calc(28px * var(--ugd-s)); }
+body.ug-phone .ugd-hero-sub { font-size: var(--text-sm); margin-bottom: calc(12px * var(--ugd-s)); }
+body.ug-phone .ugd-hero-chip { font-size: var(--text-xs); padding: calc(6px * var(--ugd-s)) calc(10px * var(--ugd-s)); }
+body.ug-phone .ugd-ring-card { gap: calc(14px * var(--ugd-s)); padding: calc(12px * var(--ugd-s)) calc(14px * var(--ugd-s)); }
+body.ug-phone .ugd-ring-card svg { width: calc(96px * var(--ugd-s)); height: calc(96px * var(--ugd-s)); }
+/* 2026-12-15: tabs - text only, so all five fit on one line */
+body.ug-phone .ugd-tabs { flex-wrap: nowrap; gap: 2px; }
+body.ug-phone .ugd-tab-btn { padding: calc(8px * var(--ugd-s)) calc(4px * var(--ugd-s)); font-size: var(--text-sm); min-width: 0; }
+body.ug-phone .ugd-tab-btn .icon { display: none; }
+/* 2026-12-15: filters - two per row, shorter boxes */
+body.ug-phone .ugd-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(8px * var(--ugd-s)); }
+body.ug-phone .ugd-filter .control-label { margin-bottom: 2px; font-size: var(--text-xs); }
+body.ug-phone .ugd-filter .form-control { height: calc(36px * var(--ugd-s)); padding: calc(6px * var(--ugd-s)) calc(10px * var(--ugd-s)); font-size: var(--text-sm); }
+/* 2026-12-15: cards - less padding */
+body.ug-phone .ugd-card { padding: calc(14px * var(--ugd-s)); }
+body.ug-phone .ugd-card-head { margin-bottom: calc(10px * var(--ugd-s)); }
+body.ug-phone .ugd-card-title { font-size: var(--text-lg); }
+/* 2026-12-15: KPI cards - icon beside the label, smaller number */
+body.ug-phone .ugd-kpis, body.ug-phone .ugd-alerts { gap: calc(8px * var(--ugd-s)); }
+body.ug-phone .ugd-stat { flex-direction: row; align-items: center; gap: calc(10px * var(--ugd-s)); padding: calc(12px * var(--ugd-s)); }
+body.ug-phone .ugd-stat-icon { width: calc(34px * var(--ugd-s)); height: calc(34px * var(--ugd-s)); }
+body.ug-phone .ugd-stat-label { font-size: var(--text-xs); }
+body.ug-phone .ugd-stat-value { font-size: calc(28px * var(--ugd-s)); }
+/* 2026-12-15: Needs attention - shorter cards */
+body.ug-phone .ugd-alert { padding: calc(10px * var(--ugd-s)) calc(12px * var(--ugd-s)); }
+body.ug-phone .ugd-alert-label { font-size: var(--text-xs); }
+body.ug-phone .ugd-alert-value { font-size: calc(24px * var(--ugd-s)); margin-top: calc(4px * var(--ugd-s)); }
+body.ug-phone .ugd-alert-sub { font-size: var(--text-xs); }
+/* 2026-12-15: empty panels - short, small icon */
+body.ug-phone .ugd-empty-panel { min-height: 0; padding: calc(8px * var(--ugd-s)) 0; gap: calc(4px * var(--ugd-s)); }
+body.ug-phone .ugd-empty-panel svg { width: calc(56px * var(--ugd-s)); height: calc(56px * var(--ugd-s)); }
+body.ug-phone .ugd-empty-icon { width: calc(36px * var(--ugd-s)); height: calc(36px * var(--ugd-s)); }
+body.ug-phone .ugd-empty-title { font-size: var(--text-md); }
+body.ug-phone .ugd-empty-hint { font-size: var(--text-xs); }
+body.ug-phone .ugd-chart { min-height: 0; }
+/* 2026-12-15: weekly progress - fits the screen width, no sideways scroll */
+body.ug-phone .ugd-prog { min-width: 0; }
+/* 2026-12-15: To do - one short row per list: title and "Nothing pending" side by side */
+body.ug-phone .ugd-lists { gap: calc(8px * var(--ugd-s)); }
+body.ug-phone .ugd-todo { padding: calc(10px * var(--ugd-s)) calc(12px * var(--ugd-s)); gap: calc(6px * var(--ugd-s)); }
+body.ug-phone .ugd-todo:has(> .ugd-none) { flex-direction: row; align-items: center; justify-content: space-between; }
+body.ug-phone .ugd-dot-icon.lg { width: calc(30px * var(--ugd-s)); height: calc(30px * var(--ugd-s)); }
+body.ug-phone .ugd-todo-title { font-size: var(--text-sm); }
+body.ug-phone .ugd-none { font-size: var(--text-xs); flex: none; }
+/* 2026-12-15: other tabs (ROW, Finance, Areas) - count cards two per row instead of one */
+body.ug-phone .ugd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(8px * var(--ugd-s)); }
+body.ug-phone .ugd-section-title { font-size: var(--text-lg); margin-bottom: 0; }
+/* 2026-12-15: "No data yet." boxes - short */
+body.ug-phone .ugd-empty { padding: calc(10px * var(--ugd-s)) calc(6px * var(--ugd-s)); font-size: var(--text-xs); gap: calc(4px * var(--ugd-s)); }
+/* 2026-12-15: Project Manager-wise / Area-wise tables - tighter cells and a short bar, so less sideways scrolling */
+body.ug-phone .ugd-table-wrap { margin: 0 calc(-14px * var(--ugd-s)) calc(-14px * var(--ugd-s)); }
+body.ug-phone .ugd-table { font-size: var(--text-xs); }
+body.ug-phone .ugd-table th, body.ug-phone .ugd-table td { padding: calc(8px * var(--ugd-s)) calc(8px * var(--ugd-s)); }
+body.ug-phone .ugd-bar-cell { min-width: calc(60px * var(--ugd-s)); }
+/* 2026-12-15: PO to payment funnel - narrower label / amount columns */
+body.ug-phone .ugd-funnel { gap: calc(12px * var(--ugd-s)); }
+body.ug-phone .ugd-funnel-row { grid-template-columns: minmax(0, 0.8fr) 1fr minmax(0, 0.8fr); gap: calc(8px * var(--ugd-s)); }
+body.ug-phone .ugd-funnel-label, body.ug-phone .ugd-funnel-val { font-size: var(--text-xs); }
+/* 2026-12-15: map - a bit shorter, so the legend and the map fit on one screen */
+body.ug-phone .ugd-map { height: calc(320px * var(--ugd-s)); }

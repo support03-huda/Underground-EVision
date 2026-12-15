@@ -1,4 +1,4 @@
-# Last edited: 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
+# Last edited: 2026-12-15  (UG ROW Manager sees all sites; ROW money role lists: ROW Manager / COO / CFO / Accounts); 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
 # Copyright (c) 2026, huda and contributors
 """Shared helpers for the UG Fiber ERP: settings, stage SLA and alert recipients."""
 
@@ -41,6 +41,7 @@ ALL_SITE_ROLES = {
 	"UG Billing Invoicing",
 	"UG MIS",
 	"UG FF1 ATC",
+	"UG ROW Manager",  # 2026-12-15: ROW Manager works on every site's ROW tab
 	"UG Material",
 	"UG CFO",
 	"UG Accounts",
@@ -181,6 +182,11 @@ ROLE_DEFAULTS = {
 	"roles_invoice_approver": ["UG CFO", "UG Admin"],
 	"roles_grn_approver": ["UG Material", "UG MIS", "UG Admin"],
 	"roles_material_reco": ["UG Material", "UG MIS", "UG Project Manager", "UG Admin"],
+	# 2026-12-15: ROW money (ROW_update.docx): ROW Manager -> COO -> CFO -> Accounts
+	"roles_row_manager": ["UG ROW Manager", "UG Admin"],
+	"roles_row_coo": ["UG COO", "UG Admin"],
+	"roles_row_cfo": ["UG CFO", "UG Admin"],
+	"roles_row_accounts": ["UG Accounts", "UG Admin"],
 }
 
 

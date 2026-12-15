@@ -1,0 +1,32 @@
+{
+ "actions": [],
+ "creation": "2026-12-14 18:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "tile"
+ ],
+ "fields": [
+  {
+   "fieldname": "tile",
+   "fieldtype": "Select",
+   "label": "App Tile",
+   "options": "my_work\nassigned_sites\nmy_sites\nassign_survey\nsurvey\nmy_surveys\nmaterial_request\npayment_request\ndpr\nrow_status\nrow_sites\npunch_points\napprovals\nproject_review\nprogress\npending_actions\nescalations\nalerts",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-14 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "name": "UG Designation Tile",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

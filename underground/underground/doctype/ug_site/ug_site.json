@@ -201,6 +201,19 @@
   "row_overall_status",
   "sec_row_authorities",
   "row_authorities",
+  "sec_row_money",
+  "row_budget",
+  "row_projected_cost",
+  "row_budget_status",
+  "row_approved_budget",
+  "cb_row_money1",
+  "row_paid",
+  "row_pending",
+  "cb_row_money2",
+  "row_available",
+  "row_refundable_paid",
+  "row_airtel_paid",
+  "row_money_html",
   "tab_cwip",
   "sec_cwip",
   "cwip_id",
@@ -525,7 +538,7 @@
    "fieldtype": "Link",
    "label": "PM User",
    "options": "User",
-   "fetch_from": "project_manager.user",
+   "fetch_from": "project_manager.user_id",
    "read_only": 1,
    "hidden": 1,
    "permlevel": 1
@@ -535,7 +548,7 @@
    "fieldtype": "Link",
    "label": "Supervisor User",
    "options": "User",
-   "fetch_from": "supervisor.user",
+   "fetch_from": "supervisor.user_id",
    "read_only": 1,
    "hidden": 1,
    "permlevel": 1
@@ -1127,20 +1140,22 @@
    "fieldname": "project_manager",
    "fieldtype": "Link",
    "label": "Project Manager / RKBG SPOC",
-   "options": "UG Employee",
+   "options": "Employee",
    "in_standard_filter": 1,
    "description": "Gets the site to approve or reject (Assignments board).",
    "permlevel": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "ignore_user_permissions": 1
   },
   {
    "fieldname": "supervisor",
    "fieldtype": "Link",
    "label": "Supervisor",
-   "options": "UG Employee",
+   "options": "Employee",
    "in_standard_filter": 0,
    "description": "Gets the site to approve or reject (Assignments board).",
-   "permlevel": 1
+   "permlevel": 1,
+   "ignore_user_permissions": 1
   },
   {
    "fieldname": "cb_team1",
@@ -1150,8 +1165,9 @@
    "fieldname": "execution_spoc",
    "fieldtype": "Link",
    "label": "Execution SPOC",
-   "options": "UG Employee",
-   "permlevel": 1
+   "options": "Employee",
+   "permlevel": 1,
+   "ignore_user_permissions": 1
   },
   {
    "fieldname": "team_vendor",
@@ -1522,7 +1538,7 @@
    "label": "ROW Overall Status",
    "read_only": 1,
    "no_copy": 1,
-   "options": "Not Required\nPending\nAll Received",
+   "options": "Not Required\nPending\nAll Received\nRejected",
    "in_standard_filter": 0,
    "permlevel": 4
   },
@@ -1538,6 +1554,100 @@
    "label": "ROW Authorities",
    "options": "UG Site ROW Authority",
    "permlevel": 4
+  },
+  {
+   "fieldname": "sec_row_money",
+   "fieldtype": "Section Break",
+   "permlevel": 4,
+   "label": "ROW Budget & Payments",
+   "depends_on": "eval:doc.row_required=='Yes'",
+   "collapsible": 0
+  },
+  {
+   "fieldname": "row_budget",
+   "fieldtype": "Link",
+   "permlevel": 4,
+   "label": "ROW Budget",
+   "options": "UG ROW Budget",
+   "read_only": 1
+  },
+  {
+   "fieldname": "row_projected_cost",
+   "fieldtype": "Currency",
+   "label": "Total Projected ROW Cost",
+   "permlevel": 4,
+   "read_only": 1
+  },
+  {
+   "fieldname": "row_budget_status",
+   "fieldtype": "Data",
+   "label": "Budget Status",
+   "permlevel": 4,
+   "read_only": 1
+  },
+  {
+   "fieldname": "row_approved_budget",
+   "fieldtype": "Currency",
+   "permlevel": 4,
+   "label": "Approved ROW Budget",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_row_money1",
+   "fieldtype": "Column Break",
+   "permlevel": 4
+  },
+  {
+   "fieldname": "row_paid",
+   "fieldtype": "Currency",
+   "permlevel": 4,
+   "label": "ROW Paid",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "row_pending",
+   "fieldtype": "Currency",
+   "permlevel": 4,
+   "label": "Pending Payment Requests",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_row_money2",
+   "fieldtype": "Column Break",
+   "permlevel": 4
+  },
+  {
+   "fieldname": "row_available",
+   "fieldtype": "Currency",
+   "permlevel": 4,
+   "label": "Available ROW Budget",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "row_refundable_paid",
+   "fieldtype": "Currency",
+   "permlevel": 4,
+   "label": "Refundable Paid (SD / BG)",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "row_airtel_paid",
+   "fieldtype": "Currency",
+   "permlevel": 4,
+   "label": "Paid by Airtel",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "row_money_html",
+   "fieldtype": "HTML",
+   "permlevel": 4,
+   "label": "ROW Money Records"
   },
   {
    "fieldname": "sec_survey_approval",
@@ -3208,7 +3318,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-12 16:30:00.000000",
+ "modified": "2026-12-15 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",
@@ -4046,6 +4156,44 @@
    "role": "UG Group Advisor",
    "read": 1,
    "permlevel": 9
+  },
+  {
+   "role": "UG ROW Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1
+  },
+  {
+   "role": "UG ROW Manager",
+   "read": 1,
+   "permlevel": 1
+  },
+  {
+   "role": "UG ROW Manager",
+   "read": 1,
+   "permlevel": 2
+  },
+  {
+   "role": "UG ROW Manager",
+   "read": 1,
+   "permlevel": 3
+  },
+  {
+   "role": "UG ROW Manager",
+   "read": 1,
+   "permlevel": 5
+  },
+  {
+   "role": "UG ROW Manager",
+   "read": 1,
+   "permlevel": 6
+  },
+  {
+   "role": "UG ROW Manager",
+   "read": 1,
+   "write": 1,
+   "permlevel": 4
   }
  ],
  "row_format": "Dynamic",

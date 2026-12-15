@@ -1,0 +1,453 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-15 13:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-15 13:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "owner": "Administrator",
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "name": "UG ROW Payment Request",
+ "autoname": "naming_series:",
+ "title_field": "node_id",
+ "track_changes": 1,
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "share": 1
+  },
+  {
+   "role": "UG Admin",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "share": 1
+  },
+  {
+   "role": "UG ROW Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "UG COO",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1
+  },
+  {
+   "role": "UG CFO",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1
+  },
+  {
+   "role": "UG Accounts",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1
+  },
+  {
+   "role": "UG Group Director",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1
+  },
+  {
+   "role": "UG Management Representative",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "export": 1
+  }
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "ROWP-.YYYY.-",
+   "default": "ROWP-.YYYY.-",
+   "reqd": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "ug_site",
+   "fieldtype": "Link",
+   "label": "UG Site",
+   "options": "UG Site",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "ignore_user_permissions": 1
+  },
+  {
+   "fieldname": "row_budget",
+   "fieldtype": "Link",
+   "label": "ROW Budget",
+   "options": "UG ROW Budget",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_site",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "node_id",
+   "fieldtype": "Data",
+   "label": "Node ID",
+   "fetch_from": "ug_site.node_id",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "node_name",
+   "fieldtype": "Data",
+   "label": "Node Name",
+   "fetch_from": "ug_site.node_name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_request",
+   "fieldtype": "Section Break",
+   "label": "Request"
+  },
+  {
+   "fieldname": "purpose",
+   "fieldtype": "Link",
+   "label": "Purpose of Payment",
+   "options": "UG ROW Payment Purpose",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Requested Amount",
+   "options": "INR",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "authority_type",
+   "fieldtype": "Link",
+   "label": "Authority Type",
+   "options": "ROW Authority Type"
+  },
+  {
+   "fieldname": "row_authority",
+   "fieldtype": "Link",
+   "label": "Authority Office",
+   "options": "ROW Authority"
+  },
+  {
+   "fieldname": "cb_request",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "justification",
+   "fieldtype": "Small Text",
+   "label": "Justification",
+   "reqd": 1
+  },
+  {
+   "fieldname": "demand_note_no",
+   "fieldtype": "Data",
+   "label": "Demand Note No"
+  },
+  {
+   "fieldname": "airtel_ticket_no",
+   "fieldtype": "Data",
+   "label": "Airtel Ticket No"
+  },
+  {
+   "fieldname": "supporting_document",
+   "fieldtype": "Attach",
+   "label": "Supporting Document"
+  },
+  {
+   "fieldname": "cb_request2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "counts_against_budget",
+   "fieldtype": "Check",
+   "label": "Counts Against ROW Budget",
+   "fetch_from": "purpose.counts_against_budget",
+   "read_only": 1
+  },
+  {
+   "fieldname": "refundable",
+   "fieldtype": "Check",
+   "label": "Refundable (SD / BG)",
+   "fetch_from": "purpose.refundable",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_check",
+   "fieldtype": "Section Break",
+   "label": "Budget Check"
+  },
+  {
+   "fieldname": "approved_budget",
+   "fieldtype": "Currency",
+   "label": "Approved Budget",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "paid_so_far",
+   "fieldtype": "Currency",
+   "label": "Paid So Far",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_check",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "other_pending",
+   "fieldtype": "Currency",
+   "label": "Other Pending Requests",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "available_budget",
+   "fieldtype": "Currency",
+   "label": "Available Budget (before this request)",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_approval",
+   "fieldtype": "Section Break",
+   "label": "Approval"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nPending COO\nPending CFO\nApproved\nNeeds Correction\nRejected",
+   "default": "Draft",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "sent_by",
+   "fieldtype": "Link",
+   "label": "Sent By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sent_on",
+   "fieldtype": "Datetime",
+   "label": "Sent On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_coo",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "coo_decision",
+   "fieldtype": "Select",
+   "label": "COO Decision",
+   "options": "\nApproved\nRejected\nNeeds Correction",
+   "read_only": 1
+  },
+  {
+   "fieldname": "coo_by",
+   "fieldtype": "Link",
+   "label": "COO",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "coo_on",
+   "fieldtype": "Datetime",
+   "label": "COO Decided On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "coo_remarks",
+   "fieldtype": "Small Text",
+   "label": "COO Remarks",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_cfo",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cfo_decision",
+   "fieldtype": "Select",
+   "label": "CFO Decision",
+   "options": "\nApproved\nRejected\nNeeds Correction",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cfo_by",
+   "fieldtype": "Link",
+   "label": "CFO",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cfo_on",
+   "fieldtype": "Datetime",
+   "label": "CFO Decided On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cfo_remarks",
+   "fieldtype": "Small Text",
+   "label": "CFO Remarks",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payment_status",
+   "fieldtype": "Select",
+   "label": "Payment",
+   "options": "Unpaid\nPaid",
+   "default": "Unpaid",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sec_release",
+   "fieldtype": "Section Break",
+   "label": "Payment Release (Accounts)",
+   "depends_on": "eval:doc.status=='Approved'"
+  },
+  {
+   "fieldname": "payment_date",
+   "fieldtype": "Date",
+   "label": "Payment Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payment_mode",
+   "fieldtype": "Link",
+   "label": "Payment Mode",
+   "options": "UG Payment Mode",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reference_no",
+   "fieldtype": "Data",
+   "label": "DD / UTR / Reference No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_release",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "released_amount",
+   "fieldtype": "Currency",
+   "label": "Amount Released",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "released_by",
+   "fieldtype": "Link",
+   "label": "Released By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payment_proof",
+   "fieldtype": "Attach",
+   "label": "Payment Proof",
+   "read_only": 1
+  }
+ ],
+ "field_order": [
+  "naming_series",
+  "ug_site",
+  "row_budget",
+  "cb_site",
+  "node_id",
+  "node_name",
+  "sec_request",
+  "purpose",
+  "amount",
+  "authority_type",
+  "row_authority",
+  "cb_request",
+  "justification",
+  "demand_note_no",
+  "airtel_ticket_no",
+  "supporting_document",
+  "cb_request2",
+  "counts_against_budget",
+  "refundable",
+  "sec_check",
+  "approved_budget",
+  "paid_so_far",
+  "cb_check",
+  "other_pending",
+  "available_budget",
+  "sec_approval",
+  "status",
+  "sent_by",
+  "sent_on",
+  "cb_coo",
+  "coo_decision",
+  "coo_by",
+  "coo_on",
+  "coo_remarks",
+  "cb_cfo",
+  "cfo_decision",
+  "cfo_by",
+  "cfo_on",
+  "cfo_remarks",
+  "payment_status",
+  "sec_release",
+  "payment_date",
+  "payment_mode",
+  "reference_no",
+  "cb_release",
+  "released_amount",
+  "released_by",
+  "payment_proof"
+ ]
+}

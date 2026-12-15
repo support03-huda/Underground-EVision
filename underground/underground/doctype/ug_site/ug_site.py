@@ -1,4 +1,4 @@
-# Last edited: 2026-12-12  (FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-15  (Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -44,12 +44,13 @@ SURVEY_APPROVAL_FIELDS = ("survey_approval_status", "survey_done_by", "survey_ap
 # People assigned to a site who must approve it: site field, approval field prefix, their master
 # record, and the site field holding their login.
 ASSIGNMENTS = {
-	"Project Manager": {"field": "project_manager", "prefix": "pm", "doctype": "UG Employee",
-	                    "name_field": "employee_name", "user_field": "pm_user"},
-	"Supervisor": {"field": "supervisor", "prefix": "sup", "doctype": "UG Employee",
-	               "name_field": "employee_name", "user_field": "supervisor_user"},
+	# 2026-12-14: PM / Supervisor are Employees (UG Employee retired); user_col / email_col = their login and email fields
+	"Project Manager": {"field": "project_manager", "prefix": "pm", "doctype": "Employee", "name_field": "employee_name",
+	                    "user_field": "pm_user", "user_col": "user_id", "email_col": "company_email"},
+	"Supervisor": {"field": "supervisor", "prefix": "sup", "doctype": "Employee", "name_field": "employee_name",
+	               "user_field": "supervisor_user", "user_col": "user_id", "email_col": "company_email"},
 	"Vendor": {"field": "execution_vendor", "prefix": "vendor", "doctype": "UG Vendor",
-	           "name_field": "vendor_name", "user_field": "vendor_user"},
+	           "name_field": "vendor_name", "user_field": "vendor_user", "user_col": "user", "email_col": "email"},
 }
 
 
@@ -733,10 +734,21 @@ class UGSite(Document):
 		"""2026-12-12: ROW from the site's ROW table (ROW Application removed): a permission letter ticks Permission
 		Received, a demand note fills its received date (today) when empty."""
 		rows = self.row_authorities if self.row_required != "No" else []
-		for row in rows:
-			row.permission_received = 1 if row.permission_letter else 0
-			if row.demand_note_pdf and not row.demand_note_received_date:
-				row.demand_note_received_date = today()
+		# 2026-12-15: ROW flow per authority (application / demand note / payment / permission / ageing + SLA) -
+		# underground.row; the nightly refresh (no doc before save, not new) only recalculates, never stops
+		from underground.row import apply_row_rules
+
+		strict = self.is_new() or bool(self.get_doc_before_save())
+		self.row_airtel_paid = apply_row_rules(self, rows, strict)
+		self.row_projected_cost = sum(flt(r.row_amount) for r in rows)  # 2026-12-15: Total Projected ROW Cost (ROW tab)
+		if not self.is_new():  # 2026-12-15: ROW Budget & Payments recalculated, so a save never writes old totals back
+			from underground import row_money
+
+			approved, t, free = row_money.available(self.name)
+			self.row_budget = row_money.budget_of(self.name)
+			self.row_budget_status = frappe.db.get_value(row_money.BUDGET, self.row_budget, "status") if self.row_budget else None  # 2026-12-15
+			self.row_approved_budget, self.row_paid, self.row_pending = approved, t.paid, t.pending
+			self.row_available, self.row_refundable_paid = free if approved else 0, t.refundable
 		self.row_count = len(rows)
 		# Job ID may be entered once an application is attached (or a permission is in)
 		self.flags.row_submitted = any(row.application_pdf or row.permission_received for row in rows)
@@ -749,6 +761,8 @@ class UGSite(Document):
 			self.row_overall_status = "Not Required"
 		elif rows and all(row.permission_received for row in rows):
 			self.row_overall_status = "All Received"
+		elif any(row.permission_status == "Rejected" for row in rows):  # 2026-12-15: an authority refused permission
+			self.row_overall_status = "Rejected"
 		else:
 			self.row_overall_status = "Pending" if self.row_required == "Yes" or rows else ""
 
@@ -1525,7 +1539,8 @@ def send_assignment_request(site, kind):
 	from frappe.utils import get_url_to_form
 
 	a = ASSIGNMENTS[kind]
-	person = frappe.db.get_value(a["doctype"], site.get(a["field"]), [a["name_field"], "user", "email"], as_dict=True)
+	person = frappe.db.get_value(a["doctype"], site.get(a["field"]),  # 2026-12-14: field names per master
+	                             [a["name_field"], f'{a["user_col"]} as user', f'{a["email_col"]} as email'], as_dict=True)
 	if not person:
 		return
 	name = person.get(a["name_field"])

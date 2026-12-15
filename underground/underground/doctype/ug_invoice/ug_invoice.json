@@ -279,10 +279,11 @@
    "fieldname": "project_manager",
    "fieldtype": "Link",
    "label": "Project Manager",
-   "options": "UG Employee",
+   "options": "Employee",
    "fetch_from": "ug_site.project_manager",
    "read_only": 1,
-   "in_standard_filter": 0
+   "in_standard_filter": 0,
+   "ignore_user_permissions": 1
   },
   {
    "fieldname": "sec_milestones",
@@ -850,7 +851,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-12 17:30:00.000000",
+ "modified": "2026-12-14 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Invoice",
