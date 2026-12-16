@@ -101,3 +101,5 @@ underground.patches.survey_pm_then_coo
 underground.patches.material_request_approval
 # 2026-12-16: admin has full access - ERPNext / HR manager roles on the Admin designation
 underground.patches.admin_full_access
+# 2026-12-16: ROW length / rate / amount once per site (was per authority row)
+underground.patches.row_site_length_rate

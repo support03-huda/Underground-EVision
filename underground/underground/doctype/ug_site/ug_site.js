@@ -1,4 +1,4 @@
-// Last edited: 2026-12-16  (Material Request / Outward buttons only for who may use them - no permission popup; survey approval buttons for the PM, then the COO; punch point dialog Responsible Party from the dropdown master; survey details read-only except for the assigned survey person; PM / Supervisor / Vendor read-only once sent for approval, until rejected; 2026-12-15: ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-16  (ROW Length x Rate / m once for the site - ROW Amount live; Material Request / Outward buttons only for who may use them - no permission popup; survey approval buttons for the PM, then the COO; punch point dialog Responsible Party from the dropdown master; survey details read-only except for the assigned survey person; PM / Supervisor / Vendor read-only once sent for approval, until rejected; 2026-12-15: ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -1801,24 +1801,23 @@ frappe.ui.form.on("UG Site ROW Authority", {
 			frappe.model.set_value(cdt, cdn, "demand_note_received_date", frappe.datetime.get_today());
 		}
 	},
-	row_length_m: ug_row_amount,  // 2026-12-15: Amount = Length x Rate / m, live (budget made in the ROW tab)
-	rate_per_m: ug_row_amount,  // 2026-12-15
-	authority_type(frm, cdt, cdn) {  // 2026-12-15: rate from ROW Authority Type -> Rate / m when empty
+	// 2026-12-16: an authority row's rate is the site's one Rate / m now (UG Site -> ROW Length, Rate and Amount):
+	// the first authority type's rate fills it when it is empty
+	authority_type(frm, cdt, cdn) {
 		const row = locals[cdt][cdn];
-		if (!row.authority_type || flt(row.rate_per_m)) return;
+		if (!row.authority_type || flt(frm.doc.row_rate_per_m)) return;
 		frappe.db.get_value("ROW Authority Type", row.authority_type, "rate_per_m").then(({ message }) =>
-			frappe.model.set_value(cdt, cdn, "rate_per_m", flt((message || {}).rate_per_m)));
+			frm.set_value("row_rate_per_m", flt((message || {}).rate_per_m)));
 	},
-	row_authorities_remove: (frm) => ug_row_total(frm),  // 2026-12-15
 });
 
-// 2026-12-15: one ROW row's Amount, then the site's Total Projected ROW Cost
-function ug_row_amount(frm, cdt, cdn) {
-	const row = locals[cdt][cdn];
-	frappe.model.set_value(cdt, cdn, "row_amount", flt(row.row_length_m) * flt(row.rate_per_m)).then(() => ug_row_total(frm));
-}
-function ug_row_total(frm) {  // 2026-12-15: sum of the ROW rows' Amount
-	frm.set_value("row_projected_cost", (frm.doc.row_authorities || []).reduce((s, r) => s + flt(r.row_amount), 0));
+// 2026-12-16: user - one ROW Length x Rate / m for all the site's authorities = ROW Amount (Total Projected ROW Cost), live
+frappe.ui.form.on("UG Site", {
+	row_length_m: (frm) => ug_row_total(frm),
+	row_rate_per_m: (frm) => ug_row_total(frm),
+});
+function ug_row_total(frm) {  // 2026-12-16: was the sum of the authority rows' Amount
+	frm.set_value("row_projected_cost", flt(frm.doc.row_length_m) * flt(frm.doc.row_rate_per_m));
 }
 
 // 2026-12-15: ROW tab -> ROW Budget & Payments: the site's ROW Budget, payment requests and budget extensions with

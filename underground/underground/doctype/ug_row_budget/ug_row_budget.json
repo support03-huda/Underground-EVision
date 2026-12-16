@@ -6,7 +6,7 @@
  "engine": "InnoDB",
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-15 15:00:00.000000",
+ "modified": "2026-12-16 17:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "owner": "Administrator",
@@ -149,7 +149,7 @@
   {
    "fieldname": "total_length_m",
    "fieldtype": "Float",
-   "label": "Total ROW Length (m)",
+   "label": "ROW Length (m)",
    "read_only": 1
   },
   {
@@ -321,6 +321,13 @@
    "label": "Paid Outside the Budget",
    "options": "INR",
    "read_only": 1
+  },
+  {
+   "fieldname": "rate_per_m",
+   "fieldtype": "Currency",
+   "label": "Rate / m",
+   "options": "INR",
+   "read_only": 1
   }
  ],
  "field_order": [
@@ -332,6 +339,7 @@
   "sec_lines",
   "lines",
   "total_length_m",
+  "rate_per_m",
   "cb_total",
   "projected_cost",
   "sec_approval",

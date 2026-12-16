@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (a payment request is sent only with Send for Approval, from the desk or the app's My Work; 2026-12-15: app_work: ROW work for the mobile app; budget made from the ROW tab: send_site_budget, site budget status; new: ROW budget, payment requests and budget extensions - ROW Manager -> COO -> CFO -> Accounts)
+# Last edited: 2026-12-16  (ROW budget from the site's one length x rate; a payment request is sent only with Send for Approval, from the desk or the app's My Work; 2026-12-15: app_work: ROW work for the mobile app; budget made from the ROW tab: send_site_budget, site budget status; new: ROW budget, payment requests and budget extensions - ROW Manager -> COO -> CFO -> Accounts)
 # Copyright (c) 2026, huda and contributors
 """2026-12-15: ROW money, per the client's ROW flow (ROW_update.docx, part 2).
 
@@ -97,22 +97,24 @@ def refresh(site):
 
 @frappe.whitelist(methods=["POST"])
 def send_site_budget(site):
-	"""2026-12-15: "Send ROW Budget for Approval" in the UG Site's ROW tab - the ROW rows (length x rate) become the
+	"""2026-12-15: "Send ROW Budget for Approval" in the UG Site's ROW tab - the site's ROW Length x Rate / m (2026-12-16: one figure for all authorities) becomes the
 	site's ROW Budget (made the first time, refreshed when it was sent back / rejected) and it goes to the COO."""
 	if not can(MANAGER):
 		frappe.throw(_("Only the ROW Manager sends the ROW budget."), frappe.PermissionError)
 	frappe.has_permission("UG Site", "read", site, throw=True)
 	s = frappe.get_doc("UG Site", site)
-	rows = [r for r in s.row_authorities if flt(r.row_amount)] if s.row_required != "No" else []  # 2026-12-15: costed rows
-	if not rows:
-		frappe.throw(_("Enter the Length (m) and Rate / m on the ROW rows first, then save the site."))
+	# 2026-12-16: the site's one ROW Length x Rate / m (same for all its authorities)
+	rows = list(s.row_authorities) if s.row_required != "No" else []
+	if not rows or not flt(s.get("row_projected_cost")):
+		frappe.throw(_("Enter the ROW Length (m) and Rate / m in the site's ROW tab first, then save the site."))
 	name = budget_of(site)
 	doc = frappe.get_doc(BUDGET, name) if name else frappe.new_doc(BUDGET)
 	if name and doc.status not in EDITABLE + ("Rejected",):  # 2026-12-15: already with COO / CFO, or approved
 		frappe.throw(_("ROW Budget {0} is {1}. For more money raise a ROW Budget Extension.").format(name, _(doc.status)))
 	doc.ug_site = site
-	doc.set("lines", [{"authority_type": r.authority_type, "row_authority": r.row_authority,
-	                   "row_length_m": r.row_length_m, "rate_per_m": r.rate_per_m} for r in rows])  # 2026-12-15: copy of ROW tab
+	# 2026-12-16: the authorities are listed; the length and rate are the site's one figure
+	doc.set("lines", [{"authority_type": r.authority_type, "row_authority": r.row_authority} for r in rows])
+	doc.total_length_m, doc.rate_per_m = flt(s.row_length_m), flt(s.row_rate_per_m)
 	doc.flags.ug_row_send = True  # 2026-12-15: validate totals it and marks it sent to the COO
 	doc.save(ignore_permissions=True)
 	return doc.status

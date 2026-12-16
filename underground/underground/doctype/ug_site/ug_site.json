@@ -199,11 +199,16 @@
   "cb_row1",
   "row_count",
   "row_overall_status",
+  "sec_row_cost",
+  "row_length_m",
+  "cb_row_cost1",
+  "row_rate_per_m",
+  "cb_row_cost2",
+  "row_projected_cost",
   "sec_row_authorities",
   "row_authorities",
   "sec_row_money",
   "row_budget",
-  "row_projected_cost",
   "row_budget_status",
   "row_approved_budget",
   "cb_row_money1",
@@ -1574,7 +1579,7 @@
   {
    "fieldname": "row_projected_cost",
    "fieldtype": "Currency",
-   "label": "Total Projected ROW Cost",
+   "label": "ROW Amount (Total Projected ROW Cost)",
    "permlevel": 4,
    "read_only": 1
   },
@@ -3283,6 +3288,36 @@
    "read_only": 1,
    "permlevel": 2,
    "depends_on": "eval:doc.survey_start_photo || doc.survey_end_photo"
+  },
+  {
+   "fieldname": "sec_row_cost",
+   "fieldtype": "Section Break",
+   "label": "ROW Length, Rate and Amount",
+   "depends_on": "eval:doc.row_required!='No'",
+   "permlevel": 4
+  },
+  {
+   "fieldname": "row_length_m",
+   "fieldtype": "Float",
+   "label": "ROW Length (m)",
+   "permlevel": 4
+  },
+  {
+   "fieldname": "cb_row_cost1",
+   "fieldtype": "Column Break",
+   "permlevel": 4
+  },
+  {
+   "fieldname": "row_rate_per_m",
+   "fieldtype": "Currency",
+   "label": "Rate / m",
+   "options": "INR",
+   "permlevel": 4
+  },
+  {
+   "fieldname": "cb_row_cost2",
+   "fieldtype": "Column Break",
+   "permlevel": 4
   }
  ],
  "index_web_pages_for_search": 0,
@@ -3318,7 +3353,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-16 12:00:00.000000",
+ "modified": "2026-12-16 17:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

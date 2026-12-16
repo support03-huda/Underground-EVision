@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-16  (ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -751,11 +751,11 @@ class UGSite(Document):
 				if row.authority_type not in listed:
 					self.append("row_authorities", {"authority_type": row.authority_type})
 					listed.add(row.authority_type)
-		total = sum(flt(row.row_length_m) for row in self.row_authorities)
+		# 2026-12-16: one ROW length for the whole site (all its authorities), not split per authority row
+		total = flt(self.get("row_length_m"))
 		route = flt(self.survey_length) or flt(self.kmz_route_length) or flt(self.po_civil_length)
 		if total and route and total > route + 0.5:
-			frappe.throw(_("The ROW authorities' lengths add up to {0} m, more than the route length {1} m. "
-			               "Split the {1} m between them.").format(round(total, 1), round(route, 1)))
+			frappe.throw(_("The ROW length {0} m is more than the route length {1} m.").format(round(total, 1), round(route, 1)))
 
 	def check_length_extension(self):
 		"""Survey length over the PO civil length (e.g. 500 m against 478 m): the survey team says
@@ -814,7 +814,11 @@ class UGSite(Document):
 
 		strict = self.is_new() or bool(self.get_doc_before_save())
 		self.row_airtel_paid = apply_row_rules(self, rows, strict)
-		self.row_projected_cost = sum(flt(r.row_amount) for r in rows)  # 2026-12-15: Total Projected ROW Cost (ROW tab)
+		# 2026-12-16: user - ROW Length x Rate / m once for the site (same for all its authorities); an empty rate takes
+		# the first authority type's ROW Authority Type -> Rate / m
+		if rows and not flt(self.get("row_rate_per_m")):
+			self.row_rate_per_m = flt(frappe.db.get_value("ROW Authority Type", rows[0].authority_type, "rate_per_m"))
+		self.row_projected_cost = flt(self.get("row_length_m")) * flt(self.get("row_rate_per_m")) if rows else 0
 		if not self.is_new():  # 2026-12-15: ROW Budget & Payments recalculated, so a save never writes old totals back
 			from underground import row_money
 

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-15  (ROW rows carry Rate / m and Amount - the budget is made in the ROW tab; new: ROW tracking rules for each authority row of a UG Site - ROW_update.docx part 1)
+# Last edited: 2026-12-16  (length / rate / amount once per site, not per authority row; 2026-12-15: ROW rows carry Rate / m and Amount - the budget is made in the ROW tab; new: ROW tracking rules for each authority row of a UG Site - ROW_update.docx part 1)
 # Copyright (c) 2026, huda and contributors
 """2026-12-15: the UG Site ROW table, per the client's ROW flow: application (reject -> reapply, earlier ones kept),
 demand note (received -> sent to Airtel -> paid), payment, SD / BG, permission, follow-up, and the calculated ROW
@@ -22,9 +22,8 @@ def apply_row_rules(site, rows, strict=True):
 	sla = {k: t.expected_days for k, t in types.items()}  # 2026-12-15: SLA days per authority type
 	for row in rows:
 		label = row.row_authority or row.authority_type  # 2026-12-15: names the row in messages
-		if not flt(row.rate_per_m) and row.authority_type in types:  # 2026-12-15 (budget in ROW tab): type's rate when empty
-			row.rate_per_m = flt(types[row.authority_type].rate_per_m)
-		row.row_amount = flt(row.row_length_m) * flt(row.rate_per_m)  # 2026-12-15: projected cost = length x rate
+		# 2026-12-16: user - length, rate and amount are one figure for all the site's authorities (UG Site -> ROW
+		# Length / Rate / m / ROW Amount), no longer per row - the per-row rate fill and amount are gone
 		_application(row, old_rows.get(row.name), label, strict)
 		_demand_note(row)
 		if strict and row.payment_required and row.demand_note_paid_date and not (row.paid_by and flt(row.payment_amount)):
