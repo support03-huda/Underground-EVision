@@ -1,4 +1,4 @@
-# Last edited: 2026-12-15  (Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-16  (survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -36,9 +36,15 @@ LINKED_DOCTYPES = ("UG Daily Progress", "UG Punch Point", "UG Material Request")
 # 2026-12-01: survey approval - who approves (UG Settings "Who Can Do What"), and the survey fields whose change after
 # an approval / rejection asks for approval again
 SURVEY_APPROVE_KEY = "roles_survey_approve"
+# 2026-12-16: user's rule - a survey is approved by the site's PM first, then the COO (Approve Survey roles)
+SURVEY_PM_STEP = "Pending"  # waiting for the site's PM
+SURVEY_COO_STEP = "Pending COO"  # the PM approved, waiting for the COO
 SURVEY_WORK_FIELDS = ("survey_status", "survey_actual_date", "survey_length", "survey_tapping_point", "survey_start_latitude",
                       "survey_start_longitude", "survey_latitude", "survey_longitude", "survey_remarks",
                       "length_extension_recommendation", "length_extension_reason", "recommended_length")
+# 2026-12-16: user's rule - the PM only plans the survey and picks who does it; these are filled by the assigned person
+SURVEY_TEAM_FIELDS = SURVEY_WORK_FIELDS + ("site_feasibility", "non_feasibility_reason")
+SURVEY_TEAM_TABLES = {"survey_photos": "photo", "survey_authorities": "authority_type"}  # table: the column compared
 SURVEY_APPROVAL_FIELDS = ("survey_approval_status", "survey_done_by", "survey_approved_by", "survey_approved_on",
                           "survey_rejection_reason")
 # People assigned to a site who must approve it: site field, approval field prefix, their master
@@ -52,6 +58,9 @@ ASSIGNMENTS = {
 	"Vendor": {"field": "execution_vendor", "prefix": "vendor", "doctype": "UG Vendor",
 	           "name_field": "vendor_name", "user_field": "vendor_user", "user_col": "user", "email_col": "email"},
 }
+
+# 2026-12-16: assignment statuses in which the person may still be changed: not sent yet, or rejected
+REASSIGN_OPEN = (None, "", "Not Sent", "Rejected", "Rejected by COO")
 
 
 def make_project_id(on_date=None, work_type=None, district=None):
@@ -83,6 +92,7 @@ class UGSite(Document):
 
 	def validate(self):
 		self.check_section_locks()  # 2026-12-01: first, before anything below changes a field
+		self.check_survey_owner()  # 2026-12-16: survey details only by the assigned survey person
 		# 2026-11-27: a removed KMZ / PO takes the details read from it (underground.cleanup)
 		from underground.cleanup import site_attachments
 
@@ -96,6 +106,7 @@ class UGSite(Document):
 		self.reset_deployment_plan()  # 2026-12-01
 		self.check_survey_approval()  # 2026-12-01
 		self.assign_zone()
+		self.check_assignment_locks()  # 2026-12-16: no reassigning while it waits for / has approval
 		self.request_approvals()
 		self.check_cable_ids()
 		self.node_id = (self.node_id or "").strip() or None
@@ -314,6 +325,47 @@ class UGSite(Document):
 				indicator="orange",
 				alert=True,
 			)
+
+	def onload(self):
+		# 2026-12-16: the form shows each assignment field read-only while it is locked (check_assignment_locks)
+		self.set_onload("assign_locked", {a["field"]: int(bool(self.get(a["field"])) and self.get(f"{a['prefix']}_approval_status") not in REASSIGN_OPEN)
+		                                   for a in ASSIGNMENTS.values()})
+		# 2026-12-16: survey details read-only for everyone but the assigned survey person
+		self.set_onload("survey_team_fields", [*SURVEY_TEAM_FIELDS, *SURVEY_TEAM_TABLES] if self.survey_owner_only() else [])
+		self.set_onload("survey_decider", survey_decider(self))  # 2026-12-16: Approve / Reject Survey buttons for this step
+
+	def survey_owner_only(self):
+		"""2026-12-16: True when a survey person is assigned and someone else has the form."""
+		owner = self.survey_assigned_to
+		return bool(owner) and frappe.session.user not in (owner, "Administrator") and not self.flags.ignore_survey_owner
+
+	def check_survey_owner(self):
+		"""2026-12-16: test run - the PM gave the survey to the survey team, then was asked for the length, lat / long and
+		photos. The survey details are now the assigned person's only; the PM keeps the planned date and the assignment."""
+		before = self.get_doc_before_save()
+		if self.is_new() or not before or not self.survey_owner_only():
+			return
+		col = lambda doc, table: [r.get(SURVEY_TEAM_TABLES[table]) for r in doc.get(table) or []]
+		if any(self.changed(f) for f in SURVEY_TEAM_FIELDS) or any(col(self, t) != col(before, t) for t in SURVEY_TEAM_TABLES):
+			name = frappe.db.get_value("User", self.survey_assigned_to, "full_name") or self.survey_assigned_to
+			frappe.throw(_("The survey details are filled by {0}, who is assigned the survey. You can change the planned date "
+			               "and who does the survey.").format(frappe.bold(name)), title=_("Survey Team's Part"))
+
+	def check_assignment_locks(self):
+		"""2026-12-16: user's rule - once a PM / Supervisor / Vendor is sent for approval it cannot be changed or removed
+		(waiting, accepted or closed); only after it is rejected may the person who assigns it pick someone else."""
+		if self.is_new() or self.flags.allow_reassign:
+			return
+		before = self.get_doc_before_save()
+		if not before:
+			return
+		for kind, a in ASSIGNMENTS.items():
+			old = before.get(a["field"])
+			status = before.get(f"{a['prefix']}_approval_status")
+			if old and old != self.get(a["field"]) and status not in REASSIGN_OPEN:
+				msg = _("{0} {1} is {2}: it can be changed only after it is rejected.")
+				name = frappe.db.get_value(a["doctype"], old, a["name_field"]) or old  # 2026-12-16: the person's name, not the ID
+				frappe.throw(msg.format(_(kind), frappe.bold(name), _(status)), title=_("Assignment Locked"))
 
 	def request_approvals(self):
 		"""A newly assigned Project Manager, Supervisor or Vendor, or a new KMZ on a site they hold, needs their
@@ -567,12 +619,15 @@ class UGSite(Document):
 			return
 		user = frappe.session.user
 		self.survey_done_by = user
-		if can(SURVEY_APPROVE_KEY):
+		# 2026-12-16: PM first, then the COO. A survey the site's PM sent himself (or a site with no PM) starts at the COO;
+		# the PM who also holds the COO's approval is approved at once
+		pm_done = user == self.pm_user or not self.pm_user
+		if pm_done and can(SURVEY_APPROVE_KEY):
 			self.update({"survey_approval_status": "Approved", "survey_approved_by": user,
 			             "survey_approved_on": frappe.utils.now_datetime(), "survey_rejection_reason": None})
 		else:
-			self.update({"survey_approval_status": "Pending", "survey_approved_by": None, "survey_approved_on": None,
-			             "survey_rejection_reason": None})
+			self.update({"survey_approval_status": SURVEY_COO_STEP if pm_done else SURVEY_PM_STEP, "survey_approved_by": None,
+			             "survey_approved_on": None, "survey_rejection_reason": None})
 			self.flags.survey_approval_request = True
 
 	def set_booking_lines(self):
@@ -606,7 +661,7 @@ class UGSite(Document):
 		"""2026-12-10: Start / End Point Photo of the survey: the start and end latitude / longitude are read from the
 		photo (GPS tags or the geo-tag stamp), and each is checked against the KMZ (red when farther than
 		UG Settings -> Photo Max Distance (km))."""
-		from underground.utils import distance_flag, nearest_km, photo_location, site_points
+		from underground.utils import distance_flag, distance_text, get_setting, nearest_km, photo_location, site_points
 
 		checks = []
 		for photo, lat, lon, label, kmz in (
@@ -634,14 +689,33 @@ class UGSite(Document):
 			if flag:
 				checks.append(f"{label}: {flag}")
 				if flag.startswith("🔴") and self.has_value_changed(photo):
-					frappe.msgprint(_("The {0} Point Photo was taken {1} km from the KMZ point. Is it the right photo?").format(
-						label, flt(km, 1)), indicator="red", title=_("Photo Far From Site"))
+					# 2026-12-16: user's rule - refused, not only warned: take it again at the point
+					frappe.throw(_("The {0} Point Photo was taken {1} from the KMZ point. Take the photo within {2} of the point "
+					               "and attach it again.").format(label, distance_text(km), distance_text(get_setting("photo_max_distance_km"))),
+					             title=_("Photo Too Far From Site"))
 		self.survey_photo_check = " · ".join(checks) or None
+
+	def far_survey_photos(self):
+		"""2026-12-16: the survey photos flagged too far from the KMZ (rows and the Start / End point photos)."""
+		far = [_("photo row {0} ({1})").format(r.idx, r.location_flag) for r in self.get("survey_photos") or []
+		       if (r.location_flag or "").startswith("🔴")]
+		far += [part.strip() for part in (self.survey_photo_check or "").split("·") if "🔴" in part]
+		return far
+
+	def before_save(self):
+		# 2026-12-16: user's rule - a survey with a photo too far from the site does not go further (Done -> approval)
+		if self.survey_status == "Done" and self.changed("survey_status"):
+			far = self.far_survey_photos()
+			if far:
+				frappe.throw(_("The survey cannot be marked Done: these photos are too far from the KMZ - {0}. Delete them and "
+				               "attach photos taken at the site.").format(", ".join(far)), title=_("Photo Too Far From Site"))
 
 	def auto_survey_done(self):
 		"""2026-12-10: a survey with its length, end point and a photo entered but the status left on Pending (the app's
 		Pending / Done chip not tapped) is marked Done, dated today; feasibility Feasible when not chosen."""
 		if (self.survey_status or "Pending") != "Pending" or self.is_mobilization:
+			return
+		if self.far_survey_photos():  # 2026-12-16: never Done by itself while a photo is too far from the site
 			return
 		if not (flt(self.survey_length) and flt(self.survey_latitude) and flt(self.survey_longitude)
 		        and any(row.photo for row in self.get("survey_photos") or [])):
@@ -1633,18 +1707,58 @@ def notify_survey_approval(site):
 	# 2026-12-01: survey submitted -> MIS (the "Approve Survey" roles of UG Settings), per the process sheet
 	from underground.utils import roles_for
 
-	approvers = frappe.get_all("Has Role", filters={"role": ["in", list(roles_for(SURVEY_APPROVE_KEY) - {"System Manager"})],
-	                                                "parenttype": "User"}, pluck="parent", distinct=True)
+	# 2026-12-16: step 1 the site's PM, step 2 the COO (Approve Survey roles)
+	if site.survey_approval_status == SURVEY_PM_STEP:
+		approvers = [site.pm_user]
+	else:
+		approvers = frappe.get_all("Has Role", filters={"role": ["in", list(roles_for(SURVEY_APPROVE_KEY) - {"System Manager"})],
+		                                                "parenttype": "User"}, pluck="parent", distinct=True)
 	notify(approvers, _("Survey of site {0} done by {1}: approve it").format(
 		label, get_fullname(site.survey_done_by))[:140], site)
 
 
+def survey_decider(doc, user=None):
+	"""2026-12-16: whose turn it is on a Done survey for this user: "pm" (the site's PM, step 1), "coo" (Approve
+	Survey roles, step 2), else None."""
+	user = user or frappe.session.user
+	if doc.survey_status != "Done":
+		return None
+	if doc.survey_approval_status == SURVEY_PM_STEP and user in (doc.pm_user, "Administrator"):
+		return "pm"
+	if doc.survey_approval_status == SURVEY_COO_STEP and can(SURVEY_APPROVE_KEY):
+		return "coo"
+	return None
+
+
+def is_site_pm(user=None):
+	"""2026-12-16: the user is the Project Manager of at least one site."""
+	return bool(frappe.db.exists("UG Site", {"pm_user": user or frappe.session.user}))
+
+
+def surveys_waiting(fields, user=None):
+	"""2026-12-16: the Done surveys waiting for this user - as the site's PM (step 1) or the COO (step 2)."""
+	user = user or frappe.session.user
+	# 2026-12-16: only a PM of some site has a PM step (others may not even see the survey fields)
+	sets = [{"survey_status": "Done", "survey_approval_status": SURVEY_PM_STEP, "pm_user": user}] if is_site_pm(user) else []
+	if can(SURVEY_APPROVE_KEY):
+		sets.append({"survey_status": "Done", "survey_approval_status": SURVEY_COO_STEP})
+	rows, seen = [], set()
+	for filters in sets:
+		for r in frappe.get_list("UG Site", filters=filters, fields=list({"name", *fields}), limit_page_length=0):
+			if r.name not in seen:
+				seen.add(r.name)
+				rows.append(r)
+	return rows
+
+
 def set_survey_approval(site, status, reason=None):
 	"""2026-12-01: Approve / Reject a survey (desk buttons + mobile app), for the roles in UG Settings "Approve Survey"."""
-	if not can(SURVEY_APPROVE_KEY):
-		frappe.throw(_("You are not allowed to approve surveys."), frappe.PermissionError)
 	doc = frappe.get_doc("UG Site", site)
 	doc.check_permission("read")
+	# 2026-12-16: PM first, then the COO - only the person whose turn it is decides
+	step = survey_decider(doc)
+	if not step:
+		frappe.throw(_("This survey is not waiting for your approval."), frappe.PermissionError)
 	# 2026-12-12: the COO approves surveys (user) but has no write on Survey & SLD - the approver (checked above) saves
 	# only the approval, so the save skips the field-level permission check that would undo it
 	if doc.survey_status != "Done":
@@ -1656,6 +1770,9 @@ def set_survey_approval(site, status, reason=None):
 			_(SECTIONS.get(level, ""))), title=_("Section Locked"))
 	if status == "Rejected" and not (reason or "").strip():
 		frappe.throw(_("Enter the reason for the rejection."))
+	# 2026-12-16: the PM's Yes sends it on to the COO; the COO's Yes approves it
+	if status == "Approved" and step == "pm":
+		status = SURVEY_COO_STEP
 	doc.update({"survey_approval_status": status, "survey_approved_by": frappe.session.user,
 	            "survey_approved_on": frappe.utils.now_datetime(),
 	            "survey_rejection_reason": (reason or "").strip() if status == "Rejected" else None})
@@ -1664,12 +1781,18 @@ def set_survey_approval(site, status, reason=None):
 	doc.save()
 	from underground.approvals import log_decision  # 2026-12-04
 
-	log_decision("UG Site", doc.name, status, _("Survey"), reason)
+	log_decision("UG Site", doc.name, "Approved" if status == SURVEY_COO_STEP else status,
+	             _("Survey (PM)") if step == "pm" else _("Survey (COO)"), reason)  # 2026-12-16: which step
 	from underground.vendor_billing import notify
 
 	label = " ".join(filter(None, [doc.node_id, doc.node_name])) or doc.name
-	subject = (_("Survey of site {0} approved").format(label) if status == "Approved"
-	           else _("Survey of site {0} rejected: {1}").format(label, reason))
+	if status == SURVEY_COO_STEP:  # 2026-12-16: PM approved - the COO is asked, the surveyor told
+		notify_survey_approval(doc)
+		subject = _("Survey of site {0} approved by the PM: waiting for the COO").format(label)
+	elif status == "Approved":
+		subject = _("Survey of site {0} approved").format(label)
+	else:
+		subject = _("Survey of site {0} rejected: {1}").format(label, reason)
 	notify([doc.survey_done_by], subject[:140], doc)
 	return {"survey_approval_status": doc.survey_approval_status}
 

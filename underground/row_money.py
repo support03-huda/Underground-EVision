@@ -1,4 +1,4 @@
-# Last edited: 2026-12-15  (app_work: ROW work for the mobile app; budget made from the ROW tab: send_site_budget, site budget status; new: ROW budget, payment requests and budget extensions - ROW Manager -> COO -> CFO -> Accounts)
+# Last edited: 2026-12-16  (a payment request is sent only with Send for Approval, from the desk or the app's My Work; 2026-12-15: app_work: ROW work for the mobile app; budget made from the ROW tab: send_site_budget, site budget status; new: ROW budget, payment requests and budget extensions - ROW Manager -> COO -> CFO -> Accounts)
 # Copyright (c) 2026, huda and contributors
 """2026-12-15: ROW money, per the client's ROW flow (ROW_update.docx, part 2).
 
@@ -158,6 +158,7 @@ def send_for_approval(doctype, name):
 		frappe.throw(_("{0} is already {1}.").format(doc.name, _(doc.status)))
 	# 2026-12-15: a Budget is built first and sent with this button; a request / extension is sent by saving it, so for
 	# those this is a plain save (their controller runs the checks again and sends it)
+	# 2026-12-16: a payment request is no longer sent by saving - only by this button (its checks run again here)
 	doc.flags.ug_row_step = doctype == BUDGET
 	doc.flags.ug_row_send = True  # 2026-12-15: the controller runs its checks and marks it sent
 	doc.save(ignore_permissions=True)
@@ -333,4 +334,6 @@ def app_work(user=None):
 		# 2026-12-15: payment requests / extensions sent back or rejected - corrected on the record and sent again
 		for doctype in (REQUEST, EXTENSION):
 			out["fix"] += _app_items(doctype, {"status": ["in", ["Needs Correction", "Rejected"]]})
+		# 2026-12-16: saved payment requests not sent yet - the app's "Send for Approval" button
+		out["fix"] += _app_items(REQUEST, {"status": "Draft"})
 	return out

@@ -1,4 +1,4 @@
-// Last edited: 2026-12-15  (ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-16  (Material Request / Outward buttons only for who may use them - no permission popup; survey approval buttons for the PM, then the COO; punch point dialog Responsible Party from the dropdown master; survey details read-only except for the assigned survey person; PM / Supervisor / Vendor read-only once sent for approval, until rejected; 2026-12-15: ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -34,6 +34,10 @@ frappe.ui.form.on("UG Site", {
 		render_pp_list(frm);
 		render_finance(frm);
 		add_approval_buttons(frm);
+		// 2026-12-16: PM / Supervisor / Vendor read-only once sent for approval, editable again after a rejection
+		Object.entries((frm.doc.__onload || {}).assign_locked || {}).forEach(([f, locked]) => frm.set_df_property(f, "read_only", locked));
+		// 2026-12-16: survey details are the assigned survey person's - read-only for the PM and others
+		((frm.doc.__onload || {}).survey_team_fields || []).forEach((f) => frm.set_df_property(f, "read_only", 1));
 		if (frm.is_new() || frm.doc.is_mobilization) return;
 
 		if (frm.doc.execution_release_date) {
@@ -46,12 +50,14 @@ frappe.ui.form.on("UG Site", {
 		const when = UG_CREATE_WHEN(frm.doc);
 		// 2026-11-23: on ERPNext Stock the site's material moves through ERPNext's Material Request and Stock Entry
 		if (frappe.boot.ug_erp_stock) {
-			if (when.material_request) {
+			if (when.material_request && frappe.model.can_create("Material Request")) {  // 2026-12-16: only for who may make one
 				frm.add_custom_button(__("Material Request"), () =>
 					frappe.new_doc("Material Request", { material_request_type: "Material Transfer", ug_site: frm.doc.name }), __("Create"));
 			}
 			// 2026-12-11: Outward once the site has a submitted Material Request (and its VLC)
-			if (frm.doc.vlc_code) {
+			// 2026-12-16: test run - the survey team got "Insufficient Permission for Material Request" on opening the site:
+			// counted only for those who can read Material Requests and make the Outward
+			if (frm.doc.vlc_code && frappe.model.can_read("Material Request") && frappe.model.can_create("Stock Entry")) {
 				frappe.db.count("Material Request", { filters: { ug_site: frm.doc.name, docstatus: 1 } }).then((n) => {
 					if (n) frm.add_custom_button(__("Outward (Challan)"), () =>
 						frappe.new_doc("Stock Entry", { stock_entry_type: "Material Transfer", ug_site: frm.doc.name }), __("Create"));
@@ -759,7 +765,7 @@ function add_punch_points(frm) {
 				fieldname: "responsible_party",
 				label: __("Responsible Party"),
 				fieldtype: "Select",
-				options: "\nRKBG\nAirtel",
+				options: "",  // 2026-12-16: filled from the UG Punch Point "Responsible Party" master below
 				description: __("Blank: the category's default."),
 			},
 			{ fieldname: "cb", fieldtype: "Column Break" },
@@ -803,6 +809,8 @@ function add_punch_points(frm) {
 			});
 		},
 	});
+	// 2026-12-16: Responsible Party options from the UG Dropdown master of the punch point field
+	ug_master_options("UG Punch Point", "responsible_party").then((o) => dialog.set_df_property("responsible_party", "options", o));
 	dialog.show();
 }
 
@@ -1456,21 +1464,17 @@ frappe.ui.form.on("UG Photo", {
 // Approve Survey, while the survey is Done and waiting (or rejected)
 frappe.ui.form.on("UG Site", {
 	refresh(frm) {
-		const roles = (frappe.boot.ug_roles || {}).roles_survey_approve || [];
-		const allowed = frappe.session.user === "Administrator" || roles.some((r) => frappe.user.has_role(r));
-		if (frm.is_new() || !allowed || frm.doc.survey_status !== "Done") return;
+		// 2026-12-16: PM first, then the COO - the buttons only for the person whose turn it is (server decides)
+		const step = (frm.doc.__onload || {}).survey_decider;
+		if (frm.is_new() || !step) return;
 		const path = "underground.underground.doctype.ug_site.ug_site.";
 		const group = __("Survey");
-		if (frm.doc.survey_approval_status !== "Approved") {
-			frm.add_custom_button(__("Approve Survey"), () =>
-				frappe.call(path + "approve_survey", { site: frm.doc.name }).then(() => frm.reload_doc()), group);
-		}
-		if (frm.doc.survey_approval_status !== "Rejected") {
-			frm.add_custom_button(__("Reject Survey"), () =>
-				frappe.prompt({ fieldname: "reason", fieldtype: "Small Text", label: __("Reason"), reqd: 1 }, (v) =>
-					frappe.call(path + "reject_survey", { site: frm.doc.name, reason: v.reason }).then(() => frm.reload_doc()),
-				__("Reject Survey")), group);
-		}
+		frm.add_custom_button(step === "pm" ? __("Approve Survey (send to COO)") : __("Approve Survey"), () =>
+			frappe.call(path + "approve_survey", { site: frm.doc.name }).then(() => frm.reload_doc()), group);
+		frm.add_custom_button(__("Reject Survey"), () =>
+			frappe.prompt({ fieldname: "reason", fieldtype: "Small Text", label: __("Reason"), reqd: 1 }, (v) =>
+				frappe.call(path + "reject_survey", { site: frm.doc.name, reason: v.reason }).then(() => frm.reload_doc()),
+			__("Reject Survey")), group);
 	},
 });
 
@@ -1649,7 +1653,9 @@ frappe.ui.form.on("UG Site", {
 			items.push({
 				title: __("Survey"), status: __(d.survey_approval_status),
 				state: rejected ? "rejected" : d.survey_approval_status === "Approved" ? "approved" : "pending",
-				text: d.survey_approval_status === "Pending" ? __("Waiting for the survey to be approved") : "",
+				// 2026-12-16: who it waits for - the PM, then the COO
+				text: d.survey_approval_status === "Pending" ? __("Waiting for the PM to approve the survey")
+					: d.survey_approval_status === "Pending COO" ? __("PM approved - waiting for the COO") : "",
 				reason: d.survey_rejection_reason, by: d.survey_approved_by, on: d.survey_approved_on,
 				actions: rejected && can_write(2) ? [
 					{ label: __("Fix the Survey"), primary: 1, click: () => ug_goto_field(frm, "survey_length") },

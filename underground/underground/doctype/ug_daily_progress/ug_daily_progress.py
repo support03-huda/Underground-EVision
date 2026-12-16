@@ -1,4 +1,4 @@
-# Last edited: 2026-12-11  (a replaced / removed photo is kept in Photo History with the PM's remark then)
+# Last edited: 2026-12-16  (T&D is worked out by the system from the Start / End photo GPS; 2026-12-11: a replaced / removed photo is kept in Photo History with the PM's remark then)
 # Copyright (c) 2026, huda and contributors
 """UG Daily Progress — what the field team finished on one site in one day.
 
@@ -15,6 +15,8 @@ from underground.utils import can
 
 # 2026-11-28: UG Settings -> Who Can Do What key for DPR approval
 APPROVE_KEY = "roles_dpr_approve"
+# 2026-12-16: the photo captions that mark where the day's trench starts / ends (the app's "Start port" / "End port")
+PORT_START, PORT_END = "start", "end"
 # 2026-11-28: the numbers a PM approves; a change to these sends a rejected DPR back to Pending
 WORK_FIELDS = ("ug_site", "progress_date", "td_km", "cable_blowing_km", "ibd_m", "chambers")
 
@@ -48,9 +50,26 @@ class UGDailyProgress(Document):
 		if flt(self.td_km) < 0 or flt(self.cable_blowing_km) < 0 or flt(self.ibd_m) < 0 or flt(self.get("chambers")) < 0:
 			frappe.throw(_("Progress cannot be negative."))
 		self.show_ibd = int(bool(site.ibd_included) or site.work_type in ("IBD", "FTTB"))
+		self.set_td_from_photos()  # 2026-12-16: before the approval check, so a changed T&D is seen there
 		self.keep_photo_history()  # 2026-12-11: before the status changes below
 		self.check_approval()  # 2026-11-28
 		self.check_cable_at_site()  # 2026-12-04
+
+	def set_td_from_photos(self):
+		"""2026-12-16: user's rule - T&D is counted by the system, not typed: the distance between the GPS of the day's
+		Start photo and End photo. Until both have a location it stays as it is (0 on a new DPR)."""
+		from underground.kmz_reader import haversine
+
+		def port(key):
+			rows = [r for r in self.photos if (r.caption or "").strip().lower().startswith(key)
+			        and flt(r.latitude) and flt(r.longitude)]
+			return rows[-1] if rows else None
+
+		start, end = port(PORT_START), port(PORT_END)
+		if start and end:
+			self.td_km = flt(haversine(flt(start.longitude), flt(start.latitude), flt(end.longitude), flt(end.latitude)) / 1000, 3)
+		elif self.is_new():
+			self.td_km = 0
 
 	def check_cable_at_site(self):
 		"""2026-12-04: test run 3 - 880 m of cable blowing was approved while only 649 m of cable had reached the

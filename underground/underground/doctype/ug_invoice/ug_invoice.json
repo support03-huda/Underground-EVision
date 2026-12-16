@@ -851,7 +851,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-14 21:00:00.000000",
+ "modified": "2026-12-15 17:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Invoice",
@@ -909,6 +909,7 @@
    "email": 1,
    "write": 1,
    "create": 1,
+   "submit": 1,
    "delete": 1
   },
   {

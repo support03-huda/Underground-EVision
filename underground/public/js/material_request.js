@@ -1,4 +1,4 @@
-// Last edited: 2026-12-10  (warehouse lists show only the stores; target = the site's warehouse, read-only; rows green / red by the source store's stock)
+// Last edited: 2026-12-16  (green / red as soon as the store or a row changes, before saving; Send for Approval -> the material team Approves / Rejects; 2026-12-10: warehouse lists show only the stores; target = the site's warehouse, read-only; rows green / red by the source store's stock)
 // Copyright (c) 2026, huda and contributors
 // 2026-11-24: ERPNext Material Request of a UG site: shows what the site's Project Manager already holds
 // (issued / used / returned / in hand on all his sites) before more material is given.
@@ -15,6 +15,7 @@ frappe.ui.form.on("Material Request", {
 		if (frm.doc.ug_site && window.ug_show_pm_material) ug_show_pm_material(frm);
 		ug_mr_site_side(frm);  // 2026-12-10
 		ug_mr_store_stock(frm);  // 2026-12-10
+		ug_mr_approval(frm);  // 2026-12-16
 	},
 
 	ug_site(frm) {
@@ -33,13 +34,19 @@ frappe.ui.form.on("Material Request", {
 		ug_mr_site_side(frm);
 	},
 
-	set_from_warehouse: (frm) => ug_mr_store_stock(frm),
+	// 2026-12-16: user - green / red at once when the source store is picked (ERPNext copies it into the rows first)
+	set_from_warehouse: (frm) => setTimeout(() => ug_mr_store_stock(frm)),
 });
 
+// 2026-12-16: + uom / conversion factor / new row - every change of what is asked re-checks the store at once
 frappe.ui.form.on("Material Request Item", {
 	item_code: (frm) => ug_mr_store_stock(frm),
 	qty: (frm) => ug_mr_store_stock(frm),
+	uom: (frm) => ug_mr_store_stock(frm),
+	conversion_factor: (frm) => ug_mr_store_stock(frm),
 	from_warehouse: (frm) => ug_mr_store_stock(frm),
+	items_add: (frm) => ug_mr_store_stock(frm),
+	items_remove: (frm) => ug_mr_store_stock(frm),
 });
 
 function ug_mr_site_side(frm) {
@@ -62,10 +69,49 @@ function ug_mr_store_stock(frm) {
 	)).then(() => {
 		frm._ug_store_stock = stock;
 		frm.set_indicator_formatter("item_code", (row) => {
-			if (flt(row.ordered_qty) >= flt(row.stock_qty)) return "green";
+			// 2026-12-16: the quantity asked in stock units - an unsaved row has no stock_qty yet (0), which made every new
+			// row green until saved
+			const need = flt(row.stock_qty) || flt(row.qty) * flt(row.conversion_factor || 1);
+			if (flt(row.ordered_qty) && flt(row.ordered_qty) >= need) return "green";  // already transferred
 			const have = flt(((frm._ug_store_stock || {})[row.from_warehouse || frm.doc.set_from_warehouse] || {})[row.item_code]);
-			return have >= flt(row.stock_qty || row.qty) ? "green" : "red";
+			return have >= need ? "green" : "red";
 		});
 		frm.refresh_field("items");
 	});
+}
+
+// 2026-12-16: user's rule - a site's Material Request is approved by the material team (UG Settings -> Who Can Do What ->
+// Approve Material Request), not the COO. Save keeps it; "Send for Approval" locks it and tells the material team;
+// they Approve (submitted - the Outward follows) or Reject with a reason (corrected and sent again).
+const UG_MR_APPROVAL = "underground.material_approval";
+function ug_mr_approval(frm) {
+	const d = frm.doc;
+	if (!d.ug_site || !frappe.boot.ug_erp_stock || d.docstatus !== 0 || frm.is_new() || !frappe.meta.has_field("Material Request", "ug_approval_status")) return;
+	const status = d.ug_approval_status || "Draft";
+	const colour = { Draft: "gray", "Pending Approval": "orange", Rejected: "red" }[status] || "gray";
+	frm.page.set_indicator(__(status), colour);
+	const step = (method, args) => frappe.call({ method: `${UG_MR_APPROVAL}.${method}`, args: Object.assign({ name: d.name }, args), freeze: true })
+		.then(() => frm.reload_doc());
+	if (status === "Pending Approval") {
+		frm.set_read_only();  // 2026-12-16: nothing changes while it waits
+		frm.page.clear_primary_action();
+		if (ug_can("roles_material_request_approve")) {
+			frm.page.set_primary_action(__("Approve"), () => step("approve"));
+			frm.add_custom_button(__("Reject"), () => frappe.prompt(
+				{ fieldname: "reason", fieldtype: "Small Text", label: __("Reason"), reqd: 1 },
+				(v) => step("reject", { reason: v.reason }), __("Reject")));
+		}
+		frm.dashboard.set_headline(__("Waiting for the material team to approve."), "orange");
+		return;
+	}
+	if (status === "Rejected" && d.ug_approval_remarks) {
+		frm.dashboard.set_headline(__("Rejected: {0} - correct it and send again.", [frappe.utils.escape_html(d.ug_approval_remarks)]), "red");
+	}
+	frm.page.clear_primary_action();  // 2026-12-16: no direct Submit - it goes through the approval
+	if (frm.perm[0] && frm.perm[0].write) {
+		frm.page.set_primary_action(__("Send for Approval"), () => {
+			const send = () => step("send");
+			frm.is_dirty() ? frm.save().then(send) : send();  // 2026-12-16: unsaved changes are saved first
+		});
+	}
 }

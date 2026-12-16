@@ -1,4 +1,4 @@
-// Last edited: 2026-12-15  (new: ROW Payment Request form - live budget, COO / CFO decision, Accounts release)
+// Last edited: 2026-12-16  (Save keeps it; Send for Approval sends it to the COO, then it is locked; 2026-12-15: fix: new form showed no fields - lock only when not editable)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG ROW Payment Request", {
@@ -9,9 +9,17 @@ frappe.ui.form.on("UG ROW Payment Request", {
 	refresh(frm) {
 		ug_row_indicator(frm);
 		ug_row_budget_headline(frm);
-		const editable = frm.is_new() || frm.doc.status === "Needs Correction";  // 2026-12-15: saving sends it again
-		frm.set_read_only(!editable);
-		if (editable && !frm.is_new()) frm.page.set_primary_action(__("Send Again"), () => frm.save());
+		const editable = frm.is_new() || ["Draft", "Needs Correction"].includes(frm.doc.status);  // 2026-12-16: + Draft (saved, not sent yet)
+		// 2026-12-15: lock only when not editable - set_read_only() ignores its argument and always locks (hid every field on a new request)
+		if (!editable) frm.set_read_only();
+		// 2026-12-16: user's rule - Save keeps it; "Send for Approval" sends it to the COO (then locked until sent back)
+		if (editable && !frm.is_new() && ug_can("roles_row_manager")) {
+			frm.page.set_primary_action(__("Send for Approval"), () => {
+				const send = () => frappe.call({ method: "underground.row_money.send_for_approval", freeze: true,
+					args: { doctype: frm.doctype, name: frm.docname } }).then(() => frm.reload_doc());
+				frm.is_dirty() ? frm.save().then(send) : send();  // 2026-12-16: unsaved changes are saved first
+			});
+		}
 		ug_row_decide_buttons(frm);
 		if (frm.doc.status === "Approved" && frm.doc.payment_status !== "Paid" && ug_can("roles_row_accounts")) {
 			frm.add_custom_button(__("Release Payment"), () => release(frm)).addClass("btn-primary");  // 2026-12-15

@@ -97,6 +97,7 @@
   "roles_invoice_approver",
   "roles_grn_approver",
   "roles_material_reco",
+  "roles_material_request_approve",
   "roles_row_manager",
   "roles_row_coo",
   "roles_row_cfo",
@@ -640,6 +641,12 @@
    "options": "UG Role Item"
   },
   {
+   "fieldname": "roles_material_request_approve",
+   "fieldtype": "Table MultiSelect",
+   "label": "Approve Material Request",
+   "options": "UG Role Item"
+  },
+  {
    "fieldname": "roles_row_manager",
    "fieldtype": "Table MultiSelect",
    "label": "ROW Budget / Payment Requests (ROW Manager)",
@@ -906,7 +913,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-15 17:00:00.000000",
+ "modified": "2026-12-16 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

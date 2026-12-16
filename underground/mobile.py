@@ -1,4 +1,4 @@
-# Last edited: 2026-12-15  (My Work sends the ROW approvals / releases / budgets to send; alerts: a daily digest sends its lines and each line's site, so a tap opens something); 2026-12-14  (boot says if the full site opens in the app; home location alerts open the approvals / home page; leave alerts open the leave screens); 2026-12-12  (ROW Application removed from the app lists and map; 2026-12-12: boot sends how often the phone checks new alerts; 2026-12-11: DPR detail sends the photo history; 2026-12-04: alerts / pushes say which screen to open when the site is still hidden)
+# Last edited: 2026-12-16  (my_sites: empty list for people with no site access; survey: Site Feasibility / reason sent from the app; DPR T&D no longer taken from the app - the server counts it; My Work: Material Requests to approve (material team) / to send; site detail sends the KMZ points for the DPR photo check; My Work: no site list for people without site access; survey approval: the site's PM, then the COO; survey screen: KMZ points + photo distance for the on-phone photo check; survey screen: choice lists from the dropdown masters, survey details read-only for the PM once assigned; My Work sends the ROW approvals / releases / budgets to send; alerts: a daily digest sends its lines and each line's site, so a tap opens something); 2026-12-14  (boot says if the full site opens in the app; home location alerts open the approvals / home page; leave alerts open the leave screens); 2026-12-12  (ROW Application removed from the app lists and map; 2026-12-12: boot sends how often the phone checks new alerts; 2026-12-11: DPR detail sends the photo history; 2026-12-04: alerts / pushes say which screen to open when the site is still hidden)
 # Copyright (c) 2026, huda and contributors
 """2026-11-28: read helpers and a few thin write wrappers for the UG Field mobile app (React Native / Expo,
 source in the "DPR APP" project; logs in with the Frappe user, session cookie).
@@ -15,7 +15,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, getdate, today
 
-from underground.utils import can
+from underground.utils import can, get_setting  # 2026-12-16: + get_setting (photo distance for the app)
+from underground.underground.doctype.ug_site.ug_site import is_site_pm  # 2026-12-16: survey PM step
 
 SITE_LIST_FIELDS = ["name", "node_id", "node_name", "job_id", "work_type", "zone", "district", "route",
                     "current_stage", "stage_overdue", "site_ageing", "stage_sla_end_day", "final_ug_status",
@@ -36,7 +37,8 @@ DPR_FIELDS = ["name", "ug_site", "node_id", "progress_date", "td_km", "cable_blo
               "section_chainage", "remarks", "approval_status", "rejection_reason", "vendor", "owner", "modified"]
 
 # the DPR fields the app may set (all others come from the site / the controller)
-DPR_INPUT = ("td_km", "cable_blowing_km", "ibd_m", "chambers", "section_chainage", "remarks")
+# 2026-12-16: td_km left out - the server works it out from the Start / End photo GPS (ug_daily_progress)
+DPR_INPUT = ("cable_blowing_km", "ibd_m", "chambers", "section_chainage", "remarks")
 
 # 2026-11-30: the UG Site survey fields (Survey / ROW tab) the app may set - the PM / supervisor fills the survey from
 # the phone; field permlevels and the UG Site validations decide the rest, as on the desk
@@ -47,7 +49,9 @@ SURVEY_INPUT = ("survey_planned_date", "survey_spoc", "survey_status", "survey_a
                 # 2026-12-01: SLD (the PM prepares it); Survey Photos Received is set by the server from the photos
                 "sld_prepared", "airtel_sld_signature", "rkbg_sld_signature",
                 # 2026-12-01: Assign Survey - the PM gives the survey to a Site Team user (ug_site alerts them)
-                "survey_assigned_to")
+                "survey_assigned_to",
+                # 2026-12-16: test run - "Done" needs the feasibility, which the app could not send (survey stuck)
+                "site_feasibility", "non_feasibility_reason")
 
 
 @frappe.whitelist()
@@ -70,7 +74,8 @@ def boot():
 		"is_pm": "UG Project Manager" in roles or can("roles_dpr_approve"),
 		"can": {
 			"dpr_approve": can("roles_dpr_approve"),
-			"survey_approve": can("roles_survey_approve"),  # 2026-12-01
+			# 2026-12-16: the COO, or a PM (step 1 on own sites)
+			"survey_approve": bool(can("roles_survey_approve") or is_site_pm()),
 			"coo_decide": coo_can(),  # 2026-12-01: PM allocation approval (MIS -> COO -> PM)
 			"rate_send": can("roles_vendor_rate_send"),
 			"dpr_create": frappe.has_permission("UG Daily Progress", "create"),
@@ -91,6 +96,8 @@ def boot():
 @frappe.whitelist()
 def my_sites():
 	"""The user's sites (desk permission rules) with today's DPR status."""
+	if not frappe.has_permission("UG Site", "read"):  # 2026-12-16: test run - no site access (e.g. HR-only) = empty list, not an error
+		return []
 	sites = frappe.get_list("UG Site", fields=SITE_LIST_FIELDS, filters={"final_ug_status": ["!=", "Truncated"]},
 	                        order_by="stage_overdue desc, modified desc", limit_page_length=0)
 	# 2026-12-02: roles without Daily Progress access (e.g. Survey Team) get the sites without today's DPR
@@ -120,6 +127,7 @@ def site_detail(site):
 	# 2026-11-30: the survey photos (desk or app) on the site screen for the PM
 	out["survey_photos"] = [{"photo": r.photo, "caption": r.caption, "latitude": r.latitude, "longitude": r.longitude,
 	                         "taken_on": r.get("taken_on")} for r in doc.get("survey_photos") or [] if r.photo]
+	out["photo_check"] = photo_check(doc)  # 2026-12-16: the DPR screen checks each photo's distance on the phone too
 	out["commercial"] = None
 	if frappe.has_permission("UG Vendor Commercial", "read"):
 		rows = frappe.get_list("UG Vendor Commercial", filters={"site": site},
@@ -180,14 +188,17 @@ def pm_pending():
 		                        limit_page_length=100):
 			r.update({"kind": kind, "pm_request_date": r.request_date})
 			out["assignments"].append(r)
+	# 2026-12-16: only for people who may see sites (HR-only employees have no UG Site access - it errored)
 	out["late"] = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "current_stage", "site_ageing",
 	                                                "stage_sla_end_day"],
-	                              filters={"stage_overdue": 1, "final_ug_status": "Active"}, limit_page_length=100)
+	                              filters={"stage_overdue": 1, "final_ug_status": "Active"},
+	                              limit_page_length=100) if frappe.has_permission("UG Site", "read") else []
 	# 2026-12-01: surveys waiting for the PM's approval
-	out["surveys"] = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "survey_actual_date", "survey_done_by",
-	                                                   "survey_length"],
-	                                 filters={"survey_approval_status": "Pending"}, order_by="survey_actual_date asc",
-	                                 limit_page_length=100) if can("roles_survey_approve") else []
+	# 2026-12-16: PM first (own sites), then the COO
+	from underground.underground.doctype.ug_site.ug_site import surveys_waiting
+
+	out["surveys"] = sorted(surveys_waiting(["node_id", "node_name", "survey_actual_date", "survey_done_by", "survey_length"]),
+	                        key=lambda r: str(r.survey_actual_date or ""))
 	# 2026-12-01: COO - PM allocations waiting for approval (MIS assigned, COO approves, then the PM is asked)
 	out["coo"] = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "project_manager", "pm_request_date",
 	                                               "zone", "work_type"],
@@ -235,6 +246,9 @@ def pm_pending():
 	from underground.row_money import app_work
 
 	out["row"] = app_work(user)  # 2026-12-15: ROW budget / payment work (COO, CFO, Accounts, ROW Manager)
+	from underground import material_approval
+
+	out["material"] = material_approval.app_work(user)  # 2026-12-16: Material Requests to approve / to send
 	return out
 
 
@@ -346,7 +360,7 @@ def lock_site_section(site, fieldname):
 		frappe.throw(_("{0} cannot be saved permanently.").format(fieldname))
 	# 2026-12-02: a survey waiting for approval (or rejected) is not locked - MIS could not approve it, nor the team correct it
 	if cint(df.permlevel) == cint(doc.meta.get_field("survey_approval_status").permlevel) \
-			and doc.get("survey_approval_status") in ("Pending", "Rejected"):
+			and doc.get("survey_approval_status") in ("Pending", "Pending COO", "Rejected"):  # 2026-12-16: + Pending COO
 		frappe.throw(_("The survey is waiting for approval: it can be saved permanently after it is approved."))
 	doc.section_lock_request = json.dumps([cint(df.permlevel)])
 	doc.save()
@@ -368,6 +382,8 @@ def can_survey(doc):
 @frappe.whitelist()
 def survey_detail(site):
 	"""2026-11-30: a site's survey (UG Site, Survey / ROW tab) for the app's Survey screen."""
+	from underground.underground.doctype.ug_site.ug_site import survey_decider  # 2026-12-16
+
 	doc = frappe.get_doc("UG Site", site)
 	doc.check_permission("read")
 	out = {f: doc.get(f) for f in SURVEY_INPUT}
@@ -385,16 +401,32 @@ def survey_detail(site):
 		"survey_approved_by": doc.get("survey_approved_by"), "survey_approved_on": doc.get("survey_approved_on"),
 		"survey_rejection_reason": doc.get("survey_rejection_reason"), "survey_photos_received": doc.get("survey_photos_received"),
 		"sld_file": doc.get("sld_file"), "kmz_type": doc.get("kmz_type"),
-		"can_approve": bool(can("roles_survey_approve") and doc.survey_status == "Done"),
+		"can_approve": bool(survey_decider(doc)),  # 2026-12-16: the PM's step, then the COO's
 		# 2026-12-02: the approver's own survey is approved at once, so the app may offer "Save permanently" to them
-		"can_approve_role": bool(can("roles_survey_approve")),
+		"can_approve_role": bool(can("roles_survey_approve") and doc.pm_user in (None, "", frappe.session.user)),  # 2026-12-16
 		"can_sld": bool(doc.has_permission("write") and doc.has_permlevel_access_to("sld_file", permission_type="write")),
 		# 2026-12-01: the Survey & SLD section saved permanently (UG Site section lock) - the app shows it read-only
 		"locked": survey_locked(doc),
 		# 2026-12-02: the survey section (its permission level) for "Save permanently?" and Unlock
 		"level": cint(doc.meta.get_field("survey_status").permlevel), "can_unlock": survey_locked(doc) and unlock_allowed(),
+		# 2026-12-16: the choice lists from the UG Dropdown masters (the app has none of its own)
+		"choices": {f: [o for o in (doc.meta.get_options(f) or "").split("\n") if o]
+		            for f in SURVEY_INPUT if (doc.meta.get_field(f) or frappe._dict()).fieldtype == "Select"},
+		# 2026-12-16: a survey given to someone else - its details are theirs (the PM plans and assigns only)
+		"team_only": doc.survey_owner_only(),
+		# 2026-12-16: the phone checks each new photo against the KMZ (points + route) and the limit, before it is kept
+		"photo_check": photo_check(doc),
 	})
 	return out
+
+
+def photo_check(doc):
+	"""2026-12-16: KMZ points (lon, lat) and the Photo Max Distance in metres, for the app's on-the-spot photo check."""
+	from underground.utils import site_points
+
+	points = [(flt(doc.get(f"{p}_longitude")), flt(doc.get(f"{p}_latitude"))) for p in ("kmz", "kmz_start")]
+	points = [p for p in points + site_points(doc.name) if p[0] and p[1]]
+	return {"points": points, "max_m": flt(get_setting("photo_max_distance_km")) * 1000}
 
 
 @frappe.whitelist(methods=["POST"])

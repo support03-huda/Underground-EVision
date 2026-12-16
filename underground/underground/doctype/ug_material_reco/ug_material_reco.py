@@ -1,4 +1,4 @@
-# Last edited: 2026-12-11  (lines fill on the new form before save; Save -> Submit, then Send to Airtel)
+# Last edited: 2026-12-15  (approval mail attached after Submit approves the reco; 2026-12-11: lines fill on the new form before save; Save -> Submit, then Send to Airtel)
 # Copyright (c) 2026, huda and contributors
 """UG Material Reco — Airtel's "Material Reco with Contractor" for one job, made by the system.
 
@@ -67,6 +67,14 @@ class UGMaterialReco(Document):
 		# 2026-12-11: user's ask - Save, then Submit (the lines are locked); Send to Airtel after Submit
 		if not self.lines:
 			frappe.throw(_("No material lines: pick the site and refresh from the system first."))
+
+	def on_update_after_submit(self):
+		# 2026-12-15: test run - the approval mail attached after Submit left the reco in Draft; it approves it now
+		# (Sent On still needed), as it does before Submit
+		if self.approval_mail and self.status in ("Draft", "Sent to Airtel"):
+			approve(frappe.get_doc(self.doctype, self.name))
+		else:
+			self.on_update()  # 2026-12-15: the site follows a change made after Submit too
 
 	def warn_shortage(self):
 		"""2026-12-04: test run 3 - a line used more than reached the site (negative "recover") and nothing said so."""

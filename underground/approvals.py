@@ -1,4 +1,4 @@
-# Last edited: 2026-12-15  (ROW money in Pending Approvals and the Approval Inbox; 2026-12-10: Approval Inbox: Rejected section - assignments rejected by the COO / PM with the reason; PM not sent to the COO as a To Do)
+# Last edited: 2026-12-16  (Material Requests: the material team approves / rejects (not submitted by the PM); surveys: PM step on own sites, then the COO; ROW money in Pending Approvals and the Approval Inbox; 2026-12-10: Approval Inbox: Rejected section - assignments rejected by the COO / PM with the reason; PM not sent to the COO as a To Do)
 # Copyright (c) 2026, huda and contributors
 """2026-12-03: "Pending for my approval" on the Underground home page (Custom HTML Block "UG Pending Approvals").
 
@@ -12,6 +12,7 @@ from frappe import _
 from frappe.utils import cint, flt
 
 from underground.utils import can
+from underground.underground.doctype.ug_site import ug_site as ug_site_mod  # 2026-12-16: survey approval steps (PM, then COO)
 
 
 def count(doctype, filters):
@@ -55,8 +56,12 @@ def get_pending():
 			             "board": "With COO"})
 	if DEPLOY_APPROVERS & roles:
 		add(_("Deployment plans waiting for the COO"), "UG Site", [["deployment_plan_status", "=", "Pending COO"]])
+	# 2026-12-16: surveys - the site's PM first (own sites), then the COO
+	if ug_site_mod.is_site_pm():  # 2026-12-16: PMs only - others may not see the survey fields
+		add(_("Surveys to approve (PM)"), "UG Site", [["survey_status", "=", "Done"], ["survey_approval_status", "=", ug_site_mod.SURVEY_PM_STEP],
+		                                              ["pm_user", "=", frappe.session.user]])
 	if can("roles_survey_approve"):
-		add(_("Surveys to approve"), "UG Site", [["survey_approval_status", "=", "Pending"]])
+		add(_("Surveys to approve (COO)"), "UG Site", [["survey_status", "=", "Done"], ["survey_approval_status", "=", ug_site_mod.SURVEY_COO_STEP]])
 	if can("roles_dpr_approve"):
 		add(_("Daily Progress to approve"), "UG Daily Progress", [["approval_status", "=", "Pending"]])
 	if {"UG Execution Team", "UG Project Manager"} & roles:
@@ -66,8 +71,14 @@ def get_pending():
 		if frappe.db.exists("DocType", "Material Request") and frappe.get_meta("Material Request").has_field("ug_site"):
 			sites = frappe.get_list("UG Site", pluck="name", limit_page_length=0)
 			if sites:
-				add(_("Material Requests to check and submit"), "Material Request",
-				    [["docstatus", "=", 0], ["ug_site", "in", sites]], [["docstatus", "=", 0]])
+				# 2026-12-16: the requester sends it; the material team approves it (underground.material_approval)
+				add(_("Material Requests to send for approval"), "Material Request",
+				    [["docstatus", "=", 0], ["ug_site", "in", sites], ["ug_approval_status", "not in", ["Pending Approval", "Approved"]]],
+				    [["docstatus", "=", 0]])
+	if can("roles_material_request_approve") and frappe.db.exists("DocType", "Material Request") \
+			and frappe.get_meta("Material Request").has_field("ug_approval_status"):  # 2026-12-16
+		add(_("Material Requests to approve"), "Material Request",
+		    [["docstatus", "=", 0], ["ug_approval_status", "=", "Pending Approval"]], [["docstatus", "=", 0]])
 	if {"UG FF1 ATC"} & roles or admin:
 		add(_("Punch points to verify"), "UG Punch Point", [["status", "=", "Closed"], ["verification_status", "=", "Pending Verification"]])
 	# 2026-12-03: same lists as the mobile app's home (mobile.pm_pending) - surveys given to me, vendor rates to send
@@ -186,15 +197,14 @@ def inbox_items():
 		                         fields=site_fields + ["project_manager", "modified"]):
 			items.append(_item("deployment", "UG Site", s.name, s.node_id, s.modified, s.project_manager, s.node_name,
 			                   "", site_info(s), ["approve", "reject"]))
-	if can("roles_survey_approve"):
-		for s in frappe.get_list("UG Site", filters={"survey_approval_status": "Pending", "survey_status": "Done"},
-		                         fields=site_fields + ["survey_done_by", "survey_actual_date", "survey_length",
-		                                               "site_feasibility"]):
-			items.append(_item("survey", "UG Site", s.name, s.node_id, s.survey_actual_date, _full_name(s.survey_done_by),
-			                   s.node_name, f"{flt(s.survey_length):.0f} m" if s.survey_length else "",
-			                   [(_("Feasibility"), s.site_feasibility), (_("Survey Length"),
-			                    f"{flt(s.survey_length):.0f} m" if s.survey_length else None), *site_info(s)],
-			                   ["approve", "reject"]))
+	# 2026-12-16: the surveys whose turn is this user's (PM step on own sites, COO step)
+	for s in ug_site_mod.surveys_waiting(site_fields + ["survey_done_by", "survey_actual_date", "survey_length",
+	                                                    "site_feasibility"]):
+		items.append(_item("survey", "UG Site", s.name, s.node_id, s.survey_actual_date, _full_name(s.survey_done_by),
+		                   s.node_name, f"{flt(s.survey_length):.0f} m" if s.survey_length else "",
+		                   [(_("Feasibility"), s.site_feasibility), (_("Survey Length"),
+		                    f"{flt(s.survey_length):.0f} m" if s.survey_length else None), *site_info(s)],
+		                   ["approve", "reject"]))
 	if can("roles_dpr_approve"):
 		for d in frappe.get_list("UG Daily Progress", filters={"approval_status": "Pending"},
 		                         fields=["name", "node_id", "node_name", "ug_site", "progress_date", "td_km", "cable_blowing_km",
@@ -239,16 +249,21 @@ def inbox_items():
 			                   [(_("Site"), d.ug_site), (_("Bill"), d.bill_type), (_("PO"), d.po_number),
 			                    (_("Taxable"), _money(d.taxable_amount)), (_("Grand Total"), _money(d.grand_total))],
 			                   ["approve", "send_back"]))
-	if ({"UG Project Manager", "UG Execution Team"} & roles or admin) and frappe.db.exists("DocType", "Material Request") \
-			and frappe.get_meta("Material Request").has_field("ug_site"):
-		sites = frappe.get_list("UG Site", pluck="name", limit_page_length=0)
-		if sites:
-			for d in frappe.get_list("Material Request", filters={"docstatus": 0, "ug_site": ["in", sites]},
-			                         fields=["name", "ug_site", "transaction_date", "schedule_date", "owner", "creation",
-			                                 "material_request_type"]):
-				items.append(_item("material", "Material Request", d.name, d.name, d.creation, _full_name(d.owner),
-				                   d.ug_site, "", [(_("Site"), d.ug_site), (_("Type"), d.material_request_type),
-				                   (_("Required By"), frappe.format(d.schedule_date, {"fieldtype": "Date"}))], ["approve"]))
+	# 2026-12-16: user's rule - the material team approves a site's Material Request (Approve / Reject here); the
+	# requester's own drafts / rejected ones are tasks (open, then Send for Approval)
+	from underground import material_approval
+
+	mr_work = material_approval.app_work()
+	for d in mr_work["approve"] + mr_work["send"]:
+		mine = d.ug_approval_status != material_approval.PENDING
+		items.append(_item("material", "Material Request", d.name, d.name, d.get("creation") or d.transaction_date,
+		                   _full_name(d.ug_sent_by or d.owner), d.node_id or d.ug_site, "",
+		                   [(_("Site"), d.ug_site), (_("Status"), _(d.ug_approval_status or material_approval.DRAFT)),
+		                    (_("From Store"), d.set_from_warehouse),
+		                    (_("Items"), ", ".join(f"{r.item_code} {flt(r.qty):g} {r.uom or ''}".strip() for r in d.lines)),
+		                    (_("Rejection Reason"), d.ug_approval_remarks),
+		                    (_("Required By"), frappe.format(d.schedule_date, {"fieldtype": "Date"}))],
+		                   [] if mine else ["approve", "reject"]))
 
 	# 2026-12-15: ROW money waiting for this user's COO / CFO decision
 	from underground import row_money
@@ -421,7 +436,12 @@ def _run(kind, doctype, name, action, remarks, sub):
 
 		row_money.decide(doctype, name, {"approve": "Approved", "reject": "Rejected", "send_back": "Needs Correction"}[action],
 		                 remarks)
-	elif kind in ("vendor_payment", "invoice", "material") and ok:
+	elif kind == "material":  # 2026-12-16: same step as the form's Approve / Reject (logs itself)
+		from underground import material_approval
+
+		material_approval.approve(name) if ok else material_approval.reject(name, remarks)
+		took_remarks = True
+	elif kind in ("vendor_payment", "invoice") and ok:  # 2026-12-16: material moved above
 		frappe.get_doc(doctype, name).submit()
 		took_remarks = False
 	elif kind == "invoice" and action == "send_back":
@@ -438,7 +458,7 @@ def _run(kind, doctype, name, action, remarks, sub):
 		frappe.get_doc(doctype, name).add_comment("Comment", remarks)
 	# 2026-12-04: the assignment / survey / DPR / punch point / rate / plan steps log themselves (also from the mobile
 	# app and the forms); the rest is logged here
-	if kind in ("vendor_payment", "invoice", "material"):
+	if kind in ("vendor_payment", "invoice"):  # 2026-12-16: material logs itself (material_approval)
 		log_decision(doctype, name, {"approve": "Approved", "reject": "Rejected", "send_back": "Sent Back"}[action],
 		             INBOX_KINDS[kind][0], remarks)
 

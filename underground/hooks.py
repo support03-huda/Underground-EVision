@@ -1,4 +1,4 @@
-# Last edited: 2026-12-14  (Employee events (one employee master); leave flow events on Leave Application; new UG app icon - blue tile, white tray; 2026-12-12: ROW Application removed; 2026-12-11: JS link carries a version so browsers take updates; app-wide theme and My Work removed (user); Warehouse dropdowns: stores only; Stop All Emails switch; 2026-12-10: stock forms: ug_warehouse.js; saved views on migrate; UG Approval Log never blocks deleting a record)
+# Last edited: 2026-12-16  (after_migrate: dropdown masters; 2026-12-14: Employee events (one employee master); leave flow events on Leave Application; new UG app icon - blue tile, white tray; 2026-12-12: ROW Application removed; 2026-12-11: JS link carries a version so browsers take updates; app-wide theme and My Work removed (user); Warehouse dropdowns: stores only; Stop All Emails switch; 2026-12-10: stock forms: ug_warehouse.js; saved views on migrate; UG Approval Log never blocks deleting a record)
 app_name = "underground"
 app_title = "Underground"
 app_publisher = "huda"
@@ -12,7 +12,7 @@ before_migrate = ["underground.install.create_roles", "underground.install.setup
 after_install = "underground.install.after_install"
 # 2026-11-24: challan / opening / Airtel dump custom fields on ERPNext Stock Entry kept after every migrate
 # 2026-11-28: + role lists (Who Can Do What)
-after_migrate = ["underground.install.setup_defaults", "underground.challan.after_migrate", "underground.vendor_billing.setup_defaults", "underground.utils.setup_role_settings", "underground.utils.setup_print_options", "underground.erp_stock.after_migrate", "underground.list_views.setup_saved_views"]  # 2026-12-10: + shared saved views  # 2026-11-30: + UG Site Material connections  # 2026-11-28: + Signature tick box in print view  # 2026-11-25: + vendor billing slab percents
+after_migrate = ["underground.install.setup_defaults", "underground.challan.after_migrate", "underground.vendor_billing.setup_defaults", "underground.utils.setup_role_settings", "underground.utils.setup_print_options", "underground.erp_stock.after_migrate", "underground.list_views.setup_saved_views", "underground.dropdowns.sync"]  # 2026-12-16: + dropdown masters (last: custom fields are rewritten before it)  # 2026-12-10: + shared saved views  # 2026-11-30: + UG Site Material connections  # 2026-11-28: + Signature tick box in print view  # 2026-11-25: + vendor billing slab percents
 
 permission_query_conditions = {
 	"UG Site": "underground.permission.ug_site_conditions",
@@ -227,7 +227,10 @@ doc_events["Stock Entry"] = {
 }
 doc_events["Material Request"] = {
 	"before_validate": "underground.erp_stock.material_request_before_validate",
-	"validate": "underground.erp_stock.material_request_validate",
+	# 2026-12-16: + approval by the material team (underground.material_approval): locked while waiting, submitted
+	# only by Approve
+	"validate": ["underground.erp_stock.material_request_validate", "underground.material_approval.validate"],
+	"before_submit": "underground.material_approval.before_submit",
 }
 doc_events["UG Material Item"] = {"on_update": "underground.erp_stock.sync_item"}
 for _legacy in ("UG GRN", "UG Material Dispatch", "UG Stock Entry", "UG Material Order", "UG Material Request"):

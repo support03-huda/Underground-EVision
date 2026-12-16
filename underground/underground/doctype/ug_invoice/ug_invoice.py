@@ -1,4 +1,4 @@
-# Last edited: 2026-12-12  (Invoice Date editable, filled with the day the invoice is made; ATOC certificate back - ATOC - Execution 40% is the same stage as ATC - Execution; Enter IRN by hand from the IRP portal, QR made here; earlier 2026-12-11: a Stage Bill needs a submitted ATC certificate)
+# Last edited: 2026-12-15  (Billing does the after-issue work (IRN, portal) - only the approver submits; Invoice Date editable, filled with the day the invoice is made; ATOC certificate back - ATOC - Execution 40% is the same stage as ATC - Execution; Enter IRN by hand from the IRP portal, QR made here; earlier 2026-12-11: a Stage Bill needs a submitted ATC certificate)
 # Copyright (c) 2026, huda and contributors
 """UG Invoice — Airtel UG invoicing as per the client's process:
 
@@ -90,6 +90,9 @@ class UGInvoice(Document):
 		"""Submit = issue the invoice: number, invoice date (2026-12-12: as entered, else today), statutory checks.
 		2026-11-24: no approval step any more (client's choice): whoever may submit (UG Billing Invoicing, Billing
 		Approver, Admin) issues it directly; the "Send for Approval" step is gone."""
+		# 2026-12-15: Billing has the submit right only for the work after issue (IRN, portal); issuing stays with the approver
+		if not can("roles_invoice_approver"):
+			frappe.throw(_("Only the Billing Approver issues (submits) an invoice."), frappe.PermissionError)
 		if not self.items or not self.milestones:
 			frappe.throw(_("The invoice needs billing stages and PO lines."))
 		errors = self.gst_errors()

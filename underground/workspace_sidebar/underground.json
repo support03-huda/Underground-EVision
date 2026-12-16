@@ -731,12 +731,24 @@
    "collapsible": 1,
    "indent": 0,
    "keep_closed": 0,
+   "label": "Dropdowns",
+   "link_type": "DocType",
+   "show_arrow": 0,
+   "type": "Link",
+   "link_to": "UG Dropdown",
+   "idx": 58
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
    "label": "Employees",
    "link_type": "DocType",
    "show_arrow": 0,
    "type": "Link",
    "link_to": "Employee",
-   "idx": 58
+   "idx": 59
   },
   {
    "child": 1,
@@ -748,7 +760,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG Vendor",
-   "idx": 59
+   "idx": 60
   },
   {
    "child": 1,
@@ -760,7 +772,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG Work Type",
-   "idx": 60
+   "idx": 61
   },
   {
    "child": 1,
@@ -772,7 +784,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG Zone",
-   "idx": 61
+   "idx": 62
   },
   {
    "child": 1,
@@ -784,7 +796,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG District",
-   "idx": 62
+   "idx": 63
   },
   {
    "child": 1,
@@ -796,7 +808,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG Route",
-   "idx": 63
+   "idx": 64
   },
   {
    "child": 1,
@@ -808,7 +820,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "Airtel SPOC",
-   "idx": 64
+   "idx": 65
   },
   {
    "child": 1,
@@ -820,7 +832,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "ROW Authority Type",
-   "idx": 65
+   "idx": 66
   },
   {
    "child": 1,
@@ -832,7 +844,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "ROW Authority",
-   "idx": 66
+   "idx": 67
   },
   {
    "child": 1,
@@ -844,7 +856,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG ROW Payment Purpose",
-   "idx": 67
+   "idx": 68
   },
   {
    "child": 1,
@@ -856,7 +868,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG Payment Mode",
-   "idx": 68
+   "idx": 69
   },
   {
    "child": 1,
@@ -868,7 +880,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "PP Category",
-   "idx": 69
+   "idx": 70
   },
   {
    "child": 1,
@@ -880,7 +892,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "PP Sub Category",
-   "idx": 70
+   "idx": 71
   },
   {
    "child": 1,
@@ -892,7 +904,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG Stage SLA",
-   "idx": 71
+   "idx": 72
   },
   {
    "child": 1,
@@ -905,7 +917,7 @@
    "link_type": "DocType",
    "link_to": "UG Material Item",
    "icon": "box",
-   "idx": 72
+   "idx": 73
   },
   {
    "child": 1,
@@ -918,7 +930,7 @@
    "link_type": "DocType",
    "link_to": "Warehouse",
    "icon": "warehouse",
-   "idx": 73
+   "idx": 74
   },
   {
    "child": 1,
@@ -931,7 +943,7 @@
    "link_type": "DocType",
    "link_to": "UG Cable Type",
    "icon": "cable",
-   "idx": 74
+   "idx": 75
   },
   {
    "child": 1,
@@ -944,10 +956,10 @@
    "link_type": "DocType",
    "link_to": "UG Duct Colour",
    "icon": "palette",
-   "idx": 75
+   "idx": 76
   }
  ],
- "modified": "2026-12-15 14:00:00.000000",
+ "modified": "2026-12-16 11:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "Underground",

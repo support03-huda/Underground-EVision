@@ -1,4 +1,4 @@
-# Last edited: 2026-12-12  (ROW Application removed: its 'all applied' alert now comes from the UG Site)
+# Last edited: 2026-12-16  (no 'raised' bell when the material team approves a Material Request; 2026-12-12: ROW Application removed: its 'all applied' alert now comes from the UG Site)
 # Copyright (c) 2026, huda and contributors
 """2026-12-01: the "Trigger -> Notify" list of the client's process sheet (Roles_visibility.docx). Each alert is a bell
 notification (and a phone push through underground.push). Alerts made elsewhere are noted, not repeated here:
@@ -59,7 +59,8 @@ def site_on_update(doc, method=None):
 # ------------------------------------------------------------------ material (ERPNext)
 def material_request_on_submit(doc, method=None):
 	"""Material request raised -> Stores Team (Material)."""
-	if doc.get("ug_site"):
+	# 2026-12-16: an approved request was submitted by the material team itself (material_approval) - no bell to them
+	if doc.get("ug_site") and not doc.flags.get("ug_mr_step"):
 		notify(get_role_users("UG Material"), _("Material request {0} raised for site {1}").format(
 			doc.name, site_label(doc.ug_site)), doc)
 

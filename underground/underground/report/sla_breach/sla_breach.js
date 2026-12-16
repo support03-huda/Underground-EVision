@@ -1,4 +1,4 @@
-// Last edited: 2026-11-04
+// Last edited: 2026-12-16  (dropdown filters read from the UG Dropdown master; 2026-11-04)
 // Copyright (c) 2026, huda and contributors
 
 frappe.query_reports["SLA Breach"] = {
@@ -7,9 +7,10 @@ frappe.query_reports["SLA Breach"] = {
 		{ fieldname: "district", label: __("District"), fieldtype: "Link", options: "UG District" },
 		{ fieldname: "project_manager", label: __("Project Manager"), fieldtype: "Link", options: "Employee", get_query: () => ({ query: "underground.employee.pick_employee" }) /* 2026-12-14: active employees (UG roles have no Employee read) */ },
 		{ fieldname: "work_type", label: __("Work Type"), fieldtype: "Link", options: "UG Work Type" },
-		{ fieldname: "current_stage", label: __("Stage"), fieldtype: "Select", options: "\n1 - PO Receipt\n2 - KMZ and Team\n3 - Survey and Feasibility\n4 - SLD and Exceptions\n5 - CWIP, ROW, Job ID, VLC\n6 - Material\n7 - Execution\n8 - FF1, PP, ATC\n9 - Closure and Billing" },
+		{ fieldname: "current_stage", label: __("Stage"), fieldtype: "Select", options: "" },
 	],
 	onload(report) {
+		ug_report_master(report, "current_stage", "UG Site", "current_stage");  // 2026-12-16: options from the UG Dropdown master
 		window.ug_add_report_download(report);
 	},
 };

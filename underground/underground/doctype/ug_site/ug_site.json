@@ -1659,7 +1659,7 @@
    "fieldname": "survey_approval_status",
    "fieldtype": "Select",
    "label": "Survey Approval",
-   "options": "\nPending\nApproved\nRejected",
+   "options": "\nPending\nPending COO\nApproved\nRejected",
    "read_only": 1,
    "no_copy": 1,
    "in_standard_filter": 0,
@@ -3318,7 +3318,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-15 16:00:00.000000",
+ "modified": "2026-12-16 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-15  (UG ROW Manager sees all sites; ROW money role lists: ROW Manager / COO / CFO / Accounts); 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
+# Last edited: 2026-12-16  (Approve Material Request role list; DPR photos too far from the site are refused, like survey photos; survey photos farther than Photo Max Distance (now 200 m) from the KMZ route are refused; route measured along the line; UG ROW Manager sees all sites; ROW money role lists: ROW Manager / COO / CFO / Accounts); 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
 # Copyright (c) 2026, huda and contributors
 """Shared helpers for the UG Fiber ERP: settings, stage SLA and alert recipients."""
 
@@ -8,7 +8,7 @@ from frappe.utils import cint, flt
 SETTINGS_DEFAULTS = {
 	"standard_trench_depth": 1.2,
 	"kmz_due_day": 7,
-	"photo_max_distance_km": 5,  # 2026-12-04: starting value only; UG Settings decides
+	"photo_max_distance_km": 0.2,  # 2026-12-16: 200 m (was 5 km) - starting value only; UG Settings decides
 	"approval_overdue_days": 2,  # 2026-12-04: Approval Inbox - waiting longer than this shows as Overdue (UG Settings decides)
 	"feasibility_due_day": 21,
 	"cwip_due_day": 25,
@@ -107,10 +107,35 @@ def site_points(site):
 			geometry = feature.get("geometry") or {}
 			coords = geometry.get("coordinates") or []
 			coords = [coords] if geometry.get("type") == "Point" else coords
-			points += [(flt(c[0]), flt(c[1])) for c in coords if isinstance(c, (list, tuple)) and len(c) >= 2]
+			coords = [(flt(c[0]), flt(c[1])) for c in coords if isinstance(c, (list, tuple)) and len(c) >= 2]
+			points += densify(coords) if geometry.get("type") == "LineString" else coords  # 2026-12-16
 	except Exception:
 		pass
 	return [p for p in points if p[0] and p[1]]
+
+
+def densify(coords):
+	"""2026-12-16: a route line as points close together (a quarter of the photo distance apart), so a photo taken
+	beside a long straight stretch is measured to the line, not only to its bend points."""
+	from underground.kmz_reader import haversine
+
+	step = flt(get_setting("photo_max_distance_km")) * 1000 / 4
+	if not step or len(coords) < 2:
+		return coords
+	out = [coords[0]]
+	for (x1, y1), (x2, y2) in zip(coords, coords[1:]):
+		parts = max(1, int(haversine(x1, y1, x2, y2) // step))
+		out += [(x1 + (x2 - x1) * k / parts, y1 + (y2 - y1) * k / parts) for k in range(1, parts + 1)]
+	return out
+
+
+def distance_text(km):
+	"""2026-12-16: "850 m" under a km, else "12.4 km"."""
+	return f"{int(round(flt(km) * 1000))} m" if flt(km) < 1 else f"{flt(km, 1)} km"
+
+
+# 2026-12-16: photo tables whose new photos must be taken within UG Settings -> Photo Max Distance of the site
+PHOTOS_AT_SITE = {("UG Site", "survey_photos"), ("UG Daily Progress", "photos")}
 
 
 def check_photo_distance(doc, df):
@@ -135,6 +160,13 @@ def check_photo_distance(doc, df):
 		km = min(haversine(row.longitude, row.latitude, lon, lat) for lon, lat in points) / 1000
 		row.site_distance_km = flt(km, 2)  # 2026-12-10
 		row.location_flag = distance_flag(km, limit)  # 2026-12-10
+		# 2026-12-16: user's rule - a survey photo must be taken at the site: a new one too far away is refused
+		# 2026-12-16: same for the Daily Progress photos (user: "same should happen with DPR photos")
+		if km > limit and row.get("__islocal") and (doc.doctype, df.fieldname) in PHOTOS_AT_SITE:
+			frappe.throw(frappe._("{0} (row {1}) was taken {2} from the KMZ route. Take the photo within {3} of the "
+			                      "route and attach it again.").format(frappe._(df.label), row.idx, distance_text(km),
+			                                                          distance_text(limit)),
+			             title=frappe._("Photo Too Far From Site"))
 		if km > limit and row.get("__islocal"):
 			frappe.msgprint(frappe._("Row {0} of {1}: the photo was taken {2} km from the site (more than {3} km). "
 			                         "Is it the right photo?").format(row.idx, frappe._(df.label), flt(km, 1), flt(limit, 1)),
@@ -156,7 +188,7 @@ def distance_flag(km, limit=None):
 	if not limit:
 		return None
 	far = flt(km) > limit
-	return ("🔴 " + frappe._("Far") if far else "🟢 " + frappe._("OK")) + f" ({flt(km, 1)} km)"
+	return ("🔴 " + frappe._("Far") if far else "🟢 " + frappe._("OK")) + f" ({distance_text(km)})"  # 2026-12-16: m under a km
 
 
 def nearest_km(lon, lat, points):
@@ -182,6 +214,7 @@ ROLE_DEFAULTS = {
 	"roles_invoice_approver": ["UG CFO", "UG Admin"],
 	"roles_grn_approver": ["UG Material", "UG MIS", "UG Admin"],
 	"roles_material_reco": ["UG Material", "UG MIS", "UG Project Manager", "UG Admin"],
+	"roles_material_request_approve": ["UG Material", "UG Admin"],  # 2026-12-16: user - the material team approves requests, not the COO
 	# 2026-12-15: ROW money (ROW_update.docx): ROW Manager -> COO -> CFO -> Accounts
 	"roles_row_manager": ["UG ROW Manager", "UG Admin"],
 	"roles_row_coo": ["UG COO", "UG Admin"],

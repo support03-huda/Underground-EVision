@@ -1,4 +1,4 @@
-// Last edited: 2026-12-11  (Enter IRN by hand; Generate e-Invoice only when India Compliance e-Invoice is on; only submitted certificates in the ATC Certificate list; 2026-12-02: 2026-12-02: Generate e-Invoice through India Compliance)
+// Last edited: 2026-12-15  (Submit button only for the invoice approver; 2026-12-11: Enter IRN by hand; Generate e-Invoice only when India Compliance e-Invoice is on; only submitted certificates in the ATC Certificate list; 2026-12-02: 2026-12-02: Generate e-Invoice through India Compliance)
 // Copyright (c) 2026, huda and contributors
 
 const INV_METHOD = "underground.underground.doctype.ug_invoice.ug_invoice";
@@ -42,6 +42,8 @@ frappe.ui.form.on("UG Invoice", {
 		const call = (method, args) => frappe.call({ method: `${INV_METHOD}.${method}`, args: { name: d.name, ...args }, freeze: true })
 			.then(() => frm.reload_doc());
 		if (d.docstatus === 0) {
+			// 2026-12-15: Billing has the submit right for the after-issue work only - no Submit button unless approver
+			if (!frm.is_dirty() && !frm.is_new() && !ug_can("roles_invoice_approver")) frm.page.clear_primary_action();
 			const kind = d.invoice_kind || "Stage Bill";
 			if (kind === "Stage Bill" && d.billing_certificate) frm.add_custom_button(__("Select Stages & PO Lines"), () => load_options(frm)).addClass("btn-default");
 			// 2026-11-28 B4/B6: Mobilization (100%, no ATC) and Rate Difference bills pick their own lines

@@ -1,4 +1,4 @@
-// Last edited: 2026-11-19
+// Last edited: 2026-12-16  (dropdown filters read from the UG Dropdown master; 2026-11-19)
 // Copyright (c) 2026, huda and contributors
 
 frappe.query_reports["Material Inventory"] = {
@@ -10,7 +10,7 @@ frappe.query_reports["Material Inventory"] = {
 		{ fieldname: "warehouse", label: __("Warehouse"), fieldtype: "Link", options: "UG Warehouse" },
 		{ fieldname: "item", label: __("Item"), fieldtype: "Link", options: "UG Material Item" },
 		{ fieldname: "item_group", label: __("Item Group"), fieldtype: "Select",
-			options: "\nDuct\nCable\nSimplex / End Plug\nCoupler\nClosure\nFDMS\nOther" },
+			options: "" },
 		{ fieldname: "ug_site", label: __("UG Site"), fieldtype: "Link", options: "UG Site" },
 		{ fieldname: "zone", label: __("Area"), fieldtype: "Link", options: "UG Zone" },
 	],
@@ -29,6 +29,7 @@ frappe.query_reports["Material Inventory"] = {
 		return value;
 	},
 	onload(report) {
+		ug_report_master(report, "item_group", "UG Material Item", "item_group");  // 2026-12-16: options from the UG Dropdown master
 		window.ug_add_report_download && window.ug_add_report_download(report);
 		report.page.add_inner_button(__("New Stock Entry"), () => frappe.new_doc("UG Stock Entry"));
 	},

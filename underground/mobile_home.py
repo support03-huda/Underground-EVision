@@ -1,4 +1,4 @@
-# Last edited: 2026-12-15  (My Work / Approvals tile counts include ROW work; 2026-12-14: Team attendance tile for the Team Dashboard roles; full site in the app from the designation's Full Site in App; approvals tile counts home locations too; designation from the Employee (no UG Employee); full site details: in the app only for Field Work designations, others get the desk link; leave approver gets a Leave Approvals tile first; phase 2: work lists per tile with one action each, step board for COO / coordinator; new: the mobile app's home tiles per designation and the simple site journey for everyone)
+# Last edited: 2026-12-16  (survey approval step: PM → COO; My Work / Approvals tile counts include ROW work; 2026-12-14: Team attendance tile for the Team Dashboard roles; full site in the app from the designation's Full Site in App; approvals tile counts home locations too; designation from the Employee (no UG Employee); full site details: in the app only for Field Work designations, others get the desk link; leave approver gets a Leave Approvals tile first; phase 2: work lists per tile with one action each, step board for COO / coordinator; new: the mobile app's home tiles per designation and the simple site journey for everyone)
 # Copyright (c) 2026, huda and contributors
 """2026-12-14: user's ask (Roles_visibility.docx) - every employee gets attendance and a simple view-only site page;
 designations marked "Field Work" in UG Designation also get their own home tiles. The site journey is the 13-step
@@ -36,7 +36,8 @@ STEPS = [
 	 "kmz_received_date", "approvals"),
 	("survey", "Survey & Photos", "PM / Survey Team", lambda d: d.survey_status == "Done" and d.survey_photos_received == "Yes",
 	 "survey_actual_date", "survey"),
-	("survey_ok", "Survey Approval", "MIS / COO", lambda d: d.survey_approval_status == "Approved", None, "approvals"),
+	# 2026-12-16: survey approval - the site's PM first, then the COO
+	("survey_ok", "Survey Approval", "PM → COO", lambda d: d.survey_approval_status == "Approved", None, "approvals"),
 	("sld", "SLD", "PM", lambda d: bool(cint(d.sld_prepared)), "sld_upload_date", "survey"),
 	("cwip", "CWIP ID & VLC", "MIS", lambda d: bool(d.cwip_id and d.vlc_code), "vlc_request_date", None),
 	("row", "ROW Permissions", "ROW Team", lambda d: d.row_required == "No" or d.row_overall_status in ROW_DONE, None, "row_sites"),

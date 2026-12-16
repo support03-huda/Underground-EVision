@@ -1,4 +1,4 @@
-# Last edited: 2026-12-11  (boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
+# Last edited: 2026-12-15  (Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -839,7 +839,9 @@ MATERIAL_PERMS = {
 	                      "UG FF1 ATC", "UG Execution Team", "UG CFO", "UG Group Director", "UG Group Advisor"]},
 }
 # what those forms look up (link fields): seen by everyone who has the forms
-LOOKUPS = ("Item", "Item Group", "Warehouse", "UOM", "Stock Entry Type", "Company", "Project")
+# 2026-12-15: + Stock Settings - the Stock Entry / Material Request forms read it (default store, batch options);
+# without it the material team got "You don't have permission" on the Outward
+LOOKUPS = ("Item", "Item Group", "Warehouse", "UOM", "Stock Entry Type", "Company", "Project", "Stock Settings")
 # 2026-12-03: demo test - the auto Material Request on a survey save looks up Item as the survey team, and the
 # finance roles posting Sales Invoice / Payment Entry look up accounts: read-only lookups for them too
 SITE_LOOKUP_ROLES = ("UG Survey Team", "UG Vendor", "UG Accounts")

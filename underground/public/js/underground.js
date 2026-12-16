@@ -1,4 +1,4 @@
-// Last edited: 2026-12-15  (compact form layout on phones - UG Settings switch; 2026-12-11: Leaflet loaded when Frappe has not (live map fix); section cards + accent headings on every form (user); Save / main buttons in the accent like New UG Site (user); app-wide theme removed - only the Dashboard's colour variables are set; theme fonts and colour lookup for charts; print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
+// Last edited: 2026-12-16  (report filters / dialogs read dropdowns from the UG Dropdown master; ROW budget headline shows once; compact form layout on phones - UG Settings switch; 2026-12-11: Leaflet loaded when Frappe has not (live map fix); section cards + accent headings on every form (user); Save / main buttons in the accent like New UG Site (user); app-wide theme removed - only the Dashboard's colour variables are set; theme fonts and colour lookup for charts; print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
 // 2026-12-04: COO Approve / Reject and Ask Again from the Assignments board
 // Copyright (c) 2026, huda and contributors
 // Loaded on every desk page (hooks.app_include_js).
@@ -511,6 +511,18 @@ body.ug-phone[data-route^="List/"] .page-head .title-text:not(:only-child), body
 
 // 2026-12-15: ROW money (ROW Budget / ROW Payment Request / ROW Budget Extension) - shared form helpers.
 // ug_can: the user has a role of that UG Settings -> Who Can Do What list (same as the server's utils.can).
+// 2026-12-16: a report filter / dialog dropdown gets its options from the form field's UG Dropdown master
+// (blank first, plus any filter-only extras such as "Not Closed")
+window.ug_master_options = (doctype, fieldname, extra = []) =>
+	frappe.xcall("underground.dropdowns.options", { doctype, fieldname })
+		.then((o) => ["", ...(o || "").split("\n").filter(Boolean), ...extra].join("\n"));
+window.ug_report_master = (report, filter, doctype, fieldname, extra) =>
+	ug_master_options(doctype, fieldname, extra).then((options) => {
+		const f = report.get_filter(filter);
+		if (!f) return;
+		f.df.options = options;
+		f.set_options ? f.set_options() : f.refresh();
+	});
 window.ug_can = (key) => frappe.session.user === "Administrator"
 	|| ((frappe.boot.ug_roles || {})[key] || []).some((role) => frappe.user_roles.includes(role));
 // 2026-12-15: COO (Pending COO) / CFO (Pending CFO) decide: Approve, Needs Correction or Reject (reason needed)
@@ -537,6 +549,7 @@ window.ug_row_budget_headline = (frm) => {
 	if (!frm.doc.ug_site) return frm.dashboard.clear_headline();
 	frappe.xcall("underground.row_money.budget_figures", { site: frm.doc.ug_site }).then((b) => {
 		const m = (v) => format_currency(v, "INR", 0);
+		frm.dashboard.clear_headline();  // 2026-12-15: headline adds a new block each call - clear first so it shows once
 		frm.dashboard.set_headline(b.budget && b.status === "Approved"
 			? __("ROW budget {0}: approved {1} · paid {2} · pending {3} · <b>available {4}</b>", [b.budget, m(b.approved), m(b.paid), m(b.pending), m(b.available)])
 			: __("This site has no approved ROW budget yet."), b.status === "Approved" ? "blue" : "orange");

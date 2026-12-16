@@ -93,3 +93,9 @@ underground.patches.ug_phone_layout
 underground.patches.ug_row_flow
 # 2026-12-15: mobile app checks alerts every N minutes while closed (no-Firebase fallback)
 underground.patches.mobile_background_check
+# 2026-12-16: survey photos must be within 200 m of the KMZ (UG Settings -> Photo Max Distance)
+underground.patches.photo_distance_200m
+# 2026-12-16: survey approval: the site PM first, then the COO
+underground.patches.survey_pm_then_coo
+# 2026-12-16: Material Request approval by the material team (not the COO)
+underground.patches.material_request_approval
