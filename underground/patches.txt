@@ -99,3 +99,5 @@ underground.patches.photo_distance_200m
 underground.patches.survey_pm_then_coo
 # 2026-12-16: Material Request approval by the material team (not the COO)
 underground.patches.material_request_approval
+# 2026-12-16: admin has full access - ERPNext / HR manager roles on the Admin designation
+underground.patches.admin_full_access

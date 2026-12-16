@@ -1,4 +1,4 @@
-// Last edited: 2026-12-10  (warehouse lists show only the stores; site warehouse set from the Site ID and read-only; Return to Store; 2026-11-28: outward source defaults to Stock Settings warehouse)
+// Last edited: 2026-12-16  (default store read through erp_stock.default_store - live ERPNext has no Stock Settings Default Warehouse; 2026-12-10: warehouse lists show only the stores; site warehouse set from the Site ID and read-only; Return to Store; 2026-11-28: outward source defaults to Stock Settings warehouse)
 // Copyright (c) 2026, huda and contributors
 // 2026-11-23: ERPNext Stock Entry used as the UG Inward / Outward / Consumption. On an Outward (Material
 // Transfer) picking the Site ID sets the site's warehouse as the target and fills the rows from the site's
@@ -58,7 +58,7 @@ frappe.ui.form.on("Stock Entry", {
 				frm.set_value("from_warehouse", message);
 				if (frm.doc.to_warehouse === message) frm.set_value("to_warehouse", "");
 				if (!frm.doc.to_warehouse) {
-					frappe.db.get_single_value("Stock Settings", "default_warehouse").then((wh) => {
+					frappe.xcall(`underground.erp_stock.default_store`).then((wh) => {  // 2026-12-16: Stock Settings or Company (ERPNext 16.63 moved it)
 						if (wh && !frm.doc.to_warehouse) frm.set_value("to_warehouse", wh);
 					});
 				}
@@ -66,7 +66,7 @@ frappe.ui.form.on("Stock Entry", {
 				frm.set_value("to_warehouse", message);
 				// 2026-11-28: source = ERPNext Stock Settings default warehouse (Pune Warje) when blank; can be changed to Raigad
 				if (!frm.doc.from_warehouse) {
-					frappe.db.get_single_value("Stock Settings", "default_warehouse").then((wh) => {
+					frappe.xcall(`underground.erp_stock.default_store`).then((wh) => {  // 2026-12-16: Stock Settings or Company (ERPNext 16.63 moved it)
 						if (wh && !frm.doc.from_warehouse) frm.set_value("from_warehouse", wh);  // its trigger fills the rows
 					});
 				}

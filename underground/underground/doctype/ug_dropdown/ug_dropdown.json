@@ -64,7 +64,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-16 11:00:00.000000",
+ "modified": "2026-12-16 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Dropdown",
@@ -89,7 +89,9 @@
    "email": 1,
    "write": 1,
    "export": 1,
-   "share": 1
+   "share": 1,
+   "create": 1,
+   "delete": 1
   }
  ],
  "show_title_field_in_link": 1,

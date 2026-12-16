@@ -477,7 +477,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-14 21:00:00.000000",
+ "modified": "2026-12-16 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Vendor Commercial",
@@ -563,7 +563,8 @@
   {
    "role": "UG Admin",
    "read": 1,
-   "permlevel": 1
+   "permlevel": 1,
+   "write": 1
   },
   {
    "role": "UG COO",

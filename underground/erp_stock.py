@@ -1,4 +1,4 @@
-# Last edited: 2026-12-15  (Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
+# Last edited: 2026-12-16  (default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -637,6 +637,18 @@ def store_qty(items, warehouse):
 	frappe.has_permission("Warehouse", "read", warehouse, throw=True)
 	return dict(frappe.get_all("Bin", filters={"warehouse": warehouse, "item_code": ["in", list(items)]},
 	                           fields=["item_code", "actual_qty"], as_list=True))
+
+
+@frappe.whitelist()
+def default_store():
+	"""2026-12-16: the default store for a new Material Request / Outward. ERPNext 16.63 (live) moved Default Warehouse
+	from Stock Settings to the Company; the forms read Stock Settings and got "Field default_warehouse does not exist"."""
+	if frappe.get_meta("Stock Settings").has_field("default_warehouse"):  # 2026-12-16: older ERPNext (dev)
+		wh = frappe.db.get_single_value("Stock Settings", "default_warehouse")
+		if wh:
+			return wh
+	c = company()
+	return frappe.db.get_value("Company", c, "default_warehouse") if c else None  # 2026-12-16: newer ERPNext (Company)
 
 
 @frappe.whitelist()

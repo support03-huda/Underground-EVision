@@ -1,4 +1,4 @@
-// Last edited: 2026-12-16  (green / red as soon as the store or a row changes, before saving; Send for Approval -> the material team Approves / Rejects; 2026-12-10: warehouse lists show only the stores; target = the site's warehouse, read-only; rows green / red by the source store's stock)
+// Last edited: 2026-12-16  (default store read through erp_stock.default_store - live ERPNext has no Stock Settings Default Warehouse; green / red as soon as the store or a row changes, before saving; Send for Approval -> the material team Approves / Rejects; 2026-12-10: warehouse lists show only the stores; target = the site's warehouse, read-only; rows green / red by the source store's stock)
 // Copyright (c) 2026, huda and contributors
 // 2026-11-24: ERPNext Material Request of a UG site: shows what the site's Project Manager already holds
 // (issued / used / returned / in hand on all his sites) before more material is given.
@@ -25,7 +25,7 @@ frappe.ui.form.on("Material Request", {
 			frappe.call({ method: `${UG_MR_STOCK}.get_site_warehouse`, args: { site: frm.doc.ug_site } }).then(({ message }) => {
 				if (message) frm.set_value("set_warehouse", message);
 				if (!frm.doc.set_from_warehouse) {
-					frappe.db.get_single_value("Stock Settings", "default_warehouse").then((wh) => {
+					frappe.xcall(`underground.erp_stock.default_store`).then((wh) => {  // 2026-12-16: Stock Settings or Company (ERPNext 16.63 moved it)
 						if (wh && !frm.doc.set_from_warehouse) frm.set_value("set_from_warehouse", wh);
 					});
 				}
