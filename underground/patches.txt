@@ -109,3 +109,11 @@ underground.patches.pp_verify_and_reco_material
 underground.patches.vendor_work_order_setup
 # 2026-12-16: Form Look - white UG forms with clearly visible field boxes
 underground.patches.form_look_defaults
+# 2026-12-17: Form Look follows the UG Dashboard colours (coloured section top edges)
+underground.patches.form_look_dashboard_colours
+# 2026-12-17: Vendor Work Order - several nodes per order (own sidebar item, not on the UG Site)
+underground.patches.vendor_work_order_nodes
+# 2026-12-17: ERPNext pages opened from UG keep the Underground side menu (UG Settings switch)
+underground.patches.keep_ug_sidebar
+# 2026-12-17: Site Projection report - no column-total row (user)
+underground.patches.site_projection_no_total

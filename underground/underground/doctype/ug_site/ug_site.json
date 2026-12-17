@@ -218,6 +218,7 @@
   "row_available",
   "row_refundable_paid",
   "row_airtel_paid",
+  "sec_row_money_list",
   "row_money_html",
   "tab_cwip",
   "sec_cwip",
@@ -1647,6 +1648,11 @@
    "label": "Paid by Airtel",
    "options": "INR",
    "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.row_required=='Yes'",
+   "fieldname": "sec_row_money_list",
+   "fieldtype": "Section Break"
   },
   {
    "fieldname": "row_money_html",
@@ -3353,7 +3359,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-16 17:00:00.000000",
+ "modified": "2026-12-17 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

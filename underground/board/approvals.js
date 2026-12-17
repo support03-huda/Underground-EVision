@@ -1,4 +1,4 @@
-// Last edited: 2026-12-10  (Rejected tab: assignments rejected by the COO / PM with the reason, Ask Again / Assign Another;
+// Last edited: 2026-12-17  (look in the UG Dashboard colours - coloured count cards with icons; timeline time shown as text (it showed raw HTML); 2026-12-10: Rejected tab: assignments rejected by the COO / PM with the reason, Ask Again / Assign Another;
 // refreshes when a rejection comes in)
 // 2026-12-04: Approval Inbox, as the user's mockup: counts, filters, list with Approve / Reject, detail pane
 // with fields, attachments, timeline and comment, Approve selected
@@ -20,6 +20,7 @@ const IC = {
 	open: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
 	done: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
 	ban: '<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+	clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',  // 2026-12-17: Overdue card
 	user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
 };
 const PERIODS = [["", __("Any time")], ["today", __("Today")], ["week", __("This week")], ["month", __("This month")]];
@@ -74,10 +75,12 @@ function load_inbox() {
 
 function render_all() {
 	const s = ux.stats;
-	const stat = (label, value, cls = "") =>
-		`<div class="ux-stat ${cls}"><div class="ux-stat-label">${esc_u(label)}</div><div class="ux-stat-value">${cint(value)}</div></div>`;
-	$u(".ux-stats").innerHTML = stat(__("Pending"), s.pending) + stat(__("Approved today"), s.approved_today, "green")
-		+ stat(__("Rejected today"), s.rejected_today) + stat(__("Overdue"), s.overdue, s.overdue ? "red" : "");
+	// 2026-12-17: like the dashboard's cards - each count in its own colour (UG Settings colours), with an icon
+	const stat = (label, value, tone, icon) =>
+		`<div class="ux-stat" data-tone="${tone}"><span class="ux-stat-icon">${svg_u(icon, 16)}</span>
+			<div><div class="ux-stat-label">${esc_u(label)}</div><div class="ux-stat-value">${cint(value)}</div></div></div>`;
+	$u(".ux-stats").innerHTML = stat(__("Pending"), s.pending, "blue", IC.inbox) + stat(__("Approved today"), s.approved_today, "green", IC.done)
+		+ stat(__("Rejected today"), s.rejected_today, "red", IC.ban) + stat(__("Overdue"), s.overdue, cint(s.overdue) ? "orange" : "gray", IC.clock);
 	// 2026-12-10: Pending / Rejected tabs (Rejected only for those who reassign: MIS, Admin...)
 	const views = $u(".ux-views");
 	views.hidden = !ux.show_rejected;
@@ -159,7 +162,8 @@ function render_detail() {
 		`<a class="ux-file" href="${esc_u(f.file_url)}" target="_blank" rel="noopener">${svg_u(IC.clip, 14)}<span>${esc_u(f.file_name || f.file_url)}</span></a>`).join("")}</div></div>` : "")
 		: '<div class="ux-skel" style="margin:0;height:36px"></div>';
 	const timeline = d ? (d.timeline.length ? `<div><div class="ux-section">${esc_u(__("Timeline"))}</div><div class="ux-timeline">${d.timeline.map((t) =>
-		`<div class="ux-tl-item"><div>${esc_u(t.text)}</div><div class="ux-tl-when">${esc_u(frappe.datetime.comment_when(t.when))}</div></div>`).join("")}</div></div>` : "")
+		`<div class="ux-tl-item"><div>${esc_u(t.text)}</div><div class="ux-tl-when" title="${esc_u(frappe.datetime.str_to_user(t.when))}">${
+			esc_u(frappe.datetime.prettyDate(t.when))}</div></div>`).join("")}</div></div>` : "")  // 2026-12-17: prettyDate = text (comment_when is HTML, it showed as code)
 		: "";
 	box.innerHTML = `
 		<div class="ux-d-head">
@@ -171,7 +175,7 @@ function render_detail() {
 		</div>
 		${rej ? `<div class="ux-reason-card">
 			<div class="ux-reason-head">${svg_u(IC.ban, 15)}<b>${esc_u(i.tag)}</b>${i.rejected_by ? `<span>· ${esc_u(i.rejected_by)}</span>` : ""}
-				${i.since ? `<span class="ux-reason-when">${esc_u(frappe.datetime.comment_when(i.since))}</span>` : ""}</div>
+				${i.since ? `<span class="ux-reason-when">${esc_u(frappe.datetime.prettyDate(i.since))}</span>` : ""}</div>
 			<div class="ux-reason-text">${esc_u(i.reason || __("No reason given"))}</div>
 		</div>` : ""}
 		<dl class="ux-fields">

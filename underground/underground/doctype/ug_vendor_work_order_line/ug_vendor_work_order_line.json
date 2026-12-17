@@ -1,0 +1,92 @@
+{
+ "actions": [],
+ "creation": "2026-12-17 17:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "editable_grid": 1,
+ "istable": 1,
+ "field_order": [
+  "ug_site",
+  "node_id",
+  "job_id",
+  "location",
+  "length_m",
+  "rate_per_m",
+  "amount",
+  "vendor_commercial"
+ ],
+ "fields": [
+  {
+   "fieldname": "ug_site",
+   "fieldtype": "Link",
+   "label": "Project ID",
+   "options": "UG Site",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "node_id",
+   "fieldtype": "Data",
+   "label": "Node ID",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "job_id",
+   "fieldtype": "Data",
+   "label": "Job ID",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "location",
+   "fieldtype": "Data",
+   "label": "Location",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "length_m",
+   "fieldtype": "Float",
+   "label": "Length (m)",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "rate_per_m",
+   "fieldtype": "Currency",
+   "label": "Rate / m",
+   "options": "INR",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "options": "INR",
+   "read_only": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "vendor_commercial",
+   "fieldtype": "Link",
+   "label": "Vendor Rate",
+   "options": "UG Vendor Commercial",
+   "read_only": 1
+  }
+ ],
+ "modified": "2026-12-17 17:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "name": "UG Vendor Work Order Line",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -9,35 +9,30 @@
  "module": "Underground",
  "name": "UG Vendor Work Order",
  "owner": "Administrator",
- "modified": "2026-12-16 19:00:00.000000",
+ "modified": "2026-12-17 17:00:00.000000",
  "modified_by": "Administrator",
  "track_changes": 1,
  "sort_field": "creation",
  "sort_order": "DESC",
- "title_field": "ug_site",
+ "title_field": "vendor_name",
  "field_order": [
   "naming_series",
   "sec_site",
-  "ug_site",
-  "job_id",
-  "node_id",
-  "node_name",
-  "location",
-  "cb_site",
   "vendor",
   "vendor_name",
+  "cb_site",
   "vendor_address",
   "vendor_gstin",
   "vendor_user",
   "pm_user",
-  "vendor_commercial",
+  "sec_nodes",
+  "lines",
   "sec_work",
   "wo_date",
   "period_from",
   "period_to",
   "cb_work",
-  "length_m",
-  "rate_per_m",
+  "total_length",
   "amount",
   "cb_work2",
   "gst_percent",
@@ -72,44 +67,7 @@
   {
    "fieldname": "sec_site",
    "fieldtype": "Section Break",
-   "label": "Site and Vendor"
-  },
-  {
-   "fieldname": "ug_site",
-   "fieldtype": "Link",
-   "label": "Project ID",
-   "options": "UG Site",
-   "reqd": 1,
-   "in_list_view": 1,
-   "in_standard_filter": 1
-  },
-  {
-   "fieldname": "job_id",
-   "fieldtype": "Data",
-   "label": "Job ID",
-   "read_only": 1,
-   "in_list_view": 1
-  },
-  {
-   "fieldname": "node_id",
-   "fieldtype": "Data",
-   "label": "Node ID",
-   "read_only": 1
-  },
-  {
-   "fieldname": "node_name",
-   "fieldtype": "Data",
-   "label": "Node Name",
-   "read_only": 1
-  },
-  {
-   "fieldname": "location",
-   "fieldtype": "Data",
-   "label": "Location"
-  },
-  {
-   "fieldname": "cb_site",
-   "fieldtype": "Column Break"
+   "label": "Vendor"
   },
   {
    "fieldname": "vendor",
@@ -125,6 +83,10 @@
    "fieldtype": "Data",
    "label": "Vendor Name",
    "read_only": 1
+  },
+  {
+   "fieldname": "cb_site",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "vendor_address",
@@ -153,11 +115,16 @@
    "hidden": 1
   },
   {
-   "fieldname": "vendor_commercial",
-   "fieldtype": "Link",
-   "label": "Vendor Rate",
-   "options": "UG Vendor Commercial",
-   "read_only": 1
+   "fieldname": "sec_nodes",
+   "fieldtype": "Section Break",
+   "label": "Nodes"
+  },
+  {
+   "fieldname": "lines",
+   "fieldtype": "Table",
+   "label": "Nodes",
+   "options": "UG Vendor Work Order Line",
+   "reqd": 1
   },
   {
    "fieldname": "sec_work",
@@ -188,17 +155,11 @@
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "length_m",
+   "fieldname": "total_length",
    "fieldtype": "Float",
-   "label": "Length (m)",
-   "reqd": 1
-  },
-  {
-   "fieldname": "rate_per_m",
-   "fieldtype": "Currency",
-   "label": "Rate / m",
-   "options": "INR",
-   "reqd": 1
+   "label": "Total Length (m)",
+   "read_only": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "amount",
@@ -419,5 +380,6 @@
  ],
  "links": [],
  "states": [],
- "default_print_format": "UG Vendor Work Order"
+ "default_print_format": "UG Vendor Work Order",
+ "search_fields": "vendor_name"
 }

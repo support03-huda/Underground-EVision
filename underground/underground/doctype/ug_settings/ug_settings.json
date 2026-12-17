@@ -76,6 +76,7 @@
   "wo_gst_percent",
   "wo_period_days",
   "wo_link_minutes",
+  "wo_max_nodes",
   "cb_vendor_wo",
   "sec_vendor_wo_terms",
   "wo_terms",
@@ -129,6 +130,9 @@
   "phone_layout",
   "sec_form_look",
   "form_look",
+  "keep_ug_sidebar",
+  "ug_full_width",
+  "theme_font_scale",
   "theme_input_border",
   "theme_input_bg",
   "cb_form_look",
@@ -140,6 +144,10 @@
   "cb_form_look2",
   "theme_form_accent",
   "theme_form_line",
+  "theme_form_page_bg",
+  "theme_form_soft",
+  "theme_form_heading",
+  "form_section_colours",
   "sec_theme",
   "theme_brand",
   "theme_brand_dark",
@@ -957,6 +965,12 @@
    "label": "Work Order Period (days)"
   },
   {
+   "fieldname": "wo_max_nodes",
+   "fieldtype": "Int",
+   "label": "Max Nodes per Work Order",
+   "default": "6"
+  },
+  {
    "fieldname": "wo_link_minutes",
    "fieldtype": "Int",
    "label": "Work Order Link in App (minutes)"
@@ -1011,6 +1025,24 @@
    "label": "Styled UG Forms"
   },
   {
+   "fieldname": "keep_ug_sidebar",
+   "fieldtype": "Check",
+   "label": "Keep Underground Side Menu on ERPNext Pages",
+   "default": "1"
+  },
+  {
+   "fieldname": "ug_full_width",
+   "fieldtype": "Check",
+   "label": "Full Screen UG Pages",
+   "default": "1"
+  },
+  {
+   "fieldname": "theme_font_scale",
+   "fieldtype": "Int",
+   "label": "Font Size (%)",
+   "default": "110"
+  },
+  {
    "fieldname": "theme_input_border",
    "fieldtype": "Color",
    "label": "Field Box Border"
@@ -1062,12 +1094,32 @@
    "fieldname": "theme_form_line",
    "fieldtype": "Color",
    "label": "Form Lines (sections, tables)"
+  },
+  {
+   "fieldname": "theme_form_page_bg",
+   "fieldtype": "Color",
+   "label": "Form Page Background (behind sections)"
+  },
+  {
+   "fieldname": "theme_form_soft",
+   "fieldtype": "Color",
+   "label": "Form Soft Tint (open tab, table heading)"
+  },
+  {
+   "fieldname": "theme_form_heading",
+   "fieldtype": "Color",
+   "label": "Section Heading Colour"
+  },
+  {
+   "fieldname": "form_section_colours",
+   "fieldtype": "Check",
+   "label": "Coloured Section Edges"
   }
  ],
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-17 11:00:00.000000",
+ "modified": "2026-12-17 19:30:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (roles_punch_point_verify (PM / FF1 team); Approve Material Request role list; DPR photos too far from the site are refused, like survey photos; survey photos farther than Photo Max Distance (now 200 m) from the KMZ route are refused; route measured along the line; UG ROW Manager sees all sites; ROW money role lists: ROW Manager / COO / CFO / Accounts); 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
+# Last edited: 2026-12-17  (wo_max_nodes default 6; roles_airtel_material_order - told to order material from Airtel; 2026-12-16: roles_punch_point_verify (PM / FF1 team); Approve Material Request role list; DPR photos too far from the site are refused, like survey photos; survey photos farther than Photo Max Distance (now 200 m) from the KMZ route are refused; route measured along the line; UG ROW Manager sees all sites; ROW money role lists: ROW Manager / COO / CFO / Accounts); 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
 # Copyright (c) 2026, huda and contributors
 """Shared helpers for the UG Fiber ERP: settings, stage SLA and alert recipients."""
 
@@ -32,6 +32,7 @@ SETTINGS_DEFAULTS = {
 	"wo_gst_percent": 18,
 	"wo_period_days": 30,
 	"wo_link_minutes": 10,
+	"wo_max_nodes": 6,  # 2026-12-17: user - nodes in one Vendor Work Order (0 = no limit)
 }
 
 # Roles that see every site. Anyone else (UG Project Manager, UG Survey / Execution Team, UG Vendor) sees

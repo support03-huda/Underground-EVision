@@ -1,10 +1,13 @@
-# Last edited: 2026-12-16  (new: Vendor Work Order - one per site, made by the PM from the Execution tab, approved by the COO, then sent to the vendor's app)
+# Last edited: 2026-12-17  (independent of the UG Site: one vendor, several nodes in a Nodes table (max in UG Settings), Add Nodes list; PDF attached to the Work Order when sent for approval, replaced on approval; 2026-12-16: new: Vendor Work Order - one per site, made by the PM from the Execution tab, approved by the COO, then sent to the vendor's app)
 # Copyright (c) 2026, huda and contributors
 """2026-12-16: user - "in the Execution tab, when a vendor is assigned, there should be a Create option for the PO
 (Work Order) like the attached PDF; it goes to the vendor in the mobile app". One Work Order per site: the site's
 vendor, the approved vendor rate (UG Vendor Commercial) x the length, GST from UG Settings, the terms copied from UG
 Settings when it is made (so a later change of the settings does not change an issued order). Draft -> Send for
-Approval (PM) -> the COO approves (it is submitted and its PDF made, the vendor is told) or rejects (PM corrects)."""
+Approval (PM) -> the COO approves (it is submitted and its PDF made, the vendor is told) or rejects (PM corrects).
+2026-12-17: user - "not in the UG Execution tab: a separate item; pick the nodes there (up to 6) and make the Work Order".
+Now independent of the UG Site form: one vendor, its nodes in the Nodes table (each needs that vendor as execution vendor
+and an approved vendor rate; a node is in one Work Order only); UG Settings -> Max Nodes per Work Order."""
 
 import hashlib
 import hmac
@@ -26,8 +29,8 @@ PRINT_FORMAT = "UG Vendor Work Order"  # 2026-12-16: the print laid out like the
 class UGVendorWorkOrder(Document):
 	def validate(self):
 		self.lock()  # 2026-12-16: no change while with the COO / after approval
-		self.fill_from_site()  # 2026-12-16: site, vendor, rate, length, terms
-		self.check_one_per_site()  # 2026-12-16: user - one Work Order per site
+		self.fill_vendor()  # 2026-12-17: vendor details, dates, terms (was fill_from_site - one site)
+		self.fill_lines()  # 2026-12-17: each node - site details, approved rate, length; one Work Order per node
 		self.set_amounts()  # 2026-12-16: value, GST, total, words
 
 	def lock(self):
@@ -38,14 +41,8 @@ class UGVendorWorkOrder(Document):
 		if before and before.status not in EDITABLE:
 			frappe.throw(_("Work Order {0} is {1} - it cannot be changed now.").format(self.name, _(before.status)))
 
-	def fill_from_site(self):
-		s = frappe.get_doc("UG Site", self.ug_site)  # 2026-12-16: the site it is for
-		self.vendor = self.vendor or s.execution_vendor  # 2026-12-16: the site's execution vendor
-		if not self.vendor:
-			frappe.throw(_("Assign the execution vendor on the site first."))
-		self.job_id, self.node_id, self.node_name = s.get("job_id"), s.get("node_id"), s.get("node_name")  # 2026-12-16
-		self.location = self.location or s.get("district") or s.get("zone")  # 2026-12-16: place shown on the order
-		self.pm_user = s.get("pm_user")  # 2026-12-16: the PM sees it (permission)
+	def fill_vendor(self):
+		"""2026-12-17: the vendor's details and the order's dates / terms (from fill_from_site of 2026-12-16)."""
 		v = frappe.db.get_value("UG Vendor", self.vendor, ["vendor_name", "user", "gstin", "supplier"], as_dict=True) or {}
 		self.vendor_name, self.vendor_user = v.get("vendor_name") or self.vendor, v.get("user")  # 2026-12-16: vendor's login sees it
 		self.vendor_gstin = self.vendor_gstin or v.get("gstin")  # 2026-12-16: from the vendor master
@@ -53,13 +50,8 @@ class UGVendorWorkOrder(Document):
 			from underground.parties import address_dict, linked_address
 
 			self.vendor_address = address_dict(linked_address("Supplier", v.get("supplier"))).get("text")
-		c = frappe.db.get_value("UG Vendor Commercial", {"site": self.ug_site, "vendor": self.vendor},
-		                        ["name", "approval_status", "approved_rate", "vendor_rate", "total_length"], as_dict=True)
-		if not c or c.approval_status != "Approved":  # 2026-12-16: the rate must be approved first
-			frappe.throw(_("The vendor rate of {0} for this site is not approved yet.").format(self.vendor))
-		self.vendor_commercial = c.name
-		self.rate_per_m = flt(self.rate_per_m) or flt(c.approved_rate) or flt(c.vendor_rate)  # 2026-12-16: approved rate
-		self.length_m = flt(self.length_m) or flt(c.total_length)  # 2026-12-16: the vendor rate's total length
+		if self.is_new() and not self.pm_user:  # 2026-12-17: the PM who makes it sees it (permission)
+			self.pm_user = frappe.session.user
 		if self.is_new() and not flt(self.gst_percent):  # 2026-12-16: UG Settings default
 			self.gst_percent = flt(get_setting("wo_gst_percent"))
 		self.wo_date = self.wo_date or today()
@@ -72,14 +64,40 @@ class UGVendorWorkOrder(Document):
 		if not self.standard_terms:
 			self.standard_terms = frappe.db.get_single_value("UG Settings", "wo_standard_terms")
 
-	def check_one_per_site(self):
-		other = frappe.db.get_value("UG Vendor Work Order", {"ug_site": self.ug_site, "docstatus": ["<", 2],
-		                                                      "name": ["!=", self.name or ""]}, "name")
-		if other:  # 2026-12-16: cancel the old one to make another
-			frappe.throw(_("Site {0} already has Work Order {1}.").format(self.ug_site, other))
+	def fill_lines(self):
+		"""2026-12-17: each node (UG Site) - its vendor must be this vendor, its vendor rate approved; node / Job ID /
+		location from the site, rate and length from the approved vendor rate (changeable while Draft); a node only once
+		here and in no other open Work Order; at most UG Settings -> Max Nodes per Work Order (0 = no limit)."""
+		if not self.lines:
+			frappe.throw(_("Add at least one node."))
+		most = cint(get_setting("wo_max_nodes"))  # 2026-12-17: user - up to 6 nodes
+		if most and len(self.lines) > most:
+			frappe.throw(_("A Work Order can have at most {0} nodes.").format(most))
+		seen = set()
+		for row in self.lines:
+			if row.ug_site in seen:  # 2026-12-17: same node twice
+				frappe.throw(_("Row {0}: node {1} is already in this Work Order.").format(row.idx, row.ug_site))
+			seen.add(row.ug_site)
+			s = frappe.db.get_value("UG Site", row.ug_site, ["execution_vendor", "node_id", "job_id", "district", "zone"],
+			                        as_dict=True) or {}
+			if s.get("execution_vendor") != self.vendor:  # 2026-12-17: only this vendor's nodes
+				frappe.throw(_("Row {0}: the execution vendor of {1} is not {2}.").format(row.idx, row.ug_site, self.vendor))
+			c = frappe.db.get_value("UG Vendor Commercial", {"site": row.ug_site, "vendor": self.vendor},
+			                        ["name", "approval_status", "approved_rate", "vendor_rate", "total_length"], as_dict=True)
+			if not c or c.approval_status != "Approved":  # 2026-12-16: the rate must be approved first
+				frappe.throw(_("Row {0}: the vendor rate of {1} for {2} is not approved yet.").format(row.idx, self.vendor, row.ug_site))
+			row.node_id, row.job_id, row.vendor_commercial = s.get("node_id"), s.get("job_id"), c.name  # 2026-12-17
+			row.location = row.location or s.get("district") or s.get("zone")  # 2026-12-16: place shown on the order
+			row.rate_per_m = flt(row.rate_per_m) or flt(c.approved_rate) or flt(c.vendor_rate)  # 2026-12-16: approved rate
+			row.length_m = flt(row.length_m) or flt(c.total_length)  # 2026-12-16: the vendor rate's total length
+			row.amount = flt(flt(row.length_m) * flt(row.rate_per_m), 2)  # 2026-12-17: length x rate
+			other = in_other_order(row.ug_site, self.name)
+			if other:  # 2026-12-16: cancel the old one to make another
+				frappe.throw(_("Row {0}: node {1} is already in Work Order {2}.").format(row.idx, row.ug_site, other))
 
 	def set_amounts(self):
-		self.amount = flt(flt(self.length_m) * flt(self.rate_per_m), 2)  # 2026-12-16: length x rate
+		self.total_length = flt(sum(flt(r.length_m) for r in self.lines), 2)  # 2026-12-17: all nodes
+		self.amount = flt(sum(flt(r.amount) for r in self.lines), 2)  # 2026-12-17: sum of the nodes (was length x rate)
 		self.gst_amount = flt(self.amount * flt(self.gst_percent) / 100, 2)  # 2026-12-16: GST on the value
 		self.total_amount = flt(self.amount + self.gst_amount, 2)
 		self.amount_in_words = money_in_words(self.total_amount, "INR")  # 2026-12-16: printed under the total
@@ -87,6 +105,32 @@ class UGVendorWorkOrder(Document):
 	def before_submit(self):
 		if not self.flags.ug_wo_step:  # 2026-12-16: submitted only by the COO's approval
 			frappe.throw(_("A Work Order is submitted when the COO approves it."))
+
+
+def in_other_order(site, name=None):
+	"""2026-12-17: the open (draft / approved) Work Order that already has this node, other than `name`."""
+	rows = frappe.get_all("UG Vendor Work Order Line", filters={"ug_site": site, "parenttype": "UG Vendor Work Order",
+	                                                           "parent": ["!=", name or ""]}, pluck="parent")
+	return next((p for p in rows if frappe.db.get_value("UG Vendor Work Order", p, "docstatus") < 2), None)
+
+
+@frappe.whitelist()
+def eligible_sites(vendor, name=None):
+	"""2026-12-17: "Add Nodes" - the vendor's nodes (execution vendor) with an approved vendor rate, not in another
+	open Work Order."""
+	frappe.has_permission("UG Vendor Work Order", "create", throw=True)
+	rates = {c.site: c for c in frappe.get_all("UG Vendor Commercial", filters={"vendor": vendor, "approval_status": "Approved"},
+	                                          fields=["site", "approved_rate", "vendor_rate", "total_length"])}
+	sites = frappe.get_list("UG Site", filters={"execution_vendor": vendor, "name": ["in", list(rates) or [""]]},
+	                        fields=["name", "node_id", "job_id", "district"], order_by="modified desc", limit_page_length=0)
+	out = []
+	for s in sites:
+		if in_other_order(s.name, name):
+			continue
+		c = rates[s.name]
+		s.length_m, s.rate_per_m = flt(c.total_length), flt(c.approved_rate) or flt(c.vendor_rate)  # 2026-12-17: shown in the list
+		out.append(s)
+	return out
 
 
 def _users(key):
@@ -114,7 +158,8 @@ def send_for_approval(name):
 	doc.update({"status": "Pending COO", "sent_by": frappe.session.user, "sent_on": now_datetime(),
 	            "coo_by": None, "coo_on": None, "coo_remarks": None})
 	doc.save()
-	_notify(_users(APPROVE_KEY), _("Work Order {0} ({1}) to approve").format(doc.name, doc.ug_site), doc)
+	attach_pdf(doc)  # 2026-12-17: user - "after making it, it should be saved in the attachments, I want to look at it"
+	_notify(_users(APPROVE_KEY), _("Work Order {0} ({1}) to approve").format(doc.name, doc.vendor_name), doc)  # 2026-12-17: vendor, not one site
 	return doc.status
 
 
@@ -135,7 +180,7 @@ def decide(name, ok, remarks=None):
 	if ok:
 		doc.submit()
 		attach_pdf(doc)  # 2026-12-16: the PDF the vendor opens in the app
-		_notify([doc.vendor_user], _("Work Order {0} for {1} is issued to you").format(doc.name, doc.job_id or doc.ug_site), doc)
+		_notify([doc.vendor_user], _("Work Order {0} ({1} nodes) is issued to you").format(doc.name, len(doc.lines)), doc)  # 2026-12-17
 	else:
 		doc.save()
 	_notify([doc.sent_by, doc.pm_user], _("Work Order {0} {1}{2}").format(
@@ -147,14 +192,21 @@ def decide(name, ok, remarks=None):
 
 
 def attach_pdf(doc):
-	"""2026-12-16: the approved order as a PDF, attached (private) in Work Order PDF."""
+	"""2026-12-16: the order as a PDF, attached (private) in Work Order PDF and the Work Order's Attachments; made when the PM
+	sends it for approval and made again on approval - the older copy is replaced. 2026-12-17: not on the UG Site (user)."""
 	from underground.underground.doctype.ug_invoice.ug_invoice import print_pdf  # 2026-12-16: wkhtmltopdf, else WeasyPrint
 
-	f = frappe.get_doc({"doctype": "File", "file_name": f"Work Order {doc.name}.pdf", "is_private": 1,
-	                    "attached_to_doctype": doc.doctype, "attached_to_name": doc.name, "attached_to_field": "wo_pdf",
-	                    "content": print_pdf(doc, PRINT_FORMAT)}).insert(ignore_permissions=True)
-	doc.db_set("wo_pdf", f.file_url)
-	return f.file_url
+	content, file_name = print_pdf(doc, PRINT_FORMAT), f"Work Order {doc.name}.pdf"  # 2026-12-17: one PDF, two places
+	url = None
+	for dt, dn, field in ((doc.doctype, doc.name, "wo_pdf"),):  # 2026-12-17: the Work Order only - kept independent of the site
+		for old in frappe.get_all("File", filters={"attached_to_doctype": dt, "attached_to_name": dn, "file_name": file_name},
+		                          pluck="name"):  # 2026-12-17: the earlier copy goes
+			frappe.delete_doc("File", old, ignore_permissions=True, force=True)
+		f = frappe.get_doc({"doctype": "File", "file_name": file_name, "is_private": 1, "attached_to_doctype": dt,
+		                    "attached_to_name": dn, "attached_to_field": field, "content": content}).insert(ignore_permissions=True)
+		url = url or f.file_url  # 2026-12-17: the Work Order's own copy
+	doc.db_set("wo_pdf", url)
+	return url
 
 
 def _sign(name, exp):

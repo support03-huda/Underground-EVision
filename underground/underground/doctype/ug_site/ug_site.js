@@ -1,4 +1,4 @@
-// Last edited: 2026-12-16  (Create -> Vendor Work Order once the execution vendor is assigned; Billing tab: Site Cost and Billing card - material per item, vendor, ROW, margin; punch point FF1 status removed; ROW Length x Rate / m once for the site - ROW Amount live; Material Request / Outward buttons only for who may use them - no permission popup; survey approval buttons for the PM, then the COO; punch point dialog Responsible Party from the dropdown master; survey details read-only except for the assigned survey person; PM / Supervisor / Vendor read-only once sent for approval, until rejected; 2026-12-15: ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-17  (Vendor Work Order removed from the site - own sidebar item; ROW Budget & Payments as record cards with labelled amounts - no wrapping; 2026-12-16: Create -> Vendor Work Order once the execution vendor is assigned; Billing tab: Site Cost and Billing card - material per item, vendor, ROW, margin; punch point FF1 status removed; ROW Length x Rate / m once for the site - ROW Amount live; Material Request / Outward buttons only for who may use them - no permission popup; survey approval buttons for the PM, then the COO; punch point dialog Responsible Party from the dropdown master; survey details read-only except for the assigned survey person; PM / Supervisor / Vendor read-only once sent for approval, until rejected; 2026-12-15: ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -45,15 +45,7 @@ frappe.ui.form.on("UG Site", {
 				frappe.new_doc("UG Daily Progress", { ug_site: frm.doc.name });
 			}, __("Create"));
 		}
-		// 2026-12-16: user - the execution vendor assigned -> Create -> Vendor Work Order (one per site: opens it if made)
-		if (frm.doc.execution_vendor && frappe.model.can_read("UG Vendor Work Order")) {
-			frappe.db.get_value("UG Vendor Work Order", { ug_site: frm.doc.name, docstatus: ["<", 2] }, "name").then(({ message }) => {
-				const wo = message && message.name;
-				if (wo) frm.add_custom_button(__("Vendor Work Order {0}", [wo]), () => frappe.set_route("Form", "UG Vendor Work Order", wo), __("View"));
-				else if (frappe.model.can_create("UG Vendor Work Order")) frm.add_custom_button(__("Vendor Work Order"), () =>
-					frappe.new_doc("UG Vendor Work Order", { ug_site: frm.doc.name, vendor: frm.doc.execution_vendor }), __("Create"));
-			});
-		}
+		// 2026-12-17: user - the Vendor Work Order is not made from the site any more: its own sidebar item, several nodes
 		// 2026-12-11: user's ask - a Create item shows only once its stage is reached / approved (it went by role only, so
 		// a site at Survey showed Invoice, Punch Points, ATC ...). See UG_CREATE_WHEN.
 		const when = UG_CREATE_WHEN(frm.doc);
@@ -1884,25 +1876,33 @@ function ug_row_money_html(frm, field, r) {
 	const colour = { Draft: "gray", "Pending COO": "orange", "Pending CFO": "orange", Approved: "green",
 		"Needs Correction": "yellow", Rejected: "red" };
 	const pill = (s) => `<span class="indicator-pill ${colour[s] || "gray"}">${__(s)}</span>`;
+	// 2026-12-17: user - "fix this": the old table squeezed the amounts into wrapping columns. Now each record is a small card:
+	// number + status, then labelled values (label above, value below) that never wrap; long text (reason) takes the rest
+	const kv = (label, value, cls = "") => value === "" ? "" :
+		`<div class="ug-rowm-kv ${cls}"><span>${label}</span><b>${value}</b></div>`;  // 2026-12-17: one labelled value
 	const table = (title, doctype, rows, cols) => `
 		<div class="ug-rowm-block"><div class="ug-rowm-title">${title}</div>
-		${rows.length ? `<table class="table table-sm ug-rowm-table"><tbody>${rows.map((row) => `
-			<tr data-doctype="${doctype}" data-name="${frappe.utils.escape_html(row.name)}">${cols(row).map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}
-		</tbody></table>` : `<div class="text-muted small">${__("None yet")}</div>`}</div>`;
+		${rows.length ? rows.map((row) => `
+			<div class="ug-rowm-row" data-doctype="${doctype}" data-name="${frappe.utils.escape_html(row.name)}">
+				<div class="ug-rowm-name">${frappe.utils.escape_html(row.name)}</div>${cols(row).join("")}</div>`).join("")
+		: `<div class="text-muted small">${__("None yet")}</div>`}</div>`;
 	const $w = $(field.wrapper).html(`
-		${table(__("ROW Budget"), "UG ROW Budget", r.budgets, (b) => [b.name, pill(b.status), __("Projected {0}", [m(b.projected_cost)]),
-			flt(b.approved_budget) ? __("Approved {0}", [m(b.approved_budget)]) : ""])}
-		${table(__("Payment Requests"), "UG ROW Payment Request", r.requests, (q) => [q.name, pill(q.status),
-			frappe.utils.escape_html(q.purpose || ""), m(q.amount), q.payment_status === "Paid" ? `<b>${__("Paid {0}", [m(q.released_amount)])}</b>` : ""])}
-		${table(__("Budget Extensions"), "UG ROW Budget Extension", r.extensions, (x) => [x.name, pill(x.status), `+ ${m(x.additional_budget)}`,
-			frappe.utils.escape_html((x.reason || "").slice(0, 60))])}
+		${table(__("ROW Budget"), "UG ROW Budget", r.budgets, (b) => [pill(b.status), kv(__("Projected"), m(b.projected_cost)),
+			kv(__("Approved"), flt(b.approved_budget) ? m(b.approved_budget) : "", "ug-rowm-good")])}
+		${table(__("Payment Requests"), "UG ROW Payment Request", r.requests, (q) => [pill(q.status),
+			kv(__("Purpose"), frappe.utils.escape_html(q.purpose || ""), "ug-rowm-wide"), kv(__("Amount"), m(q.amount)),
+			kv(__("Paid"), q.payment_status === "Paid" ? m(q.released_amount) : "", "ug-rowm-good")])}
+		${table(__("Budget Extensions"), "UG ROW Budget Extension", r.extensions, (x) => [pill(x.status),
+			kv(__("Extra Budget"), `+ ${m(x.additional_budget)}`), kv(__("Reason"), frappe.utils.escape_html((x.reason || "").slice(0, 80)), "ug-rowm-wide")])}
 		<div class="ug-rowm-actions"></div>`);
-	$w.find("tr[data-name]").css("cursor", "pointer").on("click", function () {
+	$w.find(".ug-rowm-row[data-name]").on("click", function () {  // 2026-12-17: cards, not table rows
 		frappe.set_route("Form", $(this).data("doctype"), $(this).data("name"));  // 2026-12-15: open the record
 	});
 	if (!r.can_manage) return;
 	const $a = $w.find(".ug-rowm-actions");
-	const btn = (label, fn) => $(`<button class="btn btn-xs btn-default">${label}</button>`).on("click", fn).appendTo($a);
+	// 2026-12-17: user - "buttons bhi fix karo": brand outline buttons with a + icon (were small plain grey ones)
+	const btn = (label, fn) => $(`<button class="btn btn-sm ug-rowm-btn">${frappe.utils.icon("add", "sm")}<span>${label}</span></button>`)
+		.on("click", fn).appendTo($a);
 	// 2026-12-15: the budget is made here - Rate / m on each ROW row, then this button builds the ROW Budget and sends it
 	const status = (r.budgets[0] || {}).status;
 	if (!status || ["Draft", "Needs Correction", "Rejected"].includes(status)) {
@@ -1927,9 +1927,24 @@ function ug_row_money_html(frm, field, r) {
 frappe.dom.set_style(`
 /* 2026-12-15: ROW Budget & Payments list in the ROW tab */
 .ug-rowm-block { margin-bottom: var(--margin-md); }
-.ug-rowm-title { font-weight: 600; margin-bottom: var(--margin-xs); }
-.ug-rowm-table { margin-bottom: 0; }
-.ug-rowm-table td { vertical-align: middle; }
-.ug-rowm-table tr:hover td { background: var(--subtle-fg); }
-.ug-rowm-actions { display: flex; flex-wrap: wrap; gap: var(--margin-xs); }
+.ug-rowm-title { font-weight: 600; margin-bottom: var(--margin-sm); color: var(--ug-heading, var(--heading-color)); }
+/* 2026-12-17: one record = one card: number, status, labelled values side by side; the card edge turns brand on hover */
+.ug-rowm-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--margin-sm) var(--margin-lg); cursor: pointer;
+	padding: var(--padding-sm) var(--padding-md); margin-bottom: var(--margin-xs); background: var(--card-bg);
+	border: 1px solid var(--border-color); border-radius: var(--border-radius-md); transition: border-color .12s, box-shadow .12s; }
+.ug-rowm-row:hover { border-color: var(--ug-brand, var(--primary)); box-shadow: var(--shadow-sm); }
+.ug-rowm-name { font-weight: 600; color: var(--ug-heading, var(--heading-color)); white-space: nowrap; }
+.ug-rowm-kv { display: flex; flex-direction: column; white-space: nowrap; line-height: 1.3; }
+.ug-rowm-kv span { font-size: var(--text-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.ug-rowm-kv b { font-weight: 600; color: var(--text-color); }
+.ug-rowm-kv.ug-rowm-good b { color: var(--ug-green, var(--green-600)); }  /* 2026-12-17: approved / paid money in green */
+.ug-rowm-kv.ug-rowm-wide { white-space: normal; flex: 1 1 140px; min-width: 0; }  /* 2026-12-17: text takes the rest, may wrap */
+.ug-rowm-kv.ug-rowm-wide b { font-weight: 500; }
+.ug-rowm-actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: var(--margin-sm); margin-top: var(--margin-sm); padding-bottom: var(--padding-sm); }  /* 2026-12-17: space above and below the buttons */
+/* 2026-12-17: action buttons - soft brand fill, brand edge and text; solid brand on hover; the main one (Send) solid */
+.ug-rowm-actions .ug-rowm-btn { display: inline-flex; align-items: center; gap: var(--margin-xs); font-weight: 600;
+	color: var(--ug-brand, var(--primary)); background: var(--ug-brand-soft, var(--subtle-accent)); border: 1px solid var(--ug-brand, var(--primary));
+	border-radius: var(--border-radius-md); padding: var(--padding-xs) var(--padding-md); box-shadow: none; transition: background .12s, color .12s; }
+.ug-rowm-actions .ug-rowm-btn .icon { stroke: currentColor; }
+.ug-rowm-actions .ug-rowm-btn:hover, .ug-rowm-actions .ug-rowm-btn.btn-primary { background: var(--ug-brand, var(--primary)); color: var(--ug-card-bg, var(--card-bg)); }  /* 2026-12-17: text in the card colour (no colour in code) */
 `);

@@ -1,4 +1,4 @@
-// Last edited: 2026-12-16  (Form Look: UG forms in the Frappe UI style - white, grey-edged field boxes, focus ring, grey read-only boxes, near-black tabs / main button, framed tables - UG Settings switch; report filters / dialogs read dropdowns from the UG Dropdown master; ROW budget headline shows once; compact form layout on phones - UG Settings switch; 2026-12-11: Leaflet loaded when Frappe has not (live map fix); section cards + accent headings on every form (user); Save / main buttons in the accent like New UG Site (user); app-wide theme removed - only the Dashboard's colour variables are set; theme fonts and colour lookup for charts; print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
+// Last edited: 2026-12-17  (report look in the dashboard colours on UG reports + reports in the UG menu; list / form look also on the ERPNext doctypes in the UG side menu; picked side menu item highlighted in dashboard colours; Form + List look in the UG Dashboard colours; Form Look: fresh colours - tinted page, white section cards with coloured edges, tinted open tab and table heading; Form Look: UG forms in the Frappe UI style - white, grey-edged field boxes, focus ring, grey read-only boxes, near-black tabs / main button, framed tables - UG Settings switch; report filters / dialogs read dropdowns from the UG Dropdown master; ROW budget headline shows once; compact form layout on phones - UG Settings switch; 2026-12-11: Leaflet loaded when Frappe has not (live map fix); section cards + accent headings on every form (user); Save / main buttons in the accent like New UG Site (user); app-wide theme removed - only the Dashboard's colour variables are set; theme fonts and colour lookup for charts; print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
 // 2026-12-04: COO Approve / Reject and Ask Again from the Assignments board
 // Copyright (c) 2026, huda and contributors
 // Loaded on every desk page (hooks.app_include_js).
@@ -435,34 +435,158 @@ frappe.dom.set_style(`
 // filled read-only boxes, grey labels, near-black tabs / main button, framed tables. Switch, colours and radius: UG
 // Settings -> Form Look. Light theme only - a dark-theme user keeps Frappe's own look.
 function ug_form_look(frm) {
-	const on = cint((frappe.boot.ug_ui || {}).form_look) && (frappe.get_meta(frm.doctype) || {}).module === "Underground";
+	// 2026-12-17: + the ERPNext doctypes in the UG side menu (Stock Entry, Sales Invoice ...) - list from look.ug_doctypes
+	const on = cint((frappe.boot.ug_ui || {}).form_look) && ((frappe.boot.ug_ui || {}).doctypes || []).includes(frm.doctype);
 	$(frm.page && frm.page.wrapper).toggleClass("ug-look", !!on);  // 2026-12-16: every rule below hangs on this class
+	$(frm.page && frm.page.wrapper).toggleClass("ug-look-colours", !!on && !!cint(frappe.boot.ug_ui.form_section_colours));  // 2026-12-17: coloured section edges
 }
 $(document).on("form-refresh", (e, frm) => frm && ug_form_look(frm));  // 2026-12-16: Frappe fires it on every form refresh
+// 2026-12-17: user - "ERPNext stock / material pages open another side menu (Stock ...) and we must go back to UG Sites":
+// while the Underground side menu is open, any page opened from it (Stock Entry, Material Request, Delivery Note, Item,
+// Sales Invoice, reports ...) keeps that menu. Choosing another workspace on purpose (/desk/<workspace>) still switches -
+// Frappe handles that route before resolve_sidebar. Switch: UG Settings -> Keep Underground Side Menu.
+(function ug_keep_sidebar() {
+	const S = frappe.ui.Sidebar && frappe.ui.Sidebar.prototype;
+	if (!S || S.ug_keep) return;  // 2026-12-17: once
+	S.ug_keep = true;
+	const home = (sb) => {  // 2026-12-17: the Underground menu is open and the switch is on
+		const ui = frappe.boot.ug_ui || {};
+		return cint(ui.keep_sidebar) && ui.sidebar && sb.sidebar_title === ui.sidebar;
+	};
+	const resolve = S.resolve_sidebar;
+	S.resolve_sidebar = function (entity, module) {
+		if (!home(this)) return resolve.call(this, entity, module);  // 2026-12-17: Frappe's own choice
+		this.preferred_sidebars = this.get_workspace_sidebars(entity);
+		return this.sidebar_title;  // 2026-12-17: stay in the Underground menu
+	};
+	// 2026-12-17: user - "highlight the side menu item we picked": in the Underground menu the item for the open page is
+	// marked. Frappe takes the last link whose path fits (so "Outward" showed as "All Stock Entries"); here the closest
+	// link wins and a link with a filter (?stock_entry_type=...) counts only when that filter is on the page.
+	const ug_menu = (sb) => { const ui = frappe.boot.ug_ui || {}; return ui.sidebar && sb.sidebar_title === ui.sidebar; };
+	const in_sb = S.is_route_in_sidebar;
+	let picked = null;  // 2026-12-17: href of the menu item last clicked - it wins while its page is open
+	// 2026-12-17: capture phase - Frappe's own click handler changes the page before a normal handler would run
+	document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest(".body-sidebar a.item-anchor");
+		if (a) picked = a.getAttribute("href"); }, true);
+	S.is_route_in_sidebar = function () {
+		if (!ug_menu(this)) return in_sb.call(this);  // 2026-12-17: other menus - Frappe's own way
+		const path = decodeURIComponent(location.pathname).replace(/\/$/, ""), q = new URLSearchParams(location.search);
+		let best = null, top = 0;
+		$(".body-sidebar .item-anchor").each(function () {
+			const href = $(this).attr("href");
+			if (!href) return;
+			const [p, qs] = href.split("#")[0].split("?");
+			const hp = decodeURIComponent(p).replace(/\/$/, "");
+			if (!(path === hp || path.startsWith(hp + "/"))) return;  // 2026-12-17: not this page
+			const want = [...new URLSearchParams(qs || "")], mine = href === picked;  // 2026-12-17: the item the user clicked
+			// 2026-12-17: its filter is not on the page (the clicked item is let through - the list adds the filter later)
+			if (!mine && want.some(([k, v]) => q.get(k) !== v)) return;
+			const score = (mine ? 1e6 : 0) + hp.length * 100 + want.length * 10 + (path === hp ? 5 : 0);  // 2026-12-17: clicked, longest path, filters
+			if (score > top) { top = score; best = $(this).parent(); }
+		});
+		if (this.active_item) this.active_item.removeClass("active-sidebar");  // 2026-12-17: clear the old mark
+		this.active_item = best;
+		return !!best;
+	};
+	const set_active = S.set_active_workspace_item;
+	S.set_active_workspace_item = function () {
+		$(".body-sidebar").toggleClass("ug-side", !!ug_menu(this));  // 2026-12-17: the highlight colours below hang on it
+		return set_active.call(this);
+	};
+	const for_module = S.show_sidebar_for_module;
+	S.show_sidebar_for_module = function (module) {  // 2026-12-17: report / page views ask by module
+		if (!home(this)) return for_module.call(this, module);
+		this.set_active_workspace_item();
+	};
+})();
+
+// 2026-12-17: user - "list view bhi": the same dashboard look on the list / report pages of the UG doctypes (same switch)
+function ug_list_look() {
+	const ui = frappe.boot.ug_ui || {}, route = frappe.get_route() || [];  // 2026-12-17: e.g. ["List", "UG Site", "List"]
+	const on = cint(ui.form_look) && route[0] === "List" && (ui.doctypes || []).includes(route[1]);  // 2026-12-17: UG doctypes only
+	$("body").toggleClass("ug-list-look", !!on);  // 2026-12-17: every list rule below hangs on this class
+}
+frappe.router.on("change", ug_list_look);  // 2026-12-17: on every page change
+$(ug_list_look);  // 2026-12-17: and on the first page load
+// 2026-12-17: user - "use full screen": every Underground screen (its workspace / Approval Inbox, UG forms, lists, reports
+// and pages such as the dashboard) uses the whole width - Frappe caps it at --page-max-width. Other apps keep Frappe's width.
+// Switch: UG Settings -> Full Screen UG Pages.
+function ug_full_width() {
+	const ui = frappe.boot.ug_ui || {}, r = frappe.get_route() || [];
+	const ug = (r[0] === "Workspaces" && (ui.workspaces || []).includes(r[1]))  // 2026-12-17: the Underground workspace
+		|| (["List", "Form", "Tree", "Report", "print"].includes(r[0]) && (ui.doctypes || []).includes(r[1]))  // UG doctypes
+		|| (r.length === 1 && (ui.pages || []).includes(r[0]))  // UG pages (dashboard, inventory ...)
+		|| (r[0] === "query-report" && (ui.reports || []).includes(r[1]));  // 2026-12-17: UG reports + reports in the UG menu
+	$("body").toggleClass("ug-full", !!(cint(ui.full_width) && ug));
+	// 2026-12-17: user - "default fonts a little bigger": UG Settings -> Font Size (%) on the same UG screens
+	const scale = cint((ui.theme || {}).theme_font_scale);
+	$("body").toggleClass("ug-font", !!(ug && scale && scale !== 100));
+}
+frappe.router.on("change", ug_full_width);  // 2026-12-17: on every page change
+$(ug_full_width);  // 2026-12-17: and on the first page load
 frappe.dom.set_style(`
-html:not([data-theme="dark"]) .ug-look { --ug-fl: var(--ug-form-line); --ug-fa: var(--ug-form-accent); }
-html:not([data-theme="dark"]) .ug-look .layout-main-section, html:not([data-theme="dark"]) .ug-look .form-tabs-list {
-	background: var(--ug-input-bg); }
-/* 2026-12-16: sections - flat white blocks with a hairline edge (Frappe UI has no shadows) */
+body.ug-full { --page-max-width: 100%; }
+/* 2026-12-17: user - "highlight the side menu item we picked": dashboard colours, a bar on the left, bold text */
+.body-sidebar.ug-side .active-sidebar { background: var(--ug-brand-soft, var(--sidebar-active-color)) !important;
+	box-shadow: inset 3px 0 0 var(--ug-brand, var(--primary)); }
+.body-sidebar.ug-side .active-sidebar .sidebar-item-label { color: var(--ug-brand-dark, var(--text-color)); font-weight: 600; }
+.body-sidebar.ug-side .active-sidebar .sidebar-item-icon, .body-sidebar.ug-side .active-sidebar .sidebar-item-icon svg {
+	color: var(--ug-brand, var(--primary)) !important; stroke: var(--ug-brand, var(--primary)); }  /* 2026-12-17: Frappe's own width cap, lifted */
+body.ug-full .ce-block__content, body.ug-full .ce-toolbar__content { max-width: none; }  /* 2026-12-17: workspace blocks too */
+/* 2026-12-17: bigger fonts - Frappe's own text sizes (11 / 12 / 13 / 14 / 16 / 18 / 20 / 24 px, its defaults) times
+   UG Settings -> Font Size (%) (--ug-font-scale) */
+body.ug-font { --ug-fs-k: calc(var(--ug-font-scale, 100) / 100);
+	--text-tiny: calc(11px * var(--ug-fs-k)); --text-xs: calc(12px * var(--ug-fs-k)); --text-sm: calc(13px * var(--ug-fs-k));
+	--text-md: calc(14px * var(--ug-fs-k)); --text-base: calc(14px * var(--ug-fs-k)); --text-lg: calc(16px * var(--ug-fs-k));
+	--text-xl: calc(18px * var(--ug-fs-k)); --text-2xl: calc(20px * var(--ug-fs-k)); --text-3xl: calc(24px * var(--ug-fs-k)); }
+body.ug-font .page-container { font-size: var(--text-base); }
+`);
+frappe.dom.set_style(`
+/* 2026-12-17: user - "use the dashboard's colours": each form colour follows the dashboard's UG Settings colour unless its own
+   Form Look field is filled (accent = brand, tint = brand soft, headings = heading, lines = border, hover = brand bright) */
+html:not([data-theme="dark"]) .ug-look, html:not([data-theme="dark"]) body.ug-list-look, html:not([data-theme="dark"]) body.ug-report-look { --ug-fl: var(--ug-form-line, var(--ug-border));  /* 2026-12-17: + list pages */ --ug-fa: var(--ug-form-accent, var(--ug-brand));
+	--ug-fh: var(--ug-form-heading, var(--ug-heading)); --ug-fs: var(--ug-form-soft, var(--ug-brand-soft));
+	--ug-fp: var(--ug-form-page-bg, var(--ug-page-bg));  /* 2026-12-17: user - the blue wash did not look good: page colour of the dashboard (white) */
+	--ug-fr: var(--ug-input-ring, var(--ug-brand-soft));
+	--ug-fhv: var(--ug-input-hover, var(--ug-brand-bright)); --ug-flb: var(--ug-label, var(--ug-gray)); }
+/* 2026-12-17: fresh colours - a soft tinted page behind white section cards (was all white) */
+html:not([data-theme="dark"]) .ug-look .layout-main-section { background: var(--ug-fp);
+	border-radius: var(--ug-radius); padding: var(--padding-sm); }
+html:not([data-theme="dark"]) .ug-look .form-layout, html:not([data-theme="dark"]) .ug-look .form-page {
+	background: transparent; }  /* 2026-12-17: Frappe's white form layers hid the tint */
+html:not([data-theme="dark"]) .ug-look .form-tabs-list { background: var(--ug-input-bg); }
+/* 2026-12-16: sections - flat white cards with a hairline edge (Frappe UI has no shadows); 2026-12-17: spaced on the tinted page */
 html:not([data-theme="dark"]) .ug-look .form-section.visible-section, html:not([data-theme="dark"]) .ug-look .form-dashboard-section {
-	background: var(--ug-input-bg); border-color: var(--ug-fl) !important; border-radius: var(--ug-radius); box-shadow: none; }
+	background: var(--ug-input-bg); border: 1px solid var(--ug-fl) !important; border-radius: var(--ug-radius);
+	box-shadow: var(--shadow-sm); margin-bottom: var(--margin-md); }  /* 2026-12-17: Frappe's own soft card shadow, more air between cards */
 html:not([data-theme="dark"]) .ug-look .form-section .section-head, html:not([data-theme="dark"]) .ug-look .form-dashboard-section .section-head,
 html:not([data-theme="dark"]) .ug-look .form-link-title {
-	color: var(--ug-fa); font-weight: 600; font-size: var(--text-base); letter-spacing: -0.01em; border-bottom-color: var(--ug-fl); }
+	color: var(--ug-fh); font-weight: 600; font-size: var(--text-base); letter-spacing: -0.01em; border-bottom-color: var(--ug-fl); }  /* 2026-12-17: heading colour from Settings */
+html:not([data-theme="dark"]) .ug-look .form-section .section-head { border-bottom: 0 !important; display: flex; align-items: center; gap: var(--margin-sm); }  /* 2026-12-17: no line under the heading - cleaner */
+html:not([data-theme="dark"]) .ug-look .frappe-control .help-box, html:not([data-theme="dark"]) .ug-look .frappe-control .control-value + .help-box {
+	color: var(--text-muted); font-size: var(--text-xs); }  /* 2026-12-17: help lines quieter than the values */
+/* 2026-12-17: coloured section edges - each section card gets a left edge in the next UG Settings theme colour */
+/* 2026-12-17: like the dashboard's "Needs attention" cards - a coloured top edge on each section card */
+html:not([data-theme="dark"]) .ug-look-colours .form-section.visible-section { border-top: 4px solid var(--ug-sec, var(--ug-fa)) !important; }
+html:not([data-theme="dark"]) .ug-look-colours .form-section.visible-section:nth-child(5n+1) { --ug-sec: var(--ug-blue); }
+html:not([data-theme="dark"]) .ug-look-colours .form-section.visible-section:nth-child(5n+2) { --ug-sec: var(--ug-orange); }  /* 2026-12-17: dashboard order */
+html:not([data-theme="dark"]) .ug-look-colours .form-section.visible-section:nth-child(5n+3) { --ug-sec: var(--ug-violet); }
+html:not([data-theme="dark"]) .ug-look-colours .form-section.visible-section:nth-child(5n+4) { --ug-sec: var(--ug-green); }  /* 2026-12-17: dashboard order */
+html:not([data-theme="dark"]) .ug-look-colours .form-section.visible-section:nth-child(5n+5) { --ug-sec: var(--ug-pink); }
 /* 2026-12-16: labels - Frappe UI grey, medium weight */
-html:not([data-theme="dark"]) .ug-look .frappe-control .control-label { color: var(--ug-label); font-weight: 500; font-size: var(--text-sm); }
+html:not([data-theme="dark"]) .ug-look .frappe-control .control-label { color: var(--ug-flb); font-weight: 500; font-size: var(--text-sm); }
 html:not([data-theme="dark"]) .ug-look .control-label.reqd::after { color: var(--ug-red); }
 /* 2026-12-16: the field boxes - white, clear grey edge (was a pale grey fill with no edge) */
 html:not([data-theme="dark"]) .ug-look .frappe-control .form-control,
 html:not([data-theme="dark"]) .ug-look .frappe-control .ql-container,
 html:not([data-theme="dark"]) .ug-look .frappe-control .ql-toolbar {
 	background: var(--ug-input-bg); border: 1px solid var(--ug-input-border); border-radius: var(--ug-input-radius);
-	color: var(--ug-fa); font-weight: var(--weight-regular, normal); box-shadow: none; transition: border-color .12s, box-shadow .12s; }  /* 2026-12-16: values in normal weight */
+	color: var(--ug-fh); font-weight: var(--weight-regular, normal); box-shadow: none; transition: border-color .12s, box-shadow .12s; }  /* 2026-12-16: values in normal weight; 2026-12-17: dark navy text, not the accent */
 html:not([data-theme="dark"]) .ug-look .frappe-control .ql-toolbar { border-bottom: 0; border-radius: var(--ug-input-radius) var(--ug-input-radius) 0 0; }
 html:not([data-theme="dark"]) .ug-look .frappe-control .ql-container { border-radius: 0 0 var(--ug-input-radius) var(--ug-input-radius); }
-html:not([data-theme="dark"]) .ug-look .frappe-control .form-control:hover { border-color: var(--ug-input-hover); }
+html:not([data-theme="dark"]) .ug-look .frappe-control .form-control:hover { border-color: var(--ug-fhv); }
 html:not([data-theme="dark"]) .ug-look .frappe-control .form-control:focus {
-	border-color: var(--ug-fa); box-shadow: 0 0 0 2px var(--ug-input-ring); outline: none; }
+	border-color: var(--ug-fa); box-shadow: 0 0 0 2px var(--ug-fr); outline: none; }
 /* 2026-12-16: read-only values - grey filled box, no edge (Frappe UI disabled input) */
 html:not([data-theme="dark"]) .ug-look .frappe-control .like-disabled-input,
 html:not([data-theme="dark"]) .ug-look .frappe-control .form-control[disabled],
@@ -474,9 +598,17 @@ html:not([data-theme="dark"]) .ug-look .frappe-control input[type="checkbox"] { 
 html:not([data-theme="dark"]) .ug-look .frappe-control input[type="checkbox"]:checked { background-color: var(--ug-fa); border-color: var(--ug-fa); }
 /* 2026-12-16: tabs - grey, the open one near-black with a near-black underline */
 html:not([data-theme="dark"]) .ug-look .form-tabs-list { border-bottom-color: var(--ug-fl); }
-html:not([data-theme="dark"]) .ug-look .form-tabs .nav-link { color: var(--ug-label); font-weight: 500; }
+html:not([data-theme="dark"]) .ug-look .form-tabs .nav-link { color: var(--ug-flb); font-weight: 500; }
 html:not([data-theme="dark"]) .ug-look .form-tabs .nav-link:hover { color: var(--ug-fa); }
-html:not([data-theme="dark"]) .ug-look .form-tabs .nav-link.active { color: var(--ug-fa); font-weight: 600; border-bottom-color: var(--ug-fa); }
+/* 2026-12-17: tabs as Frappe UI pills - soft tint on hover, accent pill when open, no underline */
+html:not([data-theme="dark"]) .ug-look .form-tabs.nav, html:not([data-theme="dark"]) .ug-look .form-tabs .nav { flex-wrap: wrap; justify-content: flex-start; gap: var(--margin-xs);  /* 2026-12-17: the tab list itself is ul.nav.form-tabs */
+	padding: var(--padding-xs) 0; }  /* 2026-12-17: pills sit close together, left to right */
+html:not([data-theme="dark"]) .ug-look .form-tabs .nav-item { flex: none; margin: 0; }
+html:not([data-theme="dark"]) .ug-look .form-tabs .nav-link { border: 0 !important; border-radius: var(--ug-radius) !important;
+	padding: var(--padding-xs) var(--padding-md) !important; margin: 0 !important; transition: background .12s, color .12s; }  /* 2026-12-17: margin 0 - Frappe spaces tabs with a side margin */
+html:not([data-theme="dark"]) .ug-look .form-tabs .nav-link:hover { background: var(--ug-fs); }
+html:not([data-theme="dark"]) .ug-look .form-tabs .nav-link.active { color: var(--ug-input-bg); font-weight: 600;
+	background: var(--ug-fa); box-shadow: var(--shadow-sm); }  /* 2026-12-17: open tab = solid accent pill, white text */
 /* 2026-12-16: main button - Frappe UI solid near-black (this form only; the dashboard keeps its accent) */
 html:not([data-theme="dark"]) .ug-look .page-head .page-actions .btn-primary {
 	background: var(--ug-fa); border-color: var(--ug-fa); color: var(--ug-input-bg); border-radius: var(--ug-input-radius); box-shadow: none; }
@@ -485,10 +617,164 @@ html:not([data-theme="dark"]) .ug-look .page-head .page-actions .btn-default, ht
 	border-radius: var(--ug-input-radius); }
 /* 2026-12-16: child tables - framed by the form line, light heading row */
 html:not([data-theme="dark"]) .ug-look .form-grid { border: 1px solid var(--ug-fl); border-radius: var(--ug-input-radius); }
-html:not([data-theme="dark"]) .ug-look .form-grid .grid-heading-row { background: var(--ug-readonly-bg); color: var(--ug-label);
+html:not([data-theme="dark"]) .ug-look .form-grid .grid-heading-row { background: var(--ug-fs); color: var(--ug-fh);  /* 2026-12-17: tinted table heading */
 	font-weight: 500; border-bottom-color: var(--ug-fl); }
 html:not([data-theme="dark"]) .ug-look .form-grid .grid-row { border-bottom-color: var(--ug-fl); }
-html:not([data-theme="dark"]) .ug-look .form-grid .grid-row .static-area { color: var(--ug-fa); }
+html:not([data-theme="dark"]) .ug-look .form-grid .grid-row .static-area { color: var(--ug-fh); }  /* 2026-12-17: navy text */
+/* 2026-12-17: user - "list view accha karo": UG list pages redesigned in the dashboard style. Soft brand wash behind; the
+   filters on their own white card; quiet uppercase column labels; every record its own white card with a left edge in its
+   status colour (from UG Settings), lifting on hover. All colours from UG Settings (dashboard colours). */
+html:not([data-theme="dark"]) body.ug-list-look .page-body, html:not([data-theme="dark"]) body.ug-list-look .page-head { background: var(--ug-fp); }  /* 2026-12-17: wash */
+html:not([data-theme="dark"]) body.ug-list-look .layout-main-section.layout-main-list { background: transparent; border: 0; box-shadow: none;
+	margin: var(--margin-sm) var(--margin-md) var(--margin-md); }  /* 2026-12-17: no frame - the cards inside carry the look */
+/* 2026-12-17: filter card */
+html:not([data-theme="dark"]) body.ug-list-look .layout-main-list .page-form { background: var(--ug-card-bg, var(--ug-input-bg)); border: 1px solid var(--ug-fl);
+	border-radius: var(--ug-radius); box-shadow: var(--shadow-sm); padding: var(--padding-md) var(--padding-md) var(--padding-sm); margin: 0 0 var(--margin-md); }
+html:not([data-theme="dark"]) body.ug-list-look .page-form .form-control, html:not([data-theme="dark"]) body.ug-list-look .filter-section .btn,
+html:not([data-theme="dark"]) body.ug-list-look .sort-selector .btn {
+	background: var(--ug-input-bg); border: 1px solid var(--ug-input-border); border-radius: var(--ug-input-radius); box-shadow: none; }
+html:not([data-theme="dark"]) body.ug-list-look .page-form .form-control:hover { border-color: var(--ug-fhv); }
+html:not([data-theme="dark"]) body.ug-list-look .page-form .form-control:focus { border-color: var(--ug-fa); box-shadow: 0 0 0 2px var(--ug-fr); }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list, html:not([data-theme="dark"]) body.ug-list-look .frappe-list .result-container,
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .result { background: transparent; border: 0; }
+/* 2026-12-17: column labels - no band, small uppercase spaced text like the dashboard's chips */
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-head { background: transparent; border: 0; padding-bottom: var(--padding-xs); }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-head .level-left { background: transparent; }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-head .level-right { background: var(--ug-fp); }  /* 2026-12-17: Frappe's sticky right column must cover what scrolls under it */
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-head .list-row-col, html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-head .list-subject,
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-head .list-count {
+	color: var(--ug-flb); font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:has(.list-row-head) { border: 0; }
+/* 2026-12-17: record cards - white, rounded, hairline edge, left edge in the status colour, lift + brand edge on hover */
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:not(:has(.list-row-head)) {
+	--ug-sec: var(--ug-fl); background: var(--ug-card-bg, var(--ug-input-bg)); border: 1px solid var(--ug-fl); border-left: 4px solid var(--ug-sec);
+	border-radius: var(--ug-radius); margin-bottom: var(--margin-sm); box-shadow: var(--shadow-xs, none);
+	min-width: 100%; width: fit-content;  /* 2026-12-17: wide lists - the card spans the whole scroll width (was clipped) */
+	transition: box-shadow .15s, transform .15s, border-color .15s; }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:not(:has(.list-row-head)):hover {
+	border-color: var(--ug-fhv); border-left-color: var(--ug-sec); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:has(.indicator-pill.green) { --ug-sec: var(--ug-green); }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:has(.indicator-pill.blue) { --ug-sec: var(--ug-blue); }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:has(.indicator-pill.orange) { --ug-sec: var(--ug-orange); }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:has(.indicator-pill.yellow) { --ug-sec: var(--ug-amber); }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:has(.indicator-pill.red) { --ug-sec: var(--ug-red); }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:has(.indicator-pill.purple) { --ug-sec: var(--ug-violet); }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:has(.indicator-pill.pink) { --ug-sec: var(--ug-pink); }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:has(.indicator-pill.cyan) { --ug-sec: var(--ug-cyan); }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:has(.indicator-pill.gray) { --ug-sec: var(--ug-input-border); }  /* 2026-12-17: grey = neutral, a light edge */
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:not(:has(.list-row-head)) .list-row {
+	padding-top: var(--padding-sm); padding-bottom: var(--padding-sm); background: transparent; border: 0; }  /* 2026-12-17: compact cards */
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:not(:has(.list-row-head)) .list-row:hover { background: transparent; }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row .list-subject a, html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row .list-subject .bold {
+	color: var(--ug-fh); font-weight: 600; }  /* 2026-12-17: record name in the heading colour */
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row .list-subject a:hover { color: var(--ug-fa); text-decoration: none; }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row:not(.list-row-head) .list-row-col { color: var(--ug-text); }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row .level-right, html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row .comment-count,
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row .modified { color: var(--text-muted); }  /* 2026-12-17: time / comments quieter */
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:not(:has(.list-row-head)) .level-right {
+	background: var(--ug-card-bg, var(--ug-input-bg)); }  /* 2026-12-17: sticky right column = card colour, covers scrolled columns */
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .indicator-pill { font-weight: 600; }  /* 2026-12-17: status pills a touch bolder */
+/* 2026-12-17: paging - a rounded pill group at the bottom, the chosen size in the brand colour */
+html:not([data-theme="dark"]) body.ug-list-look .list-paging-area { border: 0; background: transparent; padding: var(--padding-sm) 0; }
+html:not([data-theme="dark"]) body.ug-list-look .list-paging-area .btn-group { background: var(--ug-card-bg, var(--ug-input-bg)); border: 1px solid var(--ug-fl);
+	border-radius: var(--ug-radius); padding: 2px; box-shadow: var(--shadow-sm); }
+html:not([data-theme="dark"]) body.ug-list-look .list-paging-area .btn-group .btn { border-radius: var(--ug-input-radius) !important; background: transparent; border: 0; }
+html:not([data-theme="dark"]) body.ug-list-look .list-paging-area .btn-paging.btn-info { background: var(--ug-fa); color: var(--ug-input-bg); }
+/* 2026-12-17: main button and tick boxes in the brand colour */
+html:not([data-theme="dark"]) body.ug-list-look .page-head .page-actions .btn-primary {
+	background: var(--ug-fa); border-color: var(--ug-fa); color: var(--ug-input-bg); border-radius: var(--ug-input-radius); }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list input[type="checkbox"]:checked { background-color: var(--ug-fa) !important; border-color: var(--ug-fa) !important; }  /* 2026-12-17: !important - Frappe's grey tick won */
+/* 2026-12-17: user - after "select all" the rows stayed grey and nobody could tell they were picked: a picked record card is
+   tinted in the brand soft colour with a brand edge all round */
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:not(:has(.list-row-head)):has(.list-row-checkbox:checked) {
+	background: var(--ug-fs); border-color: var(--ug-fa); border-left-color: var(--ug-fa); box-shadow: 0 0 0 1px var(--ug-fa); }
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:not(:has(.list-row-head)):has(.list-row-checkbox:checked) .level-right,
+html:not([data-theme="dark"]) body.ug-list-look .frappe-list .list-row-container:not(:has(.list-row-head)):has(.list-row-checkbox:checked) .list-row {
+	background: var(--ug-fs); }  /* 2026-12-17: the whole card, sticky right column included */
+`);
+
+// 2026-12-17: user - "better UI for all the reports, same colours as the dashboard and UG UI": the query reports of the app and
+// every report in the Underground side menu (Stock Balance, General Ledger ...) - and the Report view of the UG doctypes -
+// get the dashboard look: filters in a white card, summary numbers as tinted stat cards, chart and table in white cards,
+// brand-tinted table heading, striped rows, a bold totals row. Same switch as the form / list look (UG Settings -> Form Look).
+function ug_report_look() {
+	const ui = frappe.boot.ug_ui || {}, r = frappe.get_route() || [];
+	const on = cint(ui.form_look) && ((r[0] === "query-report" && (ui.reports || []).includes(r[1]))  // 2026-12-17: query reports
+		|| (r[0] === "List" && r[2] === "Report" && (ui.doctypes || []).includes(r[1])));  // 2026-12-17: Report view of a UG doctype
+	$("body").toggleClass("ug-report-look", !!on);  // 2026-12-17: every report rule below hangs on this class
+}
+frappe.router.on("change", ug_report_look);  // 2026-12-17: on every page change
+$(ug_report_look);  // 2026-12-17: and on the first page load
+frappe.dom.set_style(`
+html:not([data-theme="dark"]) body.ug-report-look .page-body, html:not([data-theme="dark"]) body.ug-report-look .page-head { background: var(--ug-fp); }  /* 2026-12-17: dashboard page colour */
+html:not([data-theme="dark"]) body.ug-report-look .layout-main-section { background: transparent; border: 0; box-shadow: none; }
+/* 2026-12-17: filters - one white card, white boxes with the form edge and focus ring */
+html:not([data-theme="dark"]) body.ug-report-look .page-form { background: var(--ug-card-bg); border: 1px solid var(--ug-fl);
+	border-radius: var(--ug-radius, var(--border-radius-lg)); box-shadow: var(--shadow-sm); padding: var(--padding-sm) var(--padding-md); margin-bottom: var(--margin-md); }
+html:not([data-theme="dark"]) body.ug-report-look .page-form .form-control { background: var(--ug-input-bg, var(--ug-card-bg));
+	border: 1px solid var(--ug-input-border, var(--ug-fl)); border-radius: var(--ug-input-radius, var(--border-radius)); color: var(--ug-fh); }
+html:not([data-theme="dark"]) body.ug-report-look .page-form .form-control:hover { border-color: var(--ug-fhv); }
+html:not([data-theme="dark"]) body.ug-report-look .page-form .form-control:focus { border-color: var(--ug-fa); box-shadow: 0 0 0 2px var(--ug-fr); }
+/* 2026-12-17: summary numbers - stat cards as on the dashboard, tinted by their colour, coloured top edge */
+html:not([data-theme="dark"]) body.ug-report-look .report-summary { background: transparent; border: 0; padding: 0; margin: 0 0 var(--margin-md);
+	display: flex; flex-wrap: wrap; gap: var(--margin-md); justify-content: flex-start; }
+html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-item { --ug-sec: var(--ug-brand); flex: 1 1 180px; margin: 0;
+	background: color-mix(in srgb, var(--ug-sec) calc(var(--ug-card-tint, 13) * 1%), var(--ug-card-bg)); border: 1px solid var(--ug-fl);
+	border-top: 4px solid var(--ug-sec); border-radius: var(--ug-radius, var(--border-radius-lg)); box-shadow: var(--shadow-sm); padding: var(--padding-md); text-align: left; }
+html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-item:has(.green) { --ug-sec: var(--ug-green); }
+html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-item:has(.red) { --ug-sec: var(--ug-red); }
+html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-item:has(.orange) { --ug-sec: var(--ug-orange); }
+html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-item:has(.yellow) { --ug-sec: var(--ug-amber); }
+html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-item:has(.purple) { --ug-sec: var(--ug-violet); }
+html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-item:has(.pink) { --ug-sec: var(--ug-pink); }
+html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-item:has(.cyan) { --ug-sec: var(--ug-cyan); }
+html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-item:has(.gray), html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-item:has(.text-muted) { --ug-sec: var(--ug-gray); }
+html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-label { color: var(--ug-flb); font-size: var(--text-xs); font-weight: 600;
+	text-transform: uppercase; letter-spacing: .04em; }
+html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-value { color: var(--ug-sec) !important; font-size: var(--text-2xl); font-weight: 700; }
+html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-separator { display: none; }  /* 2026-12-17: the cards split themselves */
+/* 2026-12-17: Frappe fixes the card height - let it grow with the label and number */
+html:not([data-theme="dark"]) body.ug-report-look .report-summary, html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-item {
+	height: auto !important; min-height: 0; overflow: visible; }
+html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-item .summary-label,
+html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-item .summary-value { line-height: 1.3; height: auto; margin: 0 0 var(--margin-xs); white-space: normal; }
+/* 2026-12-17: chart and table - white cards */
+html:not([data-theme="dark"]) body.ug-report-look .chart-wrapper { background: var(--ug-card-bg); border: 1px solid var(--ug-fl);
+	border-radius: var(--ug-radius, var(--border-radius-lg)); box-shadow: var(--shadow-sm); padding: var(--padding-md); margin-bottom: var(--margin-md); }
+html:not([data-theme="dark"]) body.ug-report-look .report-wrapper, html:not([data-theme="dark"]) body.ug-report-look .report-view .result {
+	background: var(--ug-card-bg); border: 1px solid var(--ug-fl); border-radius: var(--ug-radius, var(--border-radius-lg)); box-shadow: var(--shadow-sm); overflow: hidden; }
+html:not([data-theme="dark"]) body.ug-report-look .datatable { border: 0; --dt-border-color: var(--ug-fl); }
+html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-cell { border-color: var(--ug-fl); }
+/* 2026-12-17: heading row - brand soft tint, small bold heading-colour capitals */
+html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-header .dt-cell--header, html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-header .dt-row-header .dt-cell {
+	background: var(--ug-fs); color: var(--ug-fh); font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+/* 2026-12-17: Frappe paints the heading text box and the heading row grey too - same tint there, white beyond the last column */
+html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-header .dt-cell--header .dt-cell__content { background: transparent; font-weight: 700; }
+html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-header .dt-row-header { background: var(--ug-card-bg); }
+html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-row-filter .dt-cell { background: var(--ug-card-bg); }
+/* 2026-12-17: row number column - the bigger UG font cut "10" to "1.."; tighter padding, no dots */
+html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-cell--col-0 .dt-cell__content { padding-left: var(--padding-xs); padding-right: var(--padding-xs);
+	text-overflow: clip; text-align: center; }
+html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-filter { background: var(--ug-input-bg, var(--ug-card-bg)); border: 1px solid var(--ug-input-border, var(--ug-fl));
+	border-radius: var(--ug-input-radius, var(--border-radius)); }
+html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-filter:focus { border-color: var(--ug-fa); box-shadow: 0 0 0 2px var(--ug-fr); }
+/* 2026-12-17: body rows - navy text, light stripes, brand tint on hover, row number muted */
+html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-scrollable .dt-cell { color: var(--ug-fh); background: var(--ug-card-bg); }
+html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-scrollable .dt-row:nth-child(even) .dt-cell { background: color-mix(in srgb, var(--ug-fs) 35%, var(--ug-card-bg)); }
+html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-scrollable .dt-row:hover .dt-cell { background: var(--ug-fs); }
+html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-cell--col-0 .dt-cell__content { color: var(--text-muted); }
+html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-cell__content a { color: var(--ug-fa); font-weight: 600; }
+/* 2026-12-17: totals row - bold, brand dark, brand line above */
+html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-footer .dt-cell { background: var(--ug-fs); color: var(--ug-brand-dark); font-weight: 700;
+	border-top: 2px solid var(--ug-fa); }
+html:not([data-theme="dark"]) body.ug-report-look .report-footer { background: transparent; border: 0; color: var(--text-muted); font-size: var(--text-xs); }
+/* 2026-12-17: buttons on the page head - brand main button, soft secondary buttons */
+html:not([data-theme="dark"]) body.ug-report-look .page-head .page-actions .btn-primary { background: var(--ug-fa); border-color: var(--ug-fa);
+	color: var(--ug-card-bg); border-radius: var(--ug-input-radius, var(--border-radius)); }
+html:not([data-theme="dark"]) body.ug-report-look .page-head .page-actions .btn-default, html:not([data-theme="dark"]) body.ug-report-look .page-head .page-actions .btn-secondary {
+	background: var(--ug-fs); color: var(--ug-brand-dark); border-radius: var(--ug-input-radius, var(--border-radius)); }
+html:not([data-theme="dark"]) body.ug-report-look .page-head .page-actions .btn-default:hover, html:not([data-theme="dark"]) body.ug-report-look .page-head .page-actions .btn-secondary:hover {
+	background: var(--ug-fa); color: var(--ug-card-bg); }
 `);
 
 // 2026-12-15: user's ask - a better view of the UG forms on a phone. Switch: UG Settings -> Phone: Compact Form Layout.

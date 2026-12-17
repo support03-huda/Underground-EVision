@@ -1,4 +1,4 @@
-/* Last edited: 2026-12-10 - Pending / Rejected tabs, rejected rows and reason card; 2026-12-04 - Approval Inbox (user's mockup), Frappe desk colours (light and dark) */
+/* Last edited: 2026-12-17 - look in the UG Dashboard colours (block at the end); 2026-12-10 - Pending / Rejected tabs, rejected rows and reason card; 2026-12-04 - Approval Inbox (user's mockup), Frappe desk colours (light and dark) */
 .ux {
 	--ux-border: var(--border-color, #ededed);
 	--ux-muted: var(--text-muted, #7c7c7c);
@@ -578,3 +578,38 @@
 	.ux-row { grid-template-columns: 20px minmax(0, 1fr) auto; }
 	.ux-amount { display: none; }
 }
+
+/* 2026-12-17: user - "make this more good": the inbox in the UG Dashboard look. Colours are the UG Settings theme colours
+   (--ug-*, set by underground.js on the page and inherited here); Frappe's own colours when they are missing. */
+.ux { --ux-brand: var(--ug-brand, var(--primary)); --ux-brand-soft: var(--ug-brand-soft, var(--ux-soft));
+	--ux-tint: var(--ug-card-tint, 13%); border-color: var(--ug-border, var(--ux-border)); box-shadow: var(--shadow-sm); }
+.ux-title { color: var(--ug-heading, inherit); }
+.ux-title-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px;
+	background: var(--ux-brand-soft); color: var(--ux-brand); }
+/* 2026-12-17: main button in the brand colour */
+.ux-btn-primary, .ux-btn-primary:hover:not(:disabled) { background: var(--ux-brand); border-color: var(--ux-brand); color: var(--ux-bg); }
+/* 2026-12-17: count cards - tinted in their colour, coloured top edge, icon chip, number in the colour */
+.ux-stat { --c: var(--ug-gray, var(--gray-600)); display: flex; align-items: center; gap: 12px; border: 0;
+	border-top: 3px solid var(--c); background: color-mix(in srgb, var(--c) var(--ux-tint), var(--ux-bg)); }
+.ux-stat[data-tone="blue"] { --c: var(--ug-blue, var(--blue-500)); }
+.ux-stat[data-tone="green"] { --c: var(--ug-green, var(--green-600)); }
+.ux-stat[data-tone="red"] { --c: var(--ug-red, var(--red-600)); }
+.ux-stat[data-tone="orange"] { --c: var(--ug-orange, var(--orange-600)); }
+.ux-stat-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--ux-bg); color: var(--c); }
+.ux-stat-label { color: var(--ug-text, var(--ux-muted)); font-weight: 600; }
+.ux-stat-value { margin-top: 0; color: var(--c); }
+/* 2026-12-17: Pending / Rejected - a segmented pill, the open one in the brand colour */
+.ux-view.active { background: var(--ux-brand); color: var(--ux-bg); border-color: var(--ux-brand); }
+.ux-view.active .ux-view-count { background: var(--ux-bg); color: var(--ux-brand); }
+/* 2026-12-17: filters - white boxes with a clear edge, brand edge when typing (as the UG forms) */
+.ux-input { background: var(--ug-input-bg, var(--ux-bg)); border-color: var(--ug-input-border, var(--ux-border)); }
+.ux-input:focus { border-color: var(--ux-brand); box-shadow: 0 0 0 2px var(--ux-brand-soft); }
+/* 2026-12-17: list - picked row in the brand soft colour with a brand bar; quiet hover */
+.ux-row:hover { background: color-mix(in srgb, var(--ux-brand-soft) 50%, var(--ux-bg)); }
+.ux-row.active { background: var(--ux-brand-soft); box-shadow: inset 3px 0 0 var(--ux-brand); }
+.ux-id { color: var(--ug-heading, inherit); }
+/* 2026-12-17: detail pane - a soft panel; section titles in the brand's dark colour; timeline dot in the brand colour */
+.ux-detail { background: color-mix(in srgb, var(--ux-brand-soft) 35%, var(--ux-bg)); }
+.ux-d-title { color: var(--ug-heading, inherit); }
+.ux-section { color: var(--ug-brand-dark, var(--ux-muted)); }
+.ux-tl-item::before { background: var(--ux-brand); }

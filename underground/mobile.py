@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (vendor_home / work_order_link - the vendor sees only Job ID, Work Order and DPRs; punch point verify roles from UG Settings (PM / FF1 team); my_sites: empty list for people with no site access; survey: Site Feasibility / reason sent from the app; DPR T&D no longer taken from the app - the server counts it; My Work: Material Requests to approve (material team) / to send; site detail sends the KMZ points for the DPR photo check; My Work: no site list for people without site access; survey approval: the site's PM, then the COO; survey screen: KMZ points + photo distance for the on-phone photo check; survey screen: choice lists from the dropdown masters, survey details read-only for the PM once assigned; My Work sends the ROW approvals / releases / budgets to send; alerts: a daily digest sends its lines and each line's site, so a tap opens something); 2026-12-14  (boot says if the full site opens in the app; home location alerts open the approvals / home page; leave alerts open the leave screens); 2026-12-12  (ROW Application removed from the app lists and map; 2026-12-12: boot sends how often the phone checks new alerts; 2026-12-11: DPR detail sends the photo history; 2026-12-04: alerts / pushes say which screen to open when the site is still hidden)
+# Last edited: 2026-12-17  (vendor_home: Work Order per node row; 2026-12-16: vendor_home / work_order_link - the vendor sees only Job ID, Work Order and DPRs; punch point verify roles from UG Settings (PM / FF1 team); my_sites: empty list for people with no site access; survey: Site Feasibility / reason sent from the app; DPR T&D no longer taken from the app - the server counts it; My Work: Material Requests to approve (material team) / to send; site detail sends the KMZ points for the DPR photo check; My Work: no site list for people without site access; survey approval: the site's PM, then the COO; survey screen: KMZ points + photo distance for the on-phone photo check; survey screen: choice lists from the dropdown masters, survey details read-only for the PM once assigned; My Work sends the ROW approvals / releases / budgets to send; alerts: a daily digest sends its lines and each line's site, so a tap opens something); 2026-12-14  (boot says if the full site opens in the app; home location alerts open the approvals / home page; leave alerts open the leave screens); 2026-12-12  (ROW Application removed from the app lists and map; 2026-12-12: boot sends how often the phone checks new alerts; 2026-12-11: DPR detail sends the photo history; 2026-12-04: alerts / pushes say which screen to open when the site is still hidden)
 # Copyright (c) 2026, huda and contributors
 """2026-11-28: read helpers and a few thin write wrappers for the UG Field mobile app (React Native / Expo,
 source in the "DPR APP" project; logs in with the Frappe user, session cookie).
@@ -108,9 +108,13 @@ def vendor_home():
 	sites = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "job_id", "district", "current_stage"],
 	                        filters={"final_ug_status": ["!=", "Truncated"]}, order_by="modified desc", limit_page_length=0)
 	names = [s.name for s in sites] or [""]
-	wos = {w.ug_site: w for w in frappe.get_list(
-		"UG Vendor Work Order", filters={"ug_site": ["in", names], "docstatus": 1},
-		fields=["name", "ug_site", "wo_date", "period_from", "period_to", "length_m", "rate_per_m", "amount", "total_amount"])}
+	# 2026-12-17: a Work Order has several nodes now - per site: its node row (length / rate / amount) + the order's dates, total
+	orders = {w.name: w for w in frappe.get_list("UG Vendor Work Order", filters={"docstatus": 1},
+	                                              fields=["name", "wo_date", "period_from", "period_to", "total_amount"])}
+	wos = {}
+	for r in frappe.get_all("UG Vendor Work Order Line", filters={"parent": ["in", list(orders) or [""]], "ug_site": ["in", names]},
+	                        fields=["parent", "ug_site", "length_m", "rate_per_m", "amount"]):
+		wos[r.ug_site] = frappe._dict(orders[r.parent], length_m=r.length_m, rate_per_m=r.rate_per_m, amount=r.amount)
 	dprs = {}
 	for d in frappe.get_list("UG Daily Progress", fields=["name", "ug_site", "progress_date", "approval_status", "td_km"],
 	                         filters={"ug_site": ["in", names]}, order_by="progress_date desc", limit_page_length=300):
