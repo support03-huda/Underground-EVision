@@ -1,4 +1,4 @@
-# Last edited: 2026-12-15  (Billing does the after-issue work (IRN, portal) - only the approver submits; Invoice Date editable, filled with the day the invoice is made; ATOC certificate back - ATOC - Execution 40% is the same stage as ATC - Execution; Enter IRN by hand from the IRP portal, QR made here; earlier 2026-12-11: a Stage Bill needs a submitted ATC certificate)
+# Last edited: 2026-12-16  (print_pdf shared with the Vendor Work Order; 2026-12-15: Billing does the after-issue work (IRN, portal) - only the approver submits; Invoice Date editable, filled with the day the invoice is made; ATOC certificate back - ATOC - Execution 40% is the same stage as ATC - Execution; Enter IRN by hand from the IRP portal, QR made here; earlier 2026-12-11: a Stage Bill needs a submitted ATC certificate)
 # Copyright (c) 2026, huda and contributors
 """UG Invoice — Airtel UG invoicing as per the client's process:
 
@@ -753,14 +753,19 @@ def invoice_pdf(doc):
 	"""2026-11-23: the client-format invoice as PDF. Frappe's PDF (wkhtmltopdf) first; when that fails (on this
 	server wkhtmltopdf stops with a network error while fetching the page's own CSS / logo), WeasyPrint makes
 	it from the same HTML, reading the assets and files straight from the disk."""
+	return print_pdf(doc, INVOICE_PRINT_FORMAT)  # 2026-12-16: shared with the Vendor Work Order
+
+
+def print_pdf(doc, print_format):
+	"""2026-12-16: any record's print as PDF (was inside invoice_pdf): Frappe's PDF first, else WeasyPrint from disk."""
 	try:
-		return frappe.get_print("UG Invoice", doc.name, print_format=INVOICE_PRINT_FORMAT, as_pdf=True, doc=doc)
+		return frappe.get_print(doc.doctype, doc.name, print_format=print_format, as_pdf=True, doc=doc)
 	except Exception:
 		pass
 	from frappe.utils import get_url
 	from weasyprint import HTML
 
-	html = frappe.get_print("UG Invoice", doc.name, print_format=INVOICE_PRINT_FORMAT, doc=doc, no_letterhead=1)
+	html = frappe.get_print(doc.doctype, doc.name, print_format=print_format, doc=doc, no_letterhead=1)
 	html = re.sub(r"<script\b.*?</script>", "", html, flags=re.S | re.I)
 	html = html.replace(get_url().rstrip("/") + "/", "/")
 	sites = os.path.abspath(frappe.local.sites_path)

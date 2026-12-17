@@ -103,3 +103,9 @@ underground.patches.material_request_approval
 underground.patches.admin_full_access
 # 2026-12-16: ROW length / rate / amount once per site (was per authority row)
 underground.patches.row_site_length_rate
+# 2026-12-16: punch point verify roles (PM / FF1); Material tab from the submitted reco
+underground.patches.pp_verify_and_reco_material
+# 2026-12-16: Vendor Work Order - settings (GST, period, terms from the client's sample) and who makes / approves
+underground.patches.vendor_work_order_setup
+# 2026-12-16: Form Look - white UG forms with clearly visible field boxes
+underground.patches.form_look_defaults

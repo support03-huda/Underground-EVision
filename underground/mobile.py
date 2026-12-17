@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (my_sites: empty list for people with no site access; survey: Site Feasibility / reason sent from the app; DPR T&D no longer taken from the app - the server counts it; My Work: Material Requests to approve (material team) / to send; site detail sends the KMZ points for the DPR photo check; My Work: no site list for people without site access; survey approval: the site's PM, then the COO; survey screen: KMZ points + photo distance for the on-phone photo check; survey screen: choice lists from the dropdown masters, survey details read-only for the PM once assigned; My Work sends the ROW approvals / releases / budgets to send; alerts: a daily digest sends its lines and each line's site, so a tap opens something); 2026-12-14  (boot says if the full site opens in the app; home location alerts open the approvals / home page; leave alerts open the leave screens); 2026-12-12  (ROW Application removed from the app lists and map; 2026-12-12: boot sends how often the phone checks new alerts; 2026-12-11: DPR detail sends the photo history; 2026-12-04: alerts / pushes say which screen to open when the site is still hidden)
+# Last edited: 2026-12-16  (vendor_home / work_order_link - the vendor sees only Job ID, Work Order and DPRs; punch point verify roles from UG Settings (PM / FF1 team); my_sites: empty list for people with no site access; survey: Site Feasibility / reason sent from the app; DPR T&D no longer taken from the app - the server counts it; My Work: Material Requests to approve (material team) / to send; site detail sends the KMZ points for the DPR photo check; My Work: no site list for people without site access; survey approval: the site's PM, then the COO; survey screen: KMZ points + photo distance for the on-phone photo check; survey screen: choice lists from the dropdown masters, survey details read-only for the PM once assigned; My Work sends the ROW approvals / releases / budgets to send; alerts: a daily digest sends its lines and each line's site, so a tap opens something); 2026-12-14  (boot says if the full site opens in the app; home location alerts open the approvals / home page; leave alerts open the leave screens); 2026-12-12  (ROW Application removed from the app lists and map; 2026-12-12: boot sends how often the phone checks new alerts; 2026-12-11: DPR detail sends the photo history; 2026-12-04: alerts / pushes say which screen to open when the site is still hidden)
 # Copyright (c) 2026, huda and contributors
 """2026-11-28: read helpers and a few thin write wrappers for the UG Field mobile app (React Native / Expo,
 source in the "DPR APP" project; logs in with the Frappe user, session cookie).
@@ -72,6 +72,8 @@ def boot():
 		"vendor": vendor,
 		"is_vendor": bool("UG Vendor" in roles or vendor),
 		"is_pm": "UG Project Manager" in roles or can("roles_dpr_approve"),
+		# 2026-12-16: user - a vendor sees only its sites' Job ID, its Work Order and DPRs (vendor_home), nothing else
+		"vendor_only": _vendor_only(user),
 		"can": {
 			"dpr_approve": can("roles_dpr_approve"),
 			# 2026-12-16: the COO, or a PM (step 1 on own sites)
@@ -91,6 +93,41 @@ def boot():
 		"full_site_in_app": full_site_in_app(user),
 		"site_desk_path": site_desk_path(),
 	}
+
+
+def _vendor_only(user):
+	from underground.permission import _vendor_only as vendor_only  # 2026-12-16: one rule for desk and app
+
+	return vendor_only(user)
+
+
+@frappe.whitelist()
+def vendor_home():
+	"""2026-12-16: the vendor's app home - per site: Job ID, node, its approved Work Order (open the PDF with
+	work_order_link) and its latest DPRs; the vendor adds DPRs from here too."""
+	sites = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "job_id", "district", "current_stage"],
+	                        filters={"final_ug_status": ["!=", "Truncated"]}, order_by="modified desc", limit_page_length=0)
+	names = [s.name for s in sites] or [""]
+	wos = {w.ug_site: w for w in frappe.get_list(
+		"UG Vendor Work Order", filters={"ug_site": ["in", names], "docstatus": 1},
+		fields=["name", "ug_site", "wo_date", "period_from", "period_to", "length_m", "rate_per_m", "amount", "total_amount"])}
+	dprs = {}
+	for d in frappe.get_list("UG Daily Progress", fields=["name", "ug_site", "progress_date", "approval_status", "td_km"],
+	                         filters={"ug_site": ["in", names]}, order_by="progress_date desc", limit_page_length=300):
+		dprs.setdefault(d.ug_site, [])
+		if len(dprs[d.ug_site]) < 5:  # 2026-12-16: last 5 per site
+			dprs[d.ug_site].append(d)
+	for s in sites:
+		s.work_order, s.dprs = wos.get(s.name), dprs.get(s.name, [])
+	return sites
+
+
+@frappe.whitelist()
+def work_order_link(name):
+	"""2026-12-16: a short-lived link to the Work Order PDF for the phone's browser."""
+	from underground.underground.doctype.ug_vendor_work_order.ug_vendor_work_order import pdf_link
+
+	return pdf_link(name)
 
 
 @frappe.whitelist()
@@ -212,12 +249,12 @@ def pm_pending():
 	out["plans"] = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "project_manager"],
 	                               filters={"deployment_plan_status": "Pending COO"}, order_by="modified asc",
 	                               limit_page_length=100) if getattr(ug_site, "DEPLOY_APPROVERS", set()) & roles else []
-	# 2026-12-01: ROW & ATC - cleared punch points to verify (ug_punch_point.verify_punch_point)
+	# 2026-12-01: cleared punch points to verify (ug_punch_point.verify_punch_point) - 2026-12-16: PM / FF1 team
 	out["pp_verify"] = frappe.get_list("UG Punch Point", fields=["name", "ug_site", "node_id", "pp_category", "issue_description",
 	                                                            "nc_resolved_date"],
 	                                   filters={"status": "Closed", "verification_status": "Pending Verification"},
 	                                   order_by="modified asc", limit_page_length=100) \
-		if getattr(ug_punch_point, "VERIFIERS", set()) & roles else []
+		if can(ug_punch_point.VERIFY_KEY) else []  # 2026-12-16: roles from UG Settings
 	# 2026-12-02: DPRs the PM sent back for correction (the team corrects and saves; it goes back to the PM)
 	# 2026-12-02: + Rejected (user's rule: anything rejected is corrected and sent again)
 	out["corrections"] = frappe.get_list("UG Daily Progress", fields=DPR_FIELDS,
@@ -908,11 +945,11 @@ def record_actions(doc, write):
 
 		if doc.status in EDITABLE:
 			out.append({"label": _("Send to Material Team"), "method": f"{MR_PATH}.send_request"})
-	# 2026-12-01: ROW & ATC verify a cleared punch point, or return it (open again) with remarks
+	# 2026-12-01: verify a cleared punch point, or return it (open again) with remarks - 2026-12-16: PM / FF1 team
 	if doc.doctype == "UG Punch Point" and not doc.is_new():
 		from underground.underground.doctype.ug_punch_point import ug_punch_point
 
-		if getattr(ug_punch_point, "VERIFIERS", set()) & set(frappe.get_roles()) and doc.status == "Closed" \
+		if can(ug_punch_point.VERIFY_KEY) and doc.status == "Closed" \
 				and doc.get("verification_status") == "Pending Verification":
 			path = "underground.underground.doctype.ug_punch_point.ug_punch_point.verify_punch_point"
 			out.append({"label": _("Verify"), "method": path, "args": {"ok": 1}})

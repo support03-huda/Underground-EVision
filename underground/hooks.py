@@ -21,6 +21,7 @@ permission_query_conditions = {
 	"UG Material Request": "underground.permission.material_request_conditions",
 	"UG Vendor Commercial": "underground.permission.vendor_commercial_conditions",  # 2026-11-25: PM sees own sites
 	"UG Vendor Payment": "underground.permission.vendor_payment_conditions",  # 2026-11-25
+	"UG Vendor Work Order": "underground.permission.work_order_conditions",  # 2026-12-16: PM own sites, vendor approved orders
 }
 has_permission = {
 	"UG Site": "underground.permission.has_site_permission",
@@ -29,6 +30,7 @@ has_permission = {
 	"UG Material Request": "underground.permission.has_site_permission",
 	"UG Vendor Commercial": "underground.permission.has_site_permission",  # 2026-11-25
 	"UG Vendor Payment": "underground.permission.has_site_permission",  # 2026-11-25
+	"UG Vendor Work Order": "underground.permission.has_work_order_permission",  # 2026-12-16
 }
 
 scheduler_events = {

@@ -1,0 +1,423 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-16 19:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "is_submittable": 1,
+ "module": "Underground",
+ "name": "UG Vendor Work Order",
+ "owner": "Administrator",
+ "modified": "2026-12-16 19:00:00.000000",
+ "modified_by": "Administrator",
+ "track_changes": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "title_field": "ug_site",
+ "field_order": [
+  "naming_series",
+  "sec_site",
+  "ug_site",
+  "job_id",
+  "node_id",
+  "node_name",
+  "location",
+  "cb_site",
+  "vendor",
+  "vendor_name",
+  "vendor_address",
+  "vendor_gstin",
+  "vendor_user",
+  "pm_user",
+  "vendor_commercial",
+  "sec_work",
+  "wo_date",
+  "period_from",
+  "period_to",
+  "cb_work",
+  "length_m",
+  "rate_per_m",
+  "amount",
+  "cb_work2",
+  "gst_percent",
+  "gst_amount",
+  "total_amount",
+  "amount_in_words",
+  "sec_terms",
+  "terms",
+  "standard_terms",
+  "sec_approval",
+  "status",
+  "sent_by",
+  "sent_on",
+  "cb_approval",
+  "coo_by",
+  "coo_on",
+  "coo_remarks",
+  "cb_approval2",
+  "wo_pdf",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": ".DD..MM..YYYY.-.##",
+   "default": ".DD..MM..YYYY.-.##",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_site",
+   "fieldtype": "Section Break",
+   "label": "Site and Vendor"
+  },
+  {
+   "fieldname": "ug_site",
+   "fieldtype": "Link",
+   "label": "Project ID",
+   "options": "UG Site",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "job_id",
+   "fieldtype": "Data",
+   "label": "Job ID",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "node_id",
+   "fieldtype": "Data",
+   "label": "Node ID",
+   "read_only": 1
+  },
+  {
+   "fieldname": "node_name",
+   "fieldtype": "Data",
+   "label": "Node Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "location",
+   "fieldtype": "Data",
+   "label": "Location"
+  },
+  {
+   "fieldname": "cb_site",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "vendor",
+   "fieldtype": "Link",
+   "label": "Vendor",
+   "options": "UG Vendor",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "vendor_name",
+   "fieldtype": "Data",
+   "label": "Vendor Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "vendor_address",
+   "fieldtype": "Small Text",
+   "label": "Vendor Address"
+  },
+  {
+   "fieldname": "vendor_gstin",
+   "fieldtype": "Data",
+   "label": "Vendor GST No."
+  },
+  {
+   "fieldname": "vendor_user",
+   "fieldtype": "Link",
+   "label": "Vendor Login",
+   "options": "User",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "pm_user",
+   "fieldtype": "Link",
+   "label": "PM Login",
+   "options": "User",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "vendor_commercial",
+   "fieldtype": "Link",
+   "label": "Vendor Rate",
+   "options": "UG Vendor Commercial",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_work",
+   "fieldtype": "Section Break",
+   "label": "Work Order"
+  },
+  {
+   "fieldname": "wo_date",
+   "fieldtype": "Date",
+   "label": "Work Order Date",
+   "reqd": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "period_from",
+   "fieldtype": "Date",
+   "label": "WO Period From",
+   "reqd": 1
+  },
+  {
+   "fieldname": "period_to",
+   "fieldtype": "Date",
+   "label": "WO Period To",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_work",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "length_m",
+   "fieldtype": "Float",
+   "label": "Length (m)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "rate_per_m",
+   "fieldtype": "Currency",
+   "label": "Rate / m",
+   "options": "INR",
+   "reqd": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Value of Work",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_work2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "gst_percent",
+   "fieldtype": "Percent",
+   "label": "GST %"
+  },
+  {
+   "fieldname": "gst_amount",
+   "fieldtype": "Currency",
+   "label": "GST",
+   "options": "INR",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_amount",
+   "fieldtype": "Currency",
+   "label": "Total Value of Work",
+   "options": "INR",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "amount_in_words",
+   "fieldtype": "Data",
+   "label": "Value in Words",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_terms",
+   "fieldtype": "Section Break",
+   "label": "Terms",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "terms",
+   "fieldtype": "Text Editor",
+   "label": "Work Order Terms"
+  },
+  {
+   "fieldname": "standard_terms",
+   "fieldtype": "Text Editor",
+   "label": "Standard Terms of Purchase"
+  },
+  {
+   "fieldname": "sec_approval",
+   "fieldtype": "Section Break",
+   "label": "Approval"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nPending COO\nApproved\nRejected",
+   "default": "Draft",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sent_by",
+   "fieldtype": "Link",
+   "label": "Sent By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sent_on",
+   "fieldtype": "Datetime",
+   "label": "Sent On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_approval",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "coo_by",
+   "fieldtype": "Link",
+   "label": "Decided By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "coo_on",
+   "fieldtype": "Datetime",
+   "label": "Decided On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "coo_remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_approval2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "wo_pdf",
+   "fieldtype": "Attach",
+   "label": "Work Order PDF",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "UG Vendor Work Order",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1
+  },
+  {
+   "role": "UG Admin",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1
+  },
+  {
+   "role": "UG Project Manager",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 0,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "UG COO",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 0
+  },
+  {
+   "role": "UG CFO",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 0
+  },
+  {
+   "role": "UG Accounts",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 0
+  },
+  {
+   "role": "UG MIS",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 0
+  },
+  {
+   "role": "UG Management Representative",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 0
+  },
+  {
+   "role": "UG Group Director",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 0
+  },
+  {
+   "role": "UG Vendor",
+   "read": 1,
+   "print": 1,
+   "report": 0,
+   "export": 0
+  }
+ ],
+ "links": [],
+ "states": [],
+ "default_print_format": "UG Vendor Work Order"
+}

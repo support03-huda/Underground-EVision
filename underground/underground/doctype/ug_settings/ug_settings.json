@@ -72,6 +72,14 @@
   "vb_td",
   "vb_blowing",
   "vb_otdr",
+  "sec_vendor_wo",
+  "wo_gst_percent",
+  "wo_period_days",
+  "wo_link_minutes",
+  "cb_vendor_wo",
+  "sec_vendor_wo_terms",
+  "wo_terms",
+  "wo_standard_terms",
   "sec_route_name",
   "route_name_from_map",
   "cb_route_name",
@@ -98,6 +106,10 @@
   "roles_grn_approver",
   "roles_material_reco",
   "roles_material_request_approve",
+  "roles_punch_point_verify",
+  "roles_vendor_wo_create",
+  "roles_vendor_wo_approve",
+  "roles_airtel_material_order",
   "roles_row_manager",
   "roles_row_coo",
   "roles_row_cfo",
@@ -115,6 +127,19 @@
   "sec_my_work",
   "hide_later_tabs",
   "phone_layout",
+  "sec_form_look",
+  "form_look",
+  "theme_input_border",
+  "theme_input_bg",
+  "cb_form_look",
+  "theme_readonly_bg",
+  "theme_label",
+  "theme_input_radius",
+  "theme_input_hover",
+  "theme_input_ring",
+  "cb_form_look2",
+  "theme_form_accent",
+  "theme_form_line",
   "sec_theme",
   "theme_brand",
   "theme_brand_dark",
@@ -647,6 +672,12 @@
    "options": "UG Role Item"
   },
   {
+   "fieldname": "roles_punch_point_verify",
+   "fieldtype": "Table MultiSelect",
+   "label": "Verify Punch Point",
+   "options": "UG Role Item"
+  },
+  {
    "fieldname": "roles_row_manager",
    "fieldtype": "Table MultiSelect",
    "label": "ROW Budget / Payment Requests (ROW Manager)",
@@ -908,12 +939,135 @@
    "fieldname": "theme_font_url",
    "fieldtype": "Data",
    "label": "Font Stylesheet URL"
+  },
+  {
+   "fieldname": "sec_vendor_wo",
+   "fieldtype": "Section Break",
+   "label": "Vendor Work Order",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "wo_gst_percent",
+   "fieldtype": "Percent",
+   "label": "Work Order GST %"
+  },
+  {
+   "fieldname": "wo_period_days",
+   "fieldtype": "Int",
+   "label": "Work Order Period (days)"
+  },
+  {
+   "fieldname": "wo_link_minutes",
+   "fieldtype": "Int",
+   "label": "Work Order Link in App (minutes)"
+  },
+  {
+   "fieldname": "cb_vendor_wo",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sec_vendor_wo_terms",
+   "fieldtype": "Section Break",
+   "collapsible": 1,
+   "label": "Vendor Work Order Terms"
+  },
+  {
+   "fieldname": "wo_terms",
+   "fieldtype": "Text Editor",
+   "label": "Work Order Terms (page 2)"
+  },
+  {
+   "fieldname": "wo_standard_terms",
+   "fieldtype": "Text Editor",
+   "label": "Standard Terms of Purchase"
+  },
+  {
+   "fieldname": "roles_vendor_wo_create",
+   "fieldtype": "Table MultiSelect",
+   "label": "Make Vendor Work Order",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_vendor_wo_approve",
+   "fieldtype": "Table MultiSelect",
+   "label": "Approve Vendor Work Order",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_airtel_material_order",
+   "fieldtype": "Table MultiSelect",
+   "label": "Told to Order Material from Airtel",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "sec_form_look",
+   "fieldtype": "Section Break",
+   "label": "Form Look (UG forms)",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "form_look",
+   "fieldtype": "Check",
+   "label": "Styled UG Forms"
+  },
+  {
+   "fieldname": "theme_input_border",
+   "fieldtype": "Color",
+   "label": "Field Box Border"
+  },
+  {
+   "fieldname": "theme_input_bg",
+   "fieldtype": "Color",
+   "label": "Field Box Background"
+  },
+  {
+   "fieldname": "cb_form_look",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "theme_readonly_bg",
+   "fieldtype": "Color",
+   "label": "Read-only Field Background"
+  },
+  {
+   "fieldname": "theme_label",
+   "fieldtype": "Color",
+   "label": "Field Label Colour"
+  },
+  {
+   "fieldname": "theme_input_radius",
+   "fieldtype": "Int",
+   "label": "Field Box Corner Radius (px)"
+  },
+  {
+   "fieldname": "theme_input_hover",
+   "fieldtype": "Color",
+   "label": "Field Box Border on Hover"
+  },
+  {
+   "fieldname": "theme_input_ring",
+   "fieldtype": "Color",
+   "label": "Field Box Focus Ring"
+  },
+  {
+   "fieldname": "cb_form_look2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "theme_form_accent",
+   "fieldtype": "Color",
+   "label": "Form Accent (tabs, focus, main button)"
+  },
+  {
+   "fieldname": "theme_form_line",
+   "fieldtype": "Color",
+   "label": "Form Lines (sections, tables)"
   }
  ],
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-16 13:00:00.000000",
+ "modified": "2026-12-17 11:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

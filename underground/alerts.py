@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (no 'raised' bell when the material team approves a Material Request; 2026-12-12: ROW Application removed: its 'all applied' alert now comes from the UG Site)
+# Last edited: 2026-12-17  (Job ID received -> order material from Airtel, also on a new site; 2026-12-16: no 'raised' bell when the material team approves a Material Request; 2026-12-12: ROW Application removed: its 'all applied' alert now comes from the UG Site)
 # Copyright (c) 2026, huda and contributors
 """2026-12-01: the "Trigger -> Notify" list of the client's process sheet (Roles_visibility.docx). Each alert is a bell
 notification (and a phone push through underground.push). Alerts made elsewhere are noted, not repeated here:
@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import fmt_money
 
-from underground.utils import get_role_users
+from underground.utils import get_role_users, roles_for  # 2026-12-17: roles_for - UG Settings role lists
 
 
 def notify(users, subject, doc):
@@ -50,10 +50,11 @@ def site_on_update(doc, method=None):
 	if changed_to(doc, "airtel_booking_status", "Booked"):
 		notify([doc.pm_user], _("Material for site {0} booked on the Airtel portal ({1})").format(
 			label, doc.get("airtel_booking_ref") or ""), doc)
-	# Job ID created -> Material Team / PM
-	if doc.job_id and before and not before.job_id:
-		notify([*get_role_users("UG Material"), doc.pm_user], _("Job ID {0} created for site {1}: book the material").format(
-			doc.job_id, label), doc)
+	# 2026-12-17: client - Job ID received (also on a new site) -> order the material from Airtel; told to the users of
+	# UG Settings "Told to Order Material from Airtel" and the site's PM, unless the material is already booked
+	if doc.job_id and not (before and before.job_id) and doc.get("airtel_booking_status") != "Booked":
+		notify([*get_role_users(*roles_for("roles_airtel_material_order")), doc.pm_user],  # 2026-12-17: who is told
+		       _("Job ID {0} received for site {1}: order the material from Airtel").format(doc.job_id, label), doc)
 
 
 # ------------------------------------------------------------------ material (ERPNext)

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (Approve Material Request role list; DPR photos too far from the site are refused, like survey photos; survey photos farther than Photo Max Distance (now 200 m) from the KMZ route are refused; route measured along the line; UG ROW Manager sees all sites; ROW money role lists: ROW Manager / COO / CFO / Accounts); 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
+# Last edited: 2026-12-16  (roles_punch_point_verify (PM / FF1 team); Approve Material Request role list; DPR photos too far from the site are refused, like survey photos; survey photos farther than Photo Max Distance (now 200 m) from the KMZ route are refused; route measured along the line; UG ROW Manager sees all sites; ROW money role lists: ROW Manager / COO / CFO / Accounts); 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
 # Copyright (c) 2026, huda and contributors
 """Shared helpers for the UG Fiber ERP: settings, stage SLA and alert recipients."""
 
@@ -28,6 +28,10 @@ SETTINGS_DEFAULTS = {
 	"reco_customer_division": "TRANSPORT NETWORK GROUP",
 	# 2026-11-30: where the mobile app's push notifications are sent (Expo push service), used until UG Settings has a value
 	"push_service_url": "https://exp.host/--/api/v2/push/send",
+	# 2026-12-16: Vendor Work Order - GST %, WO period (days from the order date), app PDF link life (minutes)
+	"wo_gst_percent": 18,
+	"wo_period_days": 30,
+	"wo_link_minutes": 10,
 }
 
 # Roles that see every site. Anyone else (UG Project Manager, UG Survey / Execution Team, UG Vendor) sees
@@ -214,7 +218,14 @@ ROLE_DEFAULTS = {
 	"roles_invoice_approver": ["UG CFO", "UG Admin"],
 	"roles_grn_approver": ["UG Material", "UG MIS", "UG Admin"],
 	"roles_material_reco": ["UG Material", "UG MIS", "UG Project Manager", "UG Admin"],
-	"roles_material_request_approve": ["UG Material", "UG Admin"],  # 2026-12-16: user - the material team approves requests, not the COO
+	"roles_material_request_approve": ["UG Material", "UG Admin"],
+	# 2026-12-16: user - punch points are verified by the PM and the FF1 team (was the ATC team only)
+	"roles_punch_point_verify": ["UG Project Manager", "UG FF1 ATC", "UG Admin"],
+	# 2026-12-16: user - Vendor Work Order: the PM makes it, the COO approves it
+	"roles_vendor_wo_create": ["UG Project Manager", "UG Admin"],
+	"roles_vendor_wo_approve": ["UG COO", "UG Admin"],  # 2026-12-16: user - the material team approves requests, not the COO
+	# 2026-12-17: client - when the Job ID comes, these users are told to order the site's material from Airtel
+	"roles_airtel_material_order": ["UG Material", "UG Admin"],
 	# 2026-12-15: ROW money (ROW_update.docx): ROW Manager -> COO -> CFO -> Accounts
 	"roles_row_manager": ["UG ROW Manager", "UG Admin"],
 	"roles_row_coo": ["UG COO", "UG Admin"],

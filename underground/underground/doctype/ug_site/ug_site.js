@@ -1,4 +1,4 @@
-// Last edited: 2026-12-16  (ROW Length x Rate / m once for the site - ROW Amount live; Material Request / Outward buttons only for who may use them - no permission popup; survey approval buttons for the PM, then the COO; punch point dialog Responsible Party from the dropdown master; survey details read-only except for the assigned survey person; PM / Supervisor / Vendor read-only once sent for approval, until rejected; 2026-12-15: ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-16  (Create -> Vendor Work Order once the execution vendor is assigned; Billing tab: Site Cost and Billing card - material per item, vendor, ROW, margin; punch point FF1 status removed; ROW Length x Rate / m once for the site - ROW Amount live; Material Request / Outward buttons only for who may use them - no permission popup; survey approval buttons for the PM, then the COO; punch point dialog Responsible Party from the dropdown master; survey details read-only except for the assigned survey person; PM / Supervisor / Vendor read-only once sent for approval, until rejected; 2026-12-15: ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -44,6 +44,15 @@ frappe.ui.form.on("UG Site", {
 			frm.add_custom_button(__("Daily Progress"), () => {
 				frappe.new_doc("UG Daily Progress", { ug_site: frm.doc.name });
 			}, __("Create"));
+		}
+		// 2026-12-16: user - the execution vendor assigned -> Create -> Vendor Work Order (one per site: opens it if made)
+		if (frm.doc.execution_vendor && frappe.model.can_read("UG Vendor Work Order")) {
+			frappe.db.get_value("UG Vendor Work Order", { ug_site: frm.doc.name, docstatus: ["<", 2] }, "name").then(({ message }) => {
+				const wo = message && message.name;
+				if (wo) frm.add_custom_button(__("Vendor Work Order {0}", [wo]), () => frappe.set_route("Form", "UG Vendor Work Order", wo), __("View"));
+				else if (frappe.model.can_create("UG Vendor Work Order")) frm.add_custom_button(__("Vendor Work Order"), () =>
+					frappe.new_doc("UG Vendor Work Order", { ug_site: frm.doc.name, vendor: frm.doc.execution_vendor }), __("Create"));
+			});
 		}
 		// 2026-12-11: user's ask - a Create item shows only once its stage is reached / approved (it went by role only, so
 		// a site at Survey showed Invoice, Punch Points, ATC ...). See UG_CREATE_WHEN.
@@ -782,7 +791,6 @@ function add_punch_points(frm) {
 				})(),
 				description: __("Punch points Airtel raised together are one round."),
 			},
-			{ fieldname: "ff1_status", label: __("Current FF1 Status"), fieldtype: "Data" },
 			{ fieldname: "pe_name", label: __("PE Name"), fieldtype: "Data" },
 			{ fieldname: "sb", fieldtype: "Section Break" },
 			{
@@ -1382,7 +1390,9 @@ function render_finance(frm) {
 						${tile(__("Rewards"), money(f.rewards))}
 					</div>
 				</div>
+				<div class="ug-fin-card ug-site-money"></div>
 			</div>`);
+			ug_site_money(frm, $w.find(".ug-site-money"));  // 2026-12-16: cost and billing of the site
 		});
 	if (frappe.user.has_role(["UG CFO", "UG Admin", "System Manager"])) {
 		const reopen = frm.doc.financial_status === "Financially Closed";
@@ -1401,6 +1411,45 @@ function render_finance(frm) {
 	if ((when.atc_approved || when.handed_over) && frappe.user.has_role((frappe.boot.ug_roles || {}).roles_material_reco || ["UG Material", "UG Material", "UG Billing Invoicing", "UG Admin", "System Manager"])) {
 		frm.add_custom_button(__("Material Reco (Airtel)"), () => frappe.new_doc("UG Material Reco", { ug_site: frm.doc.name }), __("Create"));
 	}
+}
+
+// 2026-12-16: user - the site's input (material taken / used / to recover for duct and fibre alike, vendor, ROW) against
+// its billing, and the margin (underground.site_money.site_summary)
+function ug_site_money(frm, $card) {
+	frappe.xcall("underground.site_money.site_summary", { site: frm.doc.name }).then((m) => {
+		if (!m) return;
+		const esc = frappe.utils.escape_html;
+		const money = (v) => format_currency(flt(v), frappe.boot.sysdefaults.currency, 0);
+		const num = (v) => format_number(flt(v), null, 3);
+		const tile = (label, value, cls = "") => `<div class="ug-fin-tile ${cls}"><div class="ug-fin-tile-label">${label}</div>
+			<div class="ug-fin-tile-value">${value}</div></div>`;
+		const tone = (v) => (flt(v) < 0 ? "warn" : "good");  // 2026-12-16: loss in orange, profit in green
+		const mats = m.materials.length ? `<div style="overflow-x:auto;margin-bottom:var(--margin-sm)">
+			<table class="table table-bordered table-sm" style="margin:0;font-size:13px">
+			<thead><tr style="background:var(--subtle-fg)"><th>${__("Material")}</th><th class="text-right">${__("Asked")}</th>
+				<th class="text-right">${__("Taken")}</th><th class="text-right">${__("Consumed")}</th><th class="text-right">${__("Wastage")}</th>
+				<th class="text-right">${__("Recover from Contractor")}</th><th class="text-right">${__("Value Taken")}</th>
+				<th class="text-right">${__("Value Used")}</th><th class="text-right">${__("Value to Recover")}</th></tr></thead>
+			<tbody>${m.materials.map((r) => `<tr><td><b>${esc(r.item)}</b> <span class="text-muted">${esc(r.uom || "")}</span></td>
+				<td class="text-right">${num(r.asked)}</td><td class="text-right">${num(r.taken)}</td><td class="text-right">${num(r.consumed)}</td>
+				<td class="text-right">${num(r.wastage)}</td><td class="text-right"><b>${num(r.recover)}</b></td>
+				<td class="text-right">${money(r.taken_value)}</td><td class="text-right">${money(r.used_value)}</td>
+				<td class="text-right">${money(r.recover_value)}</td></tr>`).join("")}</tbody></table></div>` : "";
+		$card.html(`<div class="ug-fin-head"><span class="ug-fin-title">${__("Site Cost and Billing")}</span></div>
+			${mats}
+			<div class="ug-fin-tiles">
+				${tile(__("Material Used"), money(m.cost.material))}
+				${tile(__("Material to Recover"), money(m.cost.material_recover))}
+				${tile(__("Vendor Cost (paid {0})", [money(m.cost.vendor_paid)]), money(m.cost.vendor))}
+				${tile(__("ROW Budget (paid {0})", [money(m.cost.row_paid)]), money(m.cost.row))}
+				${tile(__("Total Site Input"), money(m.cost.total))}
+				${tile(__("PO Value"), money(m.billing.po_value))}
+				${tile(__("Invoiced (excl. GST)"), money(m.billing.invoiced))}
+				${tile(__("Payment Received"), money(m.billing.received), "good")}
+				${tile(__("Margin on Invoiced"), money(m.margin.on_invoiced), tone(m.margin.on_invoiced))}
+				${tile(__("Margin on PO"), money(m.margin.on_po), tone(m.margin.on_po))}
+			</div>`);
+	});
 }
 
 // 2026-11-24: "Release Balance to PM": what is left in the site's warehouse; the usable part goes to the

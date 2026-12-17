@@ -1,4 +1,4 @@
-# Last edited: 2026-12-15  (approval mail attached after Submit approves the reco; 2026-12-11: lines fill on the new form before save; Save -> Submit, then Send to Airtel)
+# Last edited: 2026-12-16  (submit / cancel refresh the site's Material tab - consumed, wastage, recover per item; 2026-12-15: approval mail attached after Submit approves the reco; 2026-12-11: lines fill on the new form before save; Save -> Submit, then Send to Airtel)
 # Copyright (c) 2026, huda and contributors
 """UG Material Reco — Airtel's "Material Reco with Contractor" for one job, made by the system.
 
@@ -67,6 +67,16 @@ class UGMaterialReco(Document):
 		# 2026-12-11: user's ask - Save, then Submit (the lines are locked); Send to Airtel after Submit
 		if not self.lines:
 			frappe.throw(_("No material lines: pick the site and refresh from the system first."))
+
+	def on_submit(self):  # 2026-12-16: the site's Material tab takes this reco's consumed / wastage / recover
+		from underground.erp_stock import refresh_site as refresh_material
+
+		refresh_material(self.ug_site)
+
+	def on_cancel(self):  # 2026-12-16: back to the previous reco / the stock figures
+		from underground.erp_stock import refresh_site as refresh_material
+
+		refresh_material(self.ug_site)
 
 	def on_update_after_submit(self):
 		# 2026-12-15: test run - the approval mail attached after Submit left the reco in Draft; it approves it now

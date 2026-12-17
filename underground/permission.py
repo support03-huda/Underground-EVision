@@ -1,4 +1,4 @@
-# Last edited: 2026-12-12  (ROW Application removed; 2026-12-10: Not Sent PM assignment hidden from the PM too)
+# Last edited: 2026-12-16  (Vendor Work Order: PM its own sites, the vendor only approved orders; 2026-12-12: ROW Application removed; 2026-12-10: Not Sent PM assignment hidden from the PM too)
 # Copyright (c) 2026, huda and contributors
 """Record-level access: a Project Manager, Supervisor or Vendor sees only the sites assigned to
 them (and those sites' Daily Progress, Punch Points and Material Requests, where
@@ -99,3 +99,26 @@ def vendor_commercial_conditions(user=None, doctype=None):
 
 def vendor_payment_conditions(user=None, doctype=None):
 	return get_conditions("UG Vendor Payment", user)
+
+
+def _vendor_only(user):
+	"""2026-12-16: a vendor login that is not also a PM / site person (sees only what is issued to it)."""
+	roles = set(frappe.get_roles(user))
+	return "UG Vendor" in roles and not (set(SITE_USER_FIELDS) - {"UG Vendor"}) & roles and not sees_all_sites(user)
+
+
+def work_order_conditions(user=None, doctype=None):
+	"""2026-12-16: PM - his sites' Work Orders; vendor - only the approved ones issued to him."""
+	user = user or frappe.session.user
+	cond = get_conditions("UG Vendor Work Order", user)
+	if _vendor_only(user):  # 2026-12-16: drafts / orders with the COO are not shown to the vendor
+		cond = f"({cond} and `tabUG Vendor Work Order`.`docstatus` = 1)"
+	return cond
+
+
+def has_work_order_permission(doc, ptype=None, user=None, debug=False):
+	"""2026-12-16: as the site's records; a vendor only reads its approved order."""
+	user = user or frappe.session.user
+	if _vendor_only(user) and (doc.docstatus != 1 or ptype not in (None, "read", "print")):
+		return False
+	return has_site_permission(doc, ptype, user)

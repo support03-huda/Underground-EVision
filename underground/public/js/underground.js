@@ -1,4 +1,4 @@
-// Last edited: 2026-12-16  (report filters / dialogs read dropdowns from the UG Dropdown master; ROW budget headline shows once; compact form layout on phones - UG Settings switch; 2026-12-11: Leaflet loaded when Frappe has not (live map fix); section cards + accent headings on every form (user); Save / main buttons in the accent like New UG Site (user); app-wide theme removed - only the Dashboard's colour variables are set; theme fonts and colour lookup for charts; print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
+// Last edited: 2026-12-16  (Form Look: UG forms in the Frappe UI style - white, grey-edged field boxes, focus ring, grey read-only boxes, near-black tabs / main button, framed tables - UG Settings switch; report filters / dialogs read dropdowns from the UG Dropdown master; ROW budget headline shows once; compact form layout on phones - UG Settings switch; 2026-12-11: Leaflet loaded when Frappe has not (live map fix); section cards + accent headings on every form (user); Save / main buttons in the accent like New UG Site (user); app-wide theme removed - only the Dashboard's colour variables are set; theme fonts and colour lookup for charts; print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
 // 2026-12-04: COO Approve / Reject and Ask Again from the Assignments board
 // Copyright (c) 2026, huda and contributors
 // Loaded on every desk page (hooks.app_include_js).
@@ -392,7 +392,7 @@ $(document).on("app_ready", () => {
 
 // 2026-12-11: UG Settings -> Dashboard Look as CSS variables (--ug-brand, --ug-radius ...) for the UG Dashboard page;
 // the app-wide theme was removed (user: "back to normal")
-const UG_THEME_UNIT = { theme_radius: "px", theme_card_tint: "%" };
+const UG_THEME_UNIT = { theme_radius: "px", theme_card_tint: "%", theme_input_radius: "px" };  // 2026-12-16: + field box radius
 const UG_THEME_FONT = ["theme_heading_font", "theme_body_font"];  // 2026-12-11: font names go in quotes
 function ug_theme_vars() {
 	const theme = (frappe.boot.ug_ui || {}).theme || {};
@@ -427,6 +427,68 @@ frappe.dom.set_style(`
 .page-container .form-section.visible-section .section-head.collapsed { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
 .page-container .form-dashboard-section .section-head, .page-container .form-link-title { color: var(--ug-brand-dark); font-weight: 600; }
 .page-container .form-page { padding-bottom: var(--padding-md); }
+`);
+
+// 2026-12-16: user - "the fields we fill are very light, make the boxes dark; white only but aesthetic - use Frappe UI".
+// UG forms (module Underground) take the Frappe UI look (as in Frappe CRM / Helpdesk): white page, flat sections split by
+// thin lines, white field boxes with a clear grey edge, darker on hover, near-black edge + soft ring while typing, grey
+// filled read-only boxes, grey labels, near-black tabs / main button, framed tables. Switch, colours and radius: UG
+// Settings -> Form Look. Light theme only - a dark-theme user keeps Frappe's own look.
+function ug_form_look(frm) {
+	const on = cint((frappe.boot.ug_ui || {}).form_look) && (frappe.get_meta(frm.doctype) || {}).module === "Underground";
+	$(frm.page && frm.page.wrapper).toggleClass("ug-look", !!on);  // 2026-12-16: every rule below hangs on this class
+}
+$(document).on("form-refresh", (e, frm) => frm && ug_form_look(frm));  // 2026-12-16: Frappe fires it on every form refresh
+frappe.dom.set_style(`
+html:not([data-theme="dark"]) .ug-look { --ug-fl: var(--ug-form-line); --ug-fa: var(--ug-form-accent); }
+html:not([data-theme="dark"]) .ug-look .layout-main-section, html:not([data-theme="dark"]) .ug-look .form-tabs-list {
+	background: var(--ug-input-bg); }
+/* 2026-12-16: sections - flat white blocks with a hairline edge (Frappe UI has no shadows) */
+html:not([data-theme="dark"]) .ug-look .form-section.visible-section, html:not([data-theme="dark"]) .ug-look .form-dashboard-section {
+	background: var(--ug-input-bg); border-color: var(--ug-fl) !important; border-radius: var(--ug-radius); box-shadow: none; }
+html:not([data-theme="dark"]) .ug-look .form-section .section-head, html:not([data-theme="dark"]) .ug-look .form-dashboard-section .section-head,
+html:not([data-theme="dark"]) .ug-look .form-link-title {
+	color: var(--ug-fa); font-weight: 600; font-size: var(--text-base); letter-spacing: -0.01em; border-bottom-color: var(--ug-fl); }
+/* 2026-12-16: labels - Frappe UI grey, medium weight */
+html:not([data-theme="dark"]) .ug-look .frappe-control .control-label { color: var(--ug-label); font-weight: 500; font-size: var(--text-sm); }
+html:not([data-theme="dark"]) .ug-look .control-label.reqd::after { color: var(--ug-red); }
+/* 2026-12-16: the field boxes - white, clear grey edge (was a pale grey fill with no edge) */
+html:not([data-theme="dark"]) .ug-look .frappe-control .form-control,
+html:not([data-theme="dark"]) .ug-look .frappe-control .ql-container,
+html:not([data-theme="dark"]) .ug-look .frappe-control .ql-toolbar {
+	background: var(--ug-input-bg); border: 1px solid var(--ug-input-border); border-radius: var(--ug-input-radius);
+	color: var(--ug-fa); font-weight: var(--weight-regular, normal); box-shadow: none; transition: border-color .12s, box-shadow .12s; }  /* 2026-12-16: values in normal weight */
+html:not([data-theme="dark"]) .ug-look .frappe-control .ql-toolbar { border-bottom: 0; border-radius: var(--ug-input-radius) var(--ug-input-radius) 0 0; }
+html:not([data-theme="dark"]) .ug-look .frappe-control .ql-container { border-radius: 0 0 var(--ug-input-radius) var(--ug-input-radius); }
+html:not([data-theme="dark"]) .ug-look .frappe-control .form-control:hover { border-color: var(--ug-input-hover); }
+html:not([data-theme="dark"]) .ug-look .frappe-control .form-control:focus {
+	border-color: var(--ug-fa); box-shadow: 0 0 0 2px var(--ug-input-ring); outline: none; }
+/* 2026-12-16: read-only values - grey filled box, no edge (Frappe UI disabled input) */
+html:not([data-theme="dark"]) .ug-look .frappe-control .like-disabled-input,
+html:not([data-theme="dark"]) .ug-look .frappe-control .form-control[disabled],
+html:not([data-theme="dark"]) .ug-look .frappe-control .form-control[readonly] {
+	background: var(--ug-readonly-bg); border: 1px solid var(--ug-readonly-bg); border-radius: var(--ug-input-radius);
+	color: var(--ug-text); box-shadow: none; }
+/* 2026-12-16: tick boxes - same edge, near-black when ticked */
+html:not([data-theme="dark"]) .ug-look .frappe-control input[type="checkbox"] { border-color: var(--ug-input-border); accent-color: var(--ug-fa); }
+html:not([data-theme="dark"]) .ug-look .frappe-control input[type="checkbox"]:checked { background-color: var(--ug-fa); border-color: var(--ug-fa); }
+/* 2026-12-16: tabs - grey, the open one near-black with a near-black underline */
+html:not([data-theme="dark"]) .ug-look .form-tabs-list { border-bottom-color: var(--ug-fl); }
+html:not([data-theme="dark"]) .ug-look .form-tabs .nav-link { color: var(--ug-label); font-weight: 500; }
+html:not([data-theme="dark"]) .ug-look .form-tabs .nav-link:hover { color: var(--ug-fa); }
+html:not([data-theme="dark"]) .ug-look .form-tabs .nav-link.active { color: var(--ug-fa); font-weight: 600; border-bottom-color: var(--ug-fa); }
+/* 2026-12-16: main button - Frappe UI solid near-black (this form only; the dashboard keeps its accent) */
+html:not([data-theme="dark"]) .ug-look .page-head .page-actions .btn-primary {
+	background: var(--ug-fa); border-color: var(--ug-fa); color: var(--ug-input-bg); border-radius: var(--ug-input-radius); box-shadow: none; }
+html:not([data-theme="dark"]) .ug-look .page-head .page-actions .btn-primary:hover { opacity: .88; }
+html:not([data-theme="dark"]) .ug-look .page-head .page-actions .btn-default, html:not([data-theme="dark"]) .ug-look .form-section .btn-default {
+	border-radius: var(--ug-input-radius); }
+/* 2026-12-16: child tables - framed by the form line, light heading row */
+html:not([data-theme="dark"]) .ug-look .form-grid { border: 1px solid var(--ug-fl); border-radius: var(--ug-input-radius); }
+html:not([data-theme="dark"]) .ug-look .form-grid .grid-heading-row { background: var(--ug-readonly-bg); color: var(--ug-label);
+	font-weight: 500; border-bottom-color: var(--ug-fl); }
+html:not([data-theme="dark"]) .ug-look .form-grid .grid-row { border-bottom-color: var(--ug-fl); }
+html:not([data-theme="dark"]) .ug-look .form-grid .grid-row .static-area { color: var(--ug-fa); }
 `);
 
 // 2026-12-15: user's ask - a better view of the UG forms on a phone. Switch: UG Settings -> Phone: Compact Form Layout.

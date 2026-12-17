@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-16  (Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -948,9 +948,31 @@ class UGSite(Document):
 				where mr.ug_site = %s and mr.docstatus = 1 and mr.material_request_type = 'Material Transfer'
 					and mr.status not in ('Stopped', 'Cancelled') and i.qty > ifnull(i.ordered_qty, 0) limit 1""", self.name):
 			self.material_dispatched = 0
+		self.material_from_reco()  # 2026-12-16: the submitted Material Reco's consumed / wastage / recover per item
 		self.material_received_qty = sum(flt(row.received_qty) for row in self.site_materials)
 		self.material_consumed_qty = sum(flt(row.consumed_qty) for row in self.site_materials)
 		self.material_balance_qty = self.material_received_qty - self.material_consumed_qty
+
+	def material_from_reco(self):
+		"""2026-12-16: user - the Material tab shows the reco's figures for duct and fibre alike: consumed, wastage and
+		the quantity to recover from the contractor, from the latest submitted Material Reco of the site."""
+		reco = None if self.is_new() else frappe.db.get_value("UG Material Reco", {"ug_site": self.name, "docstatus": 1},
+		                                                       "name", order_by="creation desc")  # 2026-12-16: latest submitted
+		lines = frappe.get_all("UG Material Reco Line", filters={"parent": reco, "parenttype": "UG Material Reco"},
+		                       fields=["item", "consumed_open", "consumed_hdd", "mapa", "wastage_norm", "extra_wastage",
+		                               "recover"]) if reco else []  # 2026-12-16: one line per material
+		by_item = {l.item: l for l in lines}  # 2026-12-16: reco line of each material
+		existing = {row.item for row in self.site_materials}  # 2026-12-16: a reco material not on the tab yet is added
+		for item in by_item:
+			if item not in existing:
+				self.append("site_materials", {"item": item, "uom": frappe.db.get_value("UG Material Item", item, "uom")})
+		for row in self.site_materials:  # 2026-12-16: reco figures win once a reco is submitted
+			l = by_item.get(row.item)
+			row.wastage_qty = flt(flt(l.wastage_norm) + flt(l.extra_wastage), 3) if l else 0  # 2026-12-16: norm + extra
+			row.recover_qty = flt(l.recover, 3) if l else 0  # 2026-12-16: F. recover from contractor
+			if l:  # 2026-12-16: laid (open trench + HDD + MAPA) as in the reco
+				row.consumed_qty = flt(flt(l.consumed_open) + flt(l.consumed_hdd) + flt(l.mapa), 3)
+			row.balance_qty = flt(flt(row.received_qty) - flt(row.consumed_qty) - flt(row.wastage_qty), 3)  # 2026-12-16: less wastage
 
 	def set_pp_rollup(self):
 		pps = []
@@ -2190,6 +2212,7 @@ def kmz_warnings(data):
 
 
 @frappe.whitelist()
+# 2026-12-16: user - the punch point has no FF1 status any more (ff1_status is still taken from old callers, unused)
 def add_punch_points(site, lines, pp_category, responsible_party=None, ff1_status=None, pe_name=None, pp_round=None):
 	"""Turn Airtel's notepad list into Punch Point records, one per non-empty line, all in one round
 	(Airtel raises punch points in rounds after FF1)."""
@@ -2210,7 +2233,6 @@ def add_punch_points(site, lines, pp_category, responsible_party=None, ff1_statu
 				"pp_category": pp_category,
 				"issue_description": issue,
 				"responsible_party": responsible_party or "RKBG",
-				"ff1_status": ff1_status,
 				"pe_name": pe_name,
 				"pp_round": cint(pp_round) or None,
 			}

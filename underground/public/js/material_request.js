@@ -1,4 +1,4 @@
-// Last edited: 2026-12-16  (default store read through erp_stock.default_store - live ERPNext has no Stock Settings Default Warehouse; green / red as soon as the store or a row changes, before saving; Send for Approval -> the material team Approves / Rejects; 2026-12-10: warehouse lists show only the stores; target = the site's warehouse, read-only; rows green / red by the source store's stock)
+// Last edited: 2026-12-16  (what this site asked / took / used / must recover before, shown on the request; default store read through erp_stock.default_store - live ERPNext has no Stock Settings Default Warehouse; green / red as soon as the store or a row changes, before saving; Send for Approval -> the material team Approves / Rejects; 2026-12-10: warehouse lists show only the stores; target = the site's warehouse, read-only; rows green / red by the source store's stock)
 // Copyright (c) 2026, huda and contributors
 // 2026-11-24: ERPNext Material Request of a UG site: shows what the site's Project Manager already holds
 // (issued / used / returned / in hand on all his sites) before more material is given.
@@ -16,6 +16,7 @@ frappe.ui.form.on("Material Request", {
 		ug_mr_site_side(frm);  // 2026-12-10
 		ug_mr_store_stock(frm);  // 2026-12-10
 		ug_mr_approval(frm);  // 2026-12-16
+		ug_mr_site_history(frm);  // 2026-12-16: this site's material so far
 	},
 
 	ug_site(frm) {
@@ -32,6 +33,7 @@ frappe.ui.form.on("Material Request", {
 			});
 		}
 		ug_mr_site_side(frm);
+		ug_mr_site_history(frm);  // 2026-12-16
 	},
 
 	// 2026-12-16: user - green / red at once when the source store is picked (ERPNext copies it into the rows first)
@@ -39,6 +41,31 @@ frappe.ui.form.on("Material Request", {
 });
 
 // 2026-12-16: + uom / conversion factor / new row - every change of what is asked re-checks the store at once
+// 2026-12-16: user - when material is asked again, show what this site asked, took, consumed, wasted and must recover
+// before, with its value (underground.site_money.material_history)
+function ug_mr_site_history(frm) {
+	if (frm._ug_hist) frm._ug_hist.closest(".form-dashboard-section").remove();  // 2026-12-16: one box only
+	frm._ug_hist = null;
+	const site = frm.doc.ug_site;
+	if (!site) return;
+	frappe.xcall("underground.site_money.material_history", { site }).then((rows) => {
+		if (!rows || !rows.length || frm.doc.ug_site !== site) return;  // 2026-12-16: nothing before / site changed
+		const esc = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
+		const num = (v) => format_number(flt(v), null, 3);
+		const money = (v) => format_currency(flt(v), frappe.boot.sysdefaults.currency, 0);
+		const cols = [["asked", __("Asked (approved)")], ["taken", __("Taken to Site")], ["consumed", __("Consumed")],
+			["wastage", __("Wastage")], ["recover", __("Recover from Contractor")], ["balance", __("Balance at Site")]];
+		const html = `<div style="overflow-x:auto"><table class="table table-bordered table-sm" style="margin:0;font-size:13px">
+			<thead><tr style="background:var(--subtle-fg)"><th>${__("Item")}</th>${cols.map(([, l]) => `<th class="text-right">${l}</th>`).join("")}
+				<th class="text-right">${__("Value Used")}</th></tr></thead>
+			<tbody>${rows.map((r) => `<tr><td><b>${esc(r.item)}</b> <span class="text-muted">${esc(r.uom || "")}</span></td>
+				${cols.map(([f]) => `<td class="text-right">${num(r[f])}</td>`).join("")}
+				<td class="text-right">${money(r.used_value)}</td></tr>`).join("")}</tbody></table></div>`;
+		frm._ug_hist = frm.dashboard.add_section(html, __("Material of {0} so far", [site]));
+		frm.dashboard.show();
+	});
+}
+
 frappe.ui.form.on("Material Request Item", {
 	item_code: (frm) => ug_mr_store_stock(frm),
 	qty: (frm) => ug_mr_store_stock(frm),

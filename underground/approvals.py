@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (Material Requests: the material team approves / rejects (not submitted by the PM); surveys: PM step on own sites, then the COO; ROW money in Pending Approvals and the Approval Inbox; 2026-12-10: Approval Inbox: Rejected section - assignments rejected by the COO / PM with the reason; PM not sent to the COO as a To Do)
+# Last edited: 2026-12-17  (sites to order material from Airtel once the Job ID comes; 2026-12-16: Vendor Work Orders to send / approve; punch points to verify for the PM / FF1 team (UG Settings -> Verify Punch Point); Material Requests: the material team approves / rejects (not submitted by the PM); surveys: PM step on own sites, then the COO; ROW money in Pending Approvals and the Approval Inbox; 2026-12-10: Approval Inbox: Rejected section - assignments rejected by the COO / PM with the reason; PM not sent to the COO as a To Do)
 # Copyright (c) 2026, huda and contributors
 """2026-12-03: "Pending for my approval" on the Underground home page (Custom HTML Block "UG Pending Approvals").
 
@@ -79,8 +79,16 @@ def get_pending():
 			and frappe.get_meta("Material Request").has_field("ug_approval_status"):  # 2026-12-16
 		add(_("Material Requests to approve"), "Material Request",
 		    [["docstatus", "=", 0], ["ug_approval_status", "=", "Pending Approval"]], [["docstatus", "=", 0]])
-	if {"UG FF1 ATC"} & roles or admin:
+	if can("roles_punch_point_verify"):  # 2026-12-16: PM / FF1 team (UG Settings -> Verify Punch Point)
 		add(_("Punch points to verify"), "UG Punch Point", [["status", "=", "Closed"], ["verification_status", "=", "Pending Verification"]])
+	# 2026-12-16: Vendor Work Orders - the PM sends them, the COO approves them (UG Settings -> Who Can Do What)
+	if can("roles_vendor_wo_create"):
+		add(_("Vendor Work Orders to send for approval"), "UG Vendor Work Order", [["docstatus", "=", 0], ["status", "in", ["Draft", "Rejected"]]])
+	if can("roles_vendor_wo_approve"):
+		add(_("Vendor Work Orders to approve"), "UG Vendor Work Order", [["docstatus", "=", 0], ["status", "=", "Pending COO"]])
+	# 2026-12-17: client - sites with a Job ID whose material is not yet ordered (booked) from Airtel
+	if can("roles_airtel_material_order"):
+		add(_("Sites to order material from Airtel"), "UG Site", [["job_id", "is", "set"], ["airtel_booking_status", "!=", "Booked"]])
 	# 2026-12-03: same lists as the mobile app's home (mobile.pm_pending) - surveys given to me, vendor rates to send
 	if "UG Survey Team" in roles:
 		add(_("Surveys assigned to you, not done yet"), "UG Site",
@@ -165,7 +173,6 @@ def _item(kind, doctype, name, title, since, person="", subtitle="", amount="", 
 
 def inbox_items():
 	from underground.underground.doctype.ug_site.ug_site import ASSIGNMENTS, COO_ROLE, DEPLOY_APPROVERS
-	from underground.underground.doctype.ug_punch_point.ug_punch_point import VERIFIERS
 	from underground.vendor_billing import FINANCE_KEY, PM_KEY
 
 	user = frappe.session.user
@@ -215,7 +222,7 @@ def inbox_items():
 			                   (_("T&D"), f"{flt(d.td_km):g} km"), (_("Cable Blowing"), f"{flt(d.cable_blowing_km):g} km"),
 			                   (_("Chainage"), d.section_chainage), (_("Chambers"), d.chambers), (_("Vendor"), d.vendor)],
 			                   ["approve", "reject", "send_back"]))
-	if VERIFIERS & roles:
+	if can("roles_punch_point_verify"):  # 2026-12-16: PM / FF1 team (UG Settings)
 		for d in frappe.get_list("UG Punch Point", filters={"status": "Closed", "verification_status": "Pending Verification"},
 		                         fields=["name", "node_id", "ug_site", "issue_description", "action_taken", "pp_category",
 		                                 "responsible_party", "nc_resolved_date", "modified", "modified_by"]):

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-11  (Save -> Verify -> Submit: submitted only once verified; 2026-12-04: verify / return logged for the Approval Inbox)
+# Last edited: 2026-12-16  (verified by the PM / FF1 team - roles in UG Settings -> Verify Punch Point; 2026-12-11: Save -> Verify -> Submit: submitted only once verified; 2026-12-04: verify / return logged for the Approval Inbox)
 # Copyright (c) 2026, huda and contributors
 """UG Punch Point — one Airtel punch point (a line of the ATC Tracker).
 
@@ -28,7 +28,7 @@ class UGPunchPoint(Document):
 			self.validate_closure()
 		else:
 			self.nc_resolved_date = None
-		# 2026-12-01: a closed punch point waits for the ROW & ATC team's verification
+		# 2026-12-01: a closed punch point waits for verification (2026-12-16: by the PM / FF1 team)
 		before = self.get_doc_before_save()
 		if self.status == "Closed" and (not before or before.status != "Closed") and not self.flags.verification_action:
 			self.update({"verification_status": "Pending Verification", "verified_by": None, "verified_on": None})
@@ -60,9 +60,9 @@ class UGPunchPoint(Document):
 			refresh_site(previous.ug_site)
 
 	def before_submit(self):
-		# 2026-12-11: user's ask - Save, then Verify, then Submit: only a closed punch point the ROW & ATC team verified
+		# 2026-12-11: user's ask - Save, then Verify, then Submit: only a closed punch point the PM / FF1 team verified
 		if self.status != "Closed" or self.verification_status != "Verified":
-			frappe.throw(_("Submit after the punch point is Closed and Verified by the ROW & ATC team."))
+			frappe.throw(_("Submit after the punch point is Closed and Verified by the PM / FF1 team."))
 
 	def on_submit(self):
 		refresh_site(self.ug_site)
@@ -74,16 +74,18 @@ class UGPunchPoint(Document):
 		refresh_site(self.ug_site)
 
 
-VERIFIERS = {"UG FF1 ATC", "UG Admin", "System Manager"}
+VERIFY_KEY = "roles_punch_point_verify"  # 2026-12-16: UG Settings -> Verify Punch Point (PM / FF1 team)
 
 
 @frappe.whitelist(methods=["POST"])
 def verify_punch_point(name, ok, remarks=None):
-	"""2026-12-01: the ROW & ATC team verifies a cleared punch point, or returns it (open again) with remarks."""
+	"""2026-12-01: a cleared punch point is verified, or returned (open again) with remarks - 2026-12-16: by the PM / FF1 team."""
 	from frappe.utils import cint, now_datetime
 
-	if not VERIFIERS & set(frappe.get_roles()):
-		frappe.throw(_("The ROW & ATC team verifies punch points."), frappe.PermissionError)
+	from underground.utils import can  # 2026-12-16: roles from UG Settings
+
+	if not can(VERIFY_KEY):  # 2026-12-16: PM / FF1 team (UG Settings -> Verify Punch Point)
+		frappe.throw(_("The PM / FF1 team verifies punch points."), frappe.PermissionError)
 	doc = frappe.get_doc("UG Punch Point", name)
 	doc.check_permission("read")
 	if doc.status != "Closed" or doc.verification_status != "Pending Verification":
@@ -104,5 +106,5 @@ def verify_punch_point(name, ok, remarks=None):
 	if not ok:
 		from underground.vendor_billing import notify
 
-		notify([doc.pm_user, doc.supervisor_user], _("Punch point {0} returned by ROW & ATC: {1}").format(doc.name, remarks)[:140], doc)
+		notify([doc.pm_user, doc.supervisor_user], _("Punch point {0} returned by {2}: {1}").format(doc.name, remarks, frappe.utils.get_fullname())[:140], doc)  # 2026-12-16: who returned it
 	return doc.verification_status
