@@ -117,3 +117,5 @@ underground.patches.vendor_work_order_nodes
 underground.patches.keep_ug_sidebar
 # 2026-12-17: Site Projection report - no column-total row (user)
 underground.patches.site_projection_no_total
+# 2026-12-18: report switches - fit columns, widest column, column search row (user: "make the reports easy")
+underground.patches.report_easy_settings

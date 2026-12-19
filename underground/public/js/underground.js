@@ -1,4 +1,4 @@
-// Last edited: 2026-12-17  (report look in the dashboard colours on UG reports + reports in the UG menu; list / form look also on the ERPNext doctypes in the UG side menu; picked side menu item highlighted in dashboard colours; Form + List look in the UG Dashboard colours; Form Look: fresh colours - tinted page, white section cards with coloured edges, tinted open tab and table heading; Form Look: UG forms in the Frappe UI style - white, grey-edged field boxes, focus ring, grey read-only boxes, near-black tabs / main button, framed tables - UG Settings switch; report filters / dialogs read dropdowns from the UG Dropdown master; ROW budget headline shows once; compact form layout on phones - UG Settings switch; 2026-12-11: Leaflet loaded when Frappe has not (live map fix); section cards + accent headings on every form (user); Save / main buttons in the accent like New UG Site (user); app-wide theme removed - only the Dashboard's colour variables are set; theme fonts and colour lookup for charts; print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
+// Last edited: 2026-12-18  (reports: columns fit their text, column search row hidden + button, Clear Filters, row count, footer help hidden; 2026-12-17: report look in the dashboard colours on UG reports + reports in the UG menu; list / form look also on the ERPNext doctypes in the UG side menu; picked side menu item highlighted in dashboard colours; Form + List look in the UG Dashboard colours; Form Look: fresh colours - tinted page, white section cards with coloured edges, tinted open tab and table heading; Form Look: UG forms in the Frappe UI style - white, grey-edged field boxes, focus ring, grey read-only boxes, near-black tabs / main button, framed tables - UG Settings switch; report filters / dialogs read dropdowns from the UG Dropdown master; ROW budget headline shows once; compact form layout on phones - UG Settings switch; 2026-12-11: Leaflet loaded when Frappe has not (live map fix); section cards + accent headings on every form (user); Save / main buttons in the accent like New UG Site (user); app-wide theme removed - only the Dashboard's colour variables are set; theme fonts and colour lookup for charts; print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
 // 2026-12-04: COO Approve / Reject and Ask Again from the Assignments board
 // Copyright (c) 2026, huda and contributors
 // Loaded on every desk page (hooks.app_include_js).
@@ -702,9 +702,99 @@ function ug_report_look() {
 	const on = cint(ui.form_look) && ((r[0] === "query-report" && (ui.reports || []).includes(r[1]))  // 2026-12-17: query reports
 		|| (r[0] === "List" && r[2] === "Report" && (ui.doctypes || []).includes(r[1])));  // 2026-12-17: Report view of a UG doctype
 	$("body").toggleClass("ug-report-look", !!on);  // 2026-12-17: every report rule below hangs on this class
+	// 2026-12-18: user - "remove the column totals of all reports": Total row hidden (UG Settings -> Reports: Show Column Totals Row)
+	$("body").toggleClass("ug-report-no-total", !!on && !cint(ui.report_column_totals));
 }
 frappe.router.on("change", ug_report_look);  // 2026-12-17: on every page change
 $(ug_report_look);  // 2026-12-17: and on the first page load
+
+// 2026-12-18: user - "make all the reports easy and better". On the same reports (UG + the UG menu's):
+//  - columns fit their text (heading or longest value, up to UG Settings -> Reports: Widest Column), so names are not cut;
+//  - the column search row (empty boxes under the heading) starts hidden; a "Search in Columns" button shows / hides it;
+//  - a "Clear Filters" button puts every filter back to its starting value;
+//  - the number of rows shows next to the title.
+// Switches: UG Settings -> Reports: Fit Columns / Widest Column / Show Column Search Row.
+function ug_is_report_page(report) {
+	const ui = frappe.boot.ug_ui || {};
+	return cint(ui.form_look) && report && (ui.reports || []).includes(report.report_name);  // 2026-12-18: same list as the look
+}
+function ug_fit_columns(dt) {
+	const ui = frappe.boot.ug_ui || {}, cap = cint(ui.report_col_max_width);
+	if (!cint(ui.report_fit_columns) || !dt || !dt.datamanager) return;  // 2026-12-18: switch off - Frappe's widths
+	dt.datamanager.getColumns().forEach((col) => {
+		if (["_rowIndex", "_checkbox"].includes(col.id)) return;  // 2026-12-18: row number / tick columns stay as they are
+		const i = col.colIndex;
+		let need = 0;
+		// 2026-12-18: widest text in the column - heading, shown rows and the total row (scrollWidth = full text width)
+		dt.wrapper.querySelectorAll(`.dt-cell__content--header-${i}, .dt-cell__content--col-${i}`).forEach((el) => {
+			// 2026-12-18: + the cell's own borders (offsetWidth - clientWidth) - the CSS width counts them
+			if (el.closest(".dt-row-filter")) return;
+			// 2026-12-18: true width of the text (a Range measures it even where the cell cuts it with "..."), plus the
+			// cell's own padding and borders
+			const range = document.createRange();
+			range.selectNodeContents(el);
+			const cs = getComputedStyle(el);
+			const extra = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"].reduce((t, k) => t + (parseFloat(cs[k]) || 0), 0);
+			need = Math.max(need, range.getBoundingClientRect().width + extra);
+		});
+		if (!need) return;
+		// 2026-12-18: scrollWidth already counts the cell's own padding; never wider than the setting
+		const width = Math.ceil(cap ? Math.min(need, cap) : need);
+		if (Math.abs(width - (col.width || 0)) < 2) return;  // 2026-12-18: already right
+		dt.datamanager.updateColumn(i, { width });  // 2026-12-18: same calls as Frappe's double-click "fit" on a column edge
+		dt.columnmanager.setColumnHeaderWidth(i);
+		dt.columnmanager.setColumnWidth(i);
+	});
+	dt.style.setBodyStyle();  // 2026-12-18: table width follows the new column widths
+}
+function ug_report_extras(report) {
+	if (!ug_is_report_page(report) || !report.datatable) return;
+	const ui = frappe.boot.ug_ui || {}, dt = report.datatable;
+	// 2026-12-18: the table draws its rows a moment later - measure on the next frames, once the first row is there
+	const when_drawn = (fn, left) => dt.wrapper.querySelector(".dt-row-0") || !left ? fn() : requestAnimationFrame(() => when_drawn(fn, left - 1));
+	when_drawn(() => {
+		ug_fit_columns(dt);
+		if (document.fonts) document.fonts.ready.then(() => ug_fit_columns(dt));  // 2026-12-18: again once the web font is in (wider letters)
+		if (!report.ug_search_set) {  // 2026-12-18: once per report page - the starting state of the column search row
+			report.ug_search_set = true;
+			dt.columnmanager.toggleFilter(!!cint(ui.report_column_search));
+		}
+	}, 120);  // 2026-12-18: frames to wait at most (about 2 s)
+	const rows = (dt.datamanager.getRows() || []).length;  // 2026-12-18: rows in the report
+	report.page.set_indicator(__("{0} rows", [rows]), rows ? "blue" : "gray");
+	if (report.ug_buttons) return;  // 2026-12-18: buttons added once per report page
+	report.ug_buttons = true;
+	report.page.add_inner_button(__("Search in Columns"), () => {  // 2026-12-18: show / hide the column search row
+		const d = report.datatable, show = !d.columnmanager.isFilterShown;
+		if (!show) {  // 2026-12-18: hiding it also clears what was typed, so no hidden search keeps rows out
+			d.wrapper.querySelectorAll(".dt-filter").forEach((el) => { el.value = ""; });
+			d.columnmanager.applyFilter({});
+		}
+		d.columnmanager.toggleFilter(show);
+	});
+	report.page.add_inner_button(__("Clear Filters"), () => {  // 2026-12-18: every filter back to its starting value
+		(report.filters || []).forEach((f) => f.df && f.df.fieldtype !== "Break" && f.set_value(f.df.default || ""));
+	});
+}
+// 2026-12-18: the report page code (report bundle) loads on the first report; hook its table render once it is there
+function ug_hook_query_report() {
+	const QR = frappe.views && frappe.views.QueryReport;
+	if (!QR || QR.prototype.ug_hooked) return !!QR;
+	QR.prototype.ug_hooked = true;
+	const render = QR.prototype.render_datatable;
+	QR.prototype.render_datatable = function () {
+		const out = render.apply(this, arguments);
+		ug_report_extras(this);  // 2026-12-18: after every render (first load, filter change, refresh)
+		return out;
+	};
+	if (frappe.query_report && frappe.query_report.datatable) ug_report_extras(frappe.query_report);  // 2026-12-18: already drawn
+	return true;
+}
+frappe.router.on("change", () => {  // 2026-12-18: on a report page, hook as soon as the report bundle is there
+	if ((frappe.get_route() || [])[0] !== "query-report" || ug_hook_query_report()) return;
+	let tries = 0;  // 2026-12-18: the bundle is still loading - look again shortly
+	const wait = setInterval(() => { if (ug_hook_query_report() || ++tries > 40) clearInterval(wait); }, 250);
+});
 frappe.dom.set_style(`
 html:not([data-theme="dark"]) body.ug-report-look .page-body, html:not([data-theme="dark"]) body.ug-report-look .page-head { background: var(--ug-fp); }  /* 2026-12-17: dashboard page colour */
 html:not([data-theme="dark"]) body.ug-report-look .layout-main-section { background: transparent; border: 0; box-shadow: none; }
@@ -738,6 +828,8 @@ html:not([data-theme="dark"]) body.ug-report-look .report-summary, html:not([dat
 	height: auto !important; min-height: 0; overflow: visible; }
 html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-item .summary-label,
 html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-item .summary-value { line-height: 1.3; height: auto; margin: 0 0 var(--margin-xs); white-space: normal; }
+/* 2026-12-18: the amount stays on one line (the ₹ sign had dropped onto its own line) */
+html:not([data-theme="dark"]) body.ug-report-look .report-summary .summary-item .summary-value { white-space: nowrap; font-size: var(--text-xl); }
 /* 2026-12-17: chart and table - white cards */
 html:not([data-theme="dark"]) body.ug-report-look .chart-wrapper { background: var(--ug-card-bg); border: 1px solid var(--ug-fl);
 	border-radius: var(--ug-radius, var(--border-radius-lg)); box-shadow: var(--shadow-sm); padding: var(--padding-md); margin-bottom: var(--margin-md); }
@@ -752,6 +844,9 @@ html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-header .dt-cell
 html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-header .dt-cell--header .dt-cell__content { background: transparent; font-weight: 700; }
 html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-header .dt-row-header { background: var(--ug-card-bg); }
 html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-row-filter .dt-cell { background: var(--ug-card-bg); }
+body.ug-report-no-total .datatable .dt-footer { display: none !important; }  /* 2026-12-18: no Total row */
+/* 2026-12-18: Frappe forces the column search row to show; obey the table's own hide ("Search in Columns" button) */
+body.ug-report-look .datatable .dt-row-filter[style*="display: none"] { display: none !important; }
 /* 2026-12-17: row number column - the bigger UG font cut "10" to "1.."; tighter padding, no dots */
 html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-cell--col-0 .dt-cell__content { padding-left: var(--padding-xs); padding-right: var(--padding-xs);
 	text-overflow: clip; text-align: center; }
@@ -767,7 +862,8 @@ html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-cell__content a
 /* 2026-12-17: totals row - bold, brand dark, brand line above */
 html:not([data-theme="dark"]) body.ug-report-look .datatable .dt-footer .dt-cell { background: var(--ug-fs); color: var(--ug-brand-dark); font-weight: 700;
 	border-top: 2px solid var(--ug-fa); }
-html:not([data-theme="dark"]) body.ug-report-look .report-footer { background: transparent; border: 0; color: var(--text-muted); font-size: var(--text-xs); }
+/* 2026-12-18: user - "make the reports easy": the footer help ("For comparison, use >5 ...") and run time are hidden */
+html:not([data-theme="dark"]) body.ug-report-look .report-footer { display: none; }
 /* 2026-12-17: buttons on the page head - brand main button, soft secondary buttons */
 html:not([data-theme="dark"]) body.ug-report-look .page-head .page-actions .btn-primary { background: var(--ug-fa); border-color: var(--ug-fa);
 	color: var(--ug-card-bg); border-radius: var(--ug-input-radius, var(--border-radius)); }

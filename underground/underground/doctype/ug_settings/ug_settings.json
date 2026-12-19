@@ -133,6 +133,10 @@
   "keep_ug_sidebar",
   "ug_full_width",
   "theme_font_scale",
+  "report_fit_columns",
+  "report_col_max_width",
+  "report_column_search",
+  "report_column_totals",
   "theme_input_border",
   "theme_input_bg",
   "cb_form_look",
@@ -1043,6 +1047,30 @@
    "default": "110"
   },
   {
+   "fieldname": "report_fit_columns",
+   "fieldtype": "Check",
+   "label": "Reports: Fit Columns to Their Text",
+   "default": "1"
+  },
+  {
+   "fieldname": "report_col_max_width",
+   "fieldtype": "Int",
+   "label": "Reports: Widest Column (px)",
+   "default": "280"
+  },
+  {
+   "fieldname": "report_column_search",
+   "fieldtype": "Check",
+   "label": "Reports: Show Column Search Row",
+   "default": "0"
+  },
+  {
+   "fieldname": "report_column_totals",
+   "fieldtype": "Check",
+   "label": "Reports: Show Column Totals Row",
+   "default": "0"
+  },
+  {
    "fieldname": "theme_input_border",
    "fieldtype": "Color",
    "label": "Field Box Border"
@@ -1119,7 +1147,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-17 19:30:00.000000",
+ "modified": "2026-12-18 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

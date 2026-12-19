@@ -570,11 +570,24 @@
    "keep_closed": 0,
    "show_arrow": 0,
    "type": "Link",
+   "label": "Site Profit & Loss",
+   "link_type": "Report",
+   "link_to": "Site Profit and Loss",
+   "icon": "scale",
+   "idx": 45
+  },
+  {
+   "child": 1,
+   "collapsible": 1,
+   "indent": 0,
+   "keep_closed": 0,
+   "show_arrow": 0,
+   "type": "Link",
    "label": "Vendor Cost Projection",
    "link_type": "Report",
    "link_to": "Vendor Cost Projection",
    "icon": "chart-column",
-   "idx": 45
+   "idx": 46
   },
   {
    "child": 1,
@@ -587,7 +600,7 @@
    "link_type": "Report",
    "link_to": "Accounts Receivable",
    "icon": "clock",
-   "idx": 46
+   "idx": 47
   },
   {
    "child": 1,
@@ -600,7 +613,7 @@
    "link_type": "Report",
    "link_to": "General Ledger",
    "icon": "book-open",
-   "idx": 47
+   "idx": 48
   },
   {
    "child": 1,
@@ -613,7 +626,7 @@
    "link_type": "Report",
    "link_to": "Stock Balance",
    "icon": "file-spreadsheet",
-   "idx": 48
+   "idx": 49
   },
   {
    "child": 1,
@@ -626,7 +639,7 @@
    "link_type": "Report",
    "link_to": "Stock Ledger",
    "icon": "list",
-   "idx": 49
+   "idx": 50
   },
   {
    "child": 1,
@@ -639,7 +652,7 @@
    "link_type": "Report",
    "link_to": "Material Consumption",
    "icon": "gauge",
-   "idx": 50
+   "idx": 51
   },
   {
    "child": 1,
@@ -652,7 +665,7 @@
    "link_type": "Report",
    "link_to": "PM Material Ledger",
    "icon": "user-check",
-   "idx": 51
+   "idx": 52
   },
   {
    "child": 1,
@@ -665,7 +678,7 @@
    "link_type": "Report",
    "link_to": "Airtel Material Dump Reconciliation",
    "icon": "git-compare",
-   "idx": 52
+   "idx": 53
   },
   {
    "child": 1,
@@ -678,7 +691,7 @@
    "link_type": "Report",
    "link_to": "Monthly Material Inward",
    "icon": "calendar",
-   "idx": 53
+   "idx": 54
   },
   {
    "child": 1,
@@ -691,7 +704,7 @@
    "link_type": "Report",
    "link_to": "Consumption by Work Category",
    "icon": "layers",
-   "idx": 54
+   "idx": 55
   },
   {
    "child": 1,
@@ -704,7 +717,7 @@
    "link_type": "Report",
    "link_to": "Material Inventory",
    "icon": "file-spreadsheet",
-   "idx": 55
+   "idx": 56
   },
   {
    "child": 1,
@@ -717,7 +730,7 @@
    "link_type": "Report",
    "link_to": "Vendor Material Reconciliation",
    "icon": "scale",
-   "idx": 56
+   "idx": 57
   },
   {
    "child": 0,
@@ -727,7 +740,7 @@
    "label": "Setup",
    "show_arrow": 0,
    "type": "Section Break",
-   "idx": 57,
+   "idx": 58,
    "icon": "settings"
   },
   {
@@ -740,7 +753,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG Settings",
-   "idx": 58
+   "idx": 59
   },
   {
    "child": 1,
@@ -752,7 +765,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG Dropdown",
-   "idx": 59
+   "idx": 60
   },
   {
    "child": 1,
@@ -764,7 +777,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "Employee",
-   "idx": 60
+   "idx": 61
   },
   {
    "child": 1,
@@ -776,7 +789,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG Vendor",
-   "idx": 61
+   "idx": 62
   },
   {
    "child": 1,
@@ -788,7 +801,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG Work Type",
-   "idx": 62
+   "idx": 63
   },
   {
    "child": 1,
@@ -800,7 +813,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG Zone",
-   "idx": 63
+   "idx": 64
   },
   {
    "child": 1,
@@ -812,7 +825,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG District",
-   "idx": 64
+   "idx": 65
   },
   {
    "child": 1,
@@ -824,7 +837,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG Route",
-   "idx": 65
+   "idx": 66
   },
   {
    "child": 1,
@@ -836,7 +849,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "Airtel SPOC",
-   "idx": 66
+   "idx": 67
   },
   {
    "child": 1,
@@ -848,7 +861,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "ROW Authority Type",
-   "idx": 67
+   "idx": 68
   },
   {
    "child": 1,
@@ -860,7 +873,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "ROW Authority",
-   "idx": 68
+   "idx": 69
   },
   {
    "child": 1,
@@ -872,7 +885,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG ROW Payment Purpose",
-   "idx": 69
+   "idx": 70
   },
   {
    "child": 1,
@@ -884,7 +897,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG Payment Mode",
-   "idx": 70
+   "idx": 71
   },
   {
    "child": 1,
@@ -896,7 +909,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "PP Category",
-   "idx": 71
+   "idx": 72
   },
   {
    "child": 1,
@@ -908,7 +921,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "PP Sub Category",
-   "idx": 72
+   "idx": 73
   },
   {
    "child": 1,
@@ -920,7 +933,7 @@
    "show_arrow": 0,
    "type": "Link",
    "link_to": "UG Stage SLA",
-   "idx": 73
+   "idx": 74
   },
   {
    "child": 1,
@@ -933,7 +946,7 @@
    "link_type": "DocType",
    "link_to": "UG Material Item",
    "icon": "box",
-   "idx": 74
+   "idx": 75
   },
   {
    "child": 1,
@@ -946,7 +959,7 @@
    "link_type": "DocType",
    "link_to": "Warehouse",
    "icon": "warehouse",
-   "idx": 75
+   "idx": 76
   },
   {
    "child": 1,
@@ -959,7 +972,7 @@
    "link_type": "DocType",
    "link_to": "UG Cable Type",
    "icon": "cable",
-   "idx": 76
+   "idx": 77
   },
   {
    "child": 1,
@@ -972,10 +985,10 @@
    "link_type": "DocType",
    "link_to": "UG Duct Colour",
    "icon": "palette",
-   "idx": 77
+   "idx": 78
   }
  ],
- "modified": "2026-12-17 21:00:00.000000",
+ "modified": "2026-12-19 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "Underground",
