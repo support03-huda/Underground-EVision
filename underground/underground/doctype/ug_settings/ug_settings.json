@@ -10,6 +10,12 @@
   "sec_print",
   "print_after_doctypes",
   "site_material_doctypes",
+  "sec_field_checks",
+  "field_checks_off",
+  "allow_negative_fields",
+  "field_formats",
+  "date_rules",
+  "required_rules",
   "sec_depth",
   "standard_trench_depth",
   "photo_max_distance_km",
@@ -819,6 +825,40 @@
    "options": "UG DocType Item"
   },
   {
+   "fieldname": "sec_field_checks",
+   "fieldtype": "Section Break",
+   "label": "Field Checks",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "field_checks_off",
+   "fieldtype": "Check",
+   "label": "Switch Off Field Checks"
+  },
+  {
+   "fieldname": "allow_negative_fields",
+   "fieldtype": "Small Text",
+   "label": "Fields Allowed Below Zero (comma separated field names)"
+  },
+  {
+   "fieldname": "field_formats",
+   "fieldtype": "Table",
+   "label": "Field Formats",
+   "options": "UG Field Format"
+  },
+  {
+   "fieldname": "date_rules",
+   "fieldtype": "Table",
+   "label": "Date Rules",
+   "options": "UG Date Rule"
+  },
+  {
+   "fieldname": "required_rules",
+   "fieldtype": "Table",
+   "label": "Required Before Next Step",
+   "options": "UG Required Rule"
+  },
+  {
    "fieldname": "sec_my_work",
    "fieldtype": "Section Break",
    "label": "Site Form",
@@ -1272,7 +1312,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-19 20:15:00.000000",
+ "modified": "2026-12-19 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

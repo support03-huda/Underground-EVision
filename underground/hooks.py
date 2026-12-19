@@ -236,6 +236,9 @@ doc_events["Material Request"] = {
 	"after_insert": "underground.erp_stock.material_request_after_insert",  # 2026-12-19: hand-made replaces the system's draft
 }
 doc_events["UG Material Item"] = {"on_update": "underground.erp_stock.sync_item"}
+# 2026-12-19: user - field checks on every Underground form (formats, numbers, dates, required before the next step);
+# the rules are in UG Settings -> Field Checks; only Underground forms are checked (underground.field_rules)
+doc_events["*"] = {"validate": "underground.field_rules.validate"}
 for _legacy in ("UG GRN", "UG Material Dispatch", "UG Stock Entry", "UG Material Order", "UG Material Request"):
 	doc_events.setdefault(_legacy, {})["before_insert"] = "underground.erp_stock.block_legacy"
 

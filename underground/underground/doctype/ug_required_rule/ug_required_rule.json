@@ -1,0 +1,60 @@
+{
+ "actions": [],
+ "creation": "2026-12-19 21:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "editable_grid": 1,
+ "istable": 1,
+ "field_order": [
+  "doc_type",
+  "when_field",
+  "when_values",
+  "required_fields",
+  "disabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "doc_type",
+   "fieldtype": "Link",
+   "label": "Form",
+   "options": "DocType",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "when_field",
+   "fieldtype": "Data",
+   "label": "When Field",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "when_values",
+   "fieldtype": "Data",
+   "label": "Is (comma separated; * = filled / ticked)",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "required_fields",
+   "fieldtype": "Small Text",
+   "label": "Then Fill (comma separated field names)",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled"
+  }
+ ],
+ "modified": "2026-12-19 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "name": "UG Required Rule",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

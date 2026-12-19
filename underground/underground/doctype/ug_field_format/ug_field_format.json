@@ -1,0 +1,65 @@
+{
+ "actions": [],
+ "creation": "2026-12-19 21:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "editable_grid": 1,
+ "istable": 1,
+ "field_order": [
+  "format_name",
+  "fieldnames",
+  "pattern",
+  "upper_case",
+  "example",
+  "disabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "format_name",
+   "fieldtype": "Data",
+   "label": "Format",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "fieldnames",
+   "fieldtype": "Small Text",
+   "label": "Fields (comma separated field names)",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "pattern",
+   "fieldtype": "Data",
+   "label": "Pattern (regular expression)",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "upper_case",
+   "fieldtype": "Check",
+   "label": "Make Capital Letters",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "example",
+   "fieldtype": "Data",
+   "label": "Example (shown in the message)",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled"
+  }
+ ],
+ "modified": "2026-12-19 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "name": "UG Field Format",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -131,3 +131,5 @@ underground.patches.site_material_button
 underground.patches.atc_site_sync
 # 2026-12-19: leftover system draft Material Requests removed (user: two requests per site)
 underground.patches.drop_stale_auto_mr
+# 2026-12-19: field checks (user) - starting rules in UG Settings -> Field Checks
+underground.patches.field_checks_defaults

@@ -1,0 +1,60 @@
+{
+ "actions": [],
+ "creation": "2026-12-19 21:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "editable_grid": 1,
+ "istable": 1,
+ "field_order": [
+  "doc_type",
+  "fieldname",
+  "rule",
+  "other_fieldname",
+  "disabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "doc_type",
+   "fieldtype": "Link",
+   "label": "Form (blank = every UG form)",
+   "options": "DocType",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "fieldname",
+   "fieldtype": "Data",
+   "label": "Date Field",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "rule",
+   "fieldtype": "Select",
+   "label": "Rule",
+   "options": "Not in the Future\nNot Before",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "other_fieldname",
+   "fieldtype": "Data",
+   "label": "Not Before (date field)",
+   "in_list_view": 1,
+   "depends_on": "eval:doc.rule=='Not Before'"
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled"
+  }
+ ],
+ "modified": "2026-12-19 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "name": "UG Date Rule",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
