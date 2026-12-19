@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (survey approval step: PM → COO; My Work / Approvals tile counts include ROW work; 2026-12-14: Team attendance tile for the Team Dashboard roles; full site in the app from the designation's Full Site in App; approvals tile counts home locations too; designation from the Employee (no UG Employee); full site details: in the app only for Field Work designations, others get the desk link; leave approver gets a Leave Approvals tile first; phase 2: work lists per tile with one action each, step board for COO / coordinator; new: the mobile app's home tiles per designation and the simple site journey for everyone)
+# Last edited: 2026-12-19  (Every Step roles count every waiting leave; survey approval step: PM → COO; My Work / Approvals tile counts include ROW work; 2026-12-14: Team attendance tile for the Team Dashboard roles; full site in the app from the designation's Full Site in App; approvals tile counts home locations too; designation from the Employee (no UG Employee); full site details: in the app only for Field Work designations, others get the desk link; leave approver gets a Leave Approvals tile first; phase 2: work lists per tile with one action each, step board for COO / coordinator; new: the mobile app's home tiles per designation and the simple site journey for everyone)
 # Copyright (c) 2026, huda and contributors
 """2026-12-14: user's ask (Roles_visibility.docx) - every employee gets attendance and a simple view-only site page;
 designations marked "Field Work" in UG Designation also get their own home tiles. The site journey is the 13-step
@@ -100,7 +100,10 @@ def app_home():
 	from underground.hr_leave import hr_installed, is_approver, is_home_approver, pending_homes
 
 	if hr_installed() and (is_approver() or is_home_approver()):  # 2026-12-14: COO - leave + home location approvals first
-		leaves = frappe.db.count("Leave Application", {"leave_approver": frappe.session.user, "status": "Open", "docstatus": 0}) if is_approver() else 0
+		from underground.utils import is_super  # 2026-12-19: Can Approve / Reject Every Step
+
+		mine = {} if is_super() else {"leave_approver": frappe.session.user}  # 2026-12-19: Every Step roles count every leave
+		leaves = frappe.db.count("Leave Application", {**mine, "status": "Open", "docstatus": 0}) if is_approver() else 0
 		homes = len(pending_homes()) if is_home_approver() else 0
 		out.insert(0, {"key": "leave_approvals", "count": leaves + homes})
 	from underground.hr_team import can_see_team

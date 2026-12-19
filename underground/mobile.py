@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (site detail without po_amount; 2026-12-17  (vendor_home: Work Order per node row; 2026-12-16: vendor_home / work_order_link - the vendor sees only Job ID, Work Order and DPRs; punch point verify roles from UG Settings (PM / FF1 team); my_sites: empty list for people with no site access; survey: Site Feasibility / reason sent from the app; DPR T&D no longer taken from the app - the server counts it; My Work: Material Requests to approve (material team) / to send; site detail sends the KMZ points for the DPR photo check; My Work: no site list for people without site access; survey approval: the site's PM, then the COO; survey screen: KMZ points + photo distance for the on-phone photo check; survey screen: choice lists from the dropdown masters, survey details read-only for the PM once assigned; My Work sends the ROW approvals / releases / budgets to send; alerts: a daily digest sends its lines and each line's site, so a tap opens something); 2026-12-14  (boot says if the full site opens in the app; home location alerts open the approvals / home page; leave alerts open the leave screens); 2026-12-12  (ROW Application removed from the app lists and map; 2026-12-12: boot sends how often the phone checks new alerts; 2026-12-11: DPR detail sends the photo history; 2026-12-04: alerts / pushes say which screen to open when the site is still hidden)
+# Last edited: 2026-12-19  (vendor_home: PO, KMZ and the Project Manager per site; app forms mask money like the desk - UG Settings -> See Money; site detail without po_amount; 2026-12-17  (vendor_home: Work Order per node row; 2026-12-16: vendor_home / work_order_link - the vendor sees only Job ID, Work Order and DPRs; punch point verify roles from UG Settings (PM / FF1 team); my_sites: empty list for people with no site access; survey: Site Feasibility / reason sent from the app; DPR T&D no longer taken from the app - the server counts it; My Work: Material Requests to approve (material team) / to send; site detail sends the KMZ points for the DPR photo check; My Work: no site list for people without site access; survey approval: the site's PM, then the COO; survey screen: KMZ points + photo distance for the on-phone photo check; survey screen: choice lists from the dropdown masters, survey details read-only for the PM once assigned; My Work sends the ROW approvals / releases / budgets to send; alerts: a daily digest sends its lines and each line's site, so a tap opens something); 2026-12-14  (boot says if the full site opens in the app; home location alerts open the approvals / home page; leave alerts open the leave screens); 2026-12-12  (ROW Application removed from the app lists and map; 2026-12-12: boot sends how often the phone checks new alerts; 2026-12-11: DPR detail sends the photo history; 2026-12-04: alerts / pushes say which screen to open when the site is still hidden)
 # Copyright (c) 2026, huda and contributors
 """2026-11-28: read helpers and a few thin write wrappers for the UG Field mobile app (React Native / Expo,
 source in the "DPR APP" project; logs in with the Frappe user, session cookie).
@@ -104,10 +104,25 @@ def _vendor_only(user):
 @frappe.whitelist()
 def vendor_home():
 	"""2026-12-16: the vendor's app home - per site: Job ID, node, its approved Work Order (open the PDF with
-	work_order_link) and its latest DPRs; the vendor adds DPRs from here too."""
-	sites = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "job_id", "district", "current_stage"],
+	work_order_link) and its latest DPRs; the vendor adds DPRs from here too.
+	2026-12-19: user - the vendor sees only these site details: the PO (number, dates, lengths, line items - no rates or
+	amounts), the KMZ (route length, tapping point; the route map opens in the app) and the Project Manager who
+	assigned him (name, phone). Everything else of the site stays hidden."""
+	sites = frappe.get_list("UG Site", fields=["name", "node_id", "node_name", "job_id", "district", "current_stage",
+	                                           # 2026-12-19: PO + KMZ (no money fields: po_amount is never sent)
+	                                           "po_number", "po_start_date", "po_end_date", "po_civil_length",
+	                                           "po_optical_length", "kmz_received", "kmz_route_length", "kmz_tapping_point",
+	                                           "pm_user"],
 	                        filters={"final_ug_status": ["!=", "Truncated"]}, order_by="modified desc", limit_page_length=0)
 	names = [s.name for s in sites] or [""]
+	# 2026-12-19: PO line items of these sites - what is to be done, without rate / amount
+	po_lines = {}
+	for line in frappe.get_all("UG PO Line", filters={"parenttype": "UG Site", "parentfield": "po_lines", "parent": ["in", names]},
+	                           fields=["parent", "line_item", "description", "qty", "uom"], order_by="parent, idx"):
+		po_lines.setdefault(line.parent, []).append(line)
+	# 2026-12-19: the Project Manager's name and phone (the vendor has no User read right: read straight from the table)
+	pms = {u.name: u for u in frappe.get_all("User", filters={"name": ["in", list({s.pm_user for s in sites if s.pm_user}) or [""]]},
+	                                         fields=["name", "full_name", "mobile_no", "phone"])}
 	# 2026-12-17: a Work Order has several nodes now - per site: its node row (length / rate / amount) + the order's dates, total
 	orders = {w.name: w for w in frappe.get_list("UG Vendor Work Order", filters={"docstatus": 1},
 	                                              fields=["name", "wo_date", "period_from", "period_to", "total_amount"])}
@@ -123,6 +138,9 @@ def vendor_home():
 			dprs[d.ug_site].append(d)
 	for s in sites:
 		s.work_order, s.dprs = wos.get(s.name), dprs.get(s.name, [])
+		s.po_lines = po_lines.get(s.name, [])  # 2026-12-19: PO items, no money
+		pm = pms.get(s.pop("pm_user", None))  # 2026-12-19: the user id itself is not sent
+		s.pm = {"name": pm.full_name, "phone": pm.mobile_no or pm.phone} if pm else None
 	return sites
 
 
@@ -719,6 +737,33 @@ def site_access(doc):
 	return sections, read, write, locked_levels(doc)  # 2026-12-02: PO / KMZ lock separately on the desk
 
 
+def mask_out(doctype, fields, values):
+	"""2026-12-19: role test - the app sent real PO value / rates / ROW money to field roles: its forms are built from the
+	document, which Frappe does not mask (only the desk form and lists are). Same rule as the desk: fields marked Mask,
+	for roles not in UG Settings -> See Money, go out as XXXXXXXX - in the field values, the show-condition values and
+	child table rows. Only the answer is masked; the document (and so saving) keeps the real figures."""
+	from frappe.model.db_query import mask_field_value  # 2026-12-19: Frappe's own XXXXXXXX
+
+	hidden = {df.fieldname: df for df in frappe.get_meta(doctype).get_masked_fields()}  # 2026-12-19: masked for this user
+	for key in [k for k in values if k in hidden]:
+		values[key] = mask_field_value(hidden[key], values[key])
+	for f in fields:
+		if f.get("fieldname") in hidden and not isinstance(f.get("value"), list):
+			f["value"] = mask_field_value(hidden[f["fieldname"]], f.get("value"))
+		elif f.get("fieldtype") in ("Table", "Table MultiSelect") and isinstance(f.get("value"), list) and f.get("options"):
+			child = {df.fieldname: df for df in frappe.get_meta(f["options"]).get_masked_fields(parenttype=doctype)}
+			for row in f["value"]:  # 2026-12-19: e.g. PO line rate / amount
+				for key in [k for k in row if k in child]:
+					row[key] = mask_field_value(child[key], row[key])
+	return fields, values
+
+
+def drop_masked(doctype, values):
+	"""2026-12-19: a value the user only sees as XXXXXXXX is never written back from the app (it would save as 0)."""
+	hidden = {df.fieldname for df in frappe.get_meta(doctype).get_masked_fields()}  # 2026-12-19: masked for this user
+	return {k: v for k, v in (values or {}).items() if k not in hidden}
+
+
 def table_field(doc, df, f):
 	"""2026-12-01: a child table for the app - photo tables as photos, others as rows with their input columns."""
 	if df.options == "UG Photo":
@@ -809,6 +854,7 @@ def site_section(site, level):
 	# values for the show conditions (fields of other levels the user may read)
 	values = {df.fieldname: doc.get(df.fieldname) for df in doc.meta.fields
 	          if cint(df.permlevel) in read and df.fieldtype in INPUT_TYPES + ("Link", "Attach", "Data", "Read Only")}
+	fields, values = mask_out(doc.doctype, fields, values)  # 2026-12-19: money masked like the desk
 	return {"name": doc.name, "node_id": doc.node_id, "level": level, "title": _(sections[level]), "can_write": editable,
 	        "locked": level in locked, "fields": fields, "doc": values, "actions": site_actions(doc, level, editable),
 	        # 2026-12-02: "Save permanently?" only for the real sections; Unlock for the COO / Admin / MIS
@@ -830,7 +876,7 @@ def save_site_section(site, level, values=None, lock=0):
 	"""2026-12-01: the section's changed fields = UG Site doc.save(), so every desk rule (gates, section lock, rollups,
 	notifications) runs. Only input fields of this section, and only when the user may write it.
 	2026-12-02: lock=1 = "Save permanently" (the same section_lock_request as the desk's "Save Permanently?" box)."""
-	values = frappe.parse_json(values) or {}
+	values = drop_masked("UG Site", frappe.parse_json(values) or {})  # 2026-12-19: masked money never written back
 	doc = frappe.get_doc("UG Site", site)
 	if cint(lock):
 		# 2026-12-02: the app's section = a permission level; it locks all its parts (PO + KMZ for level 1)
@@ -1042,6 +1088,7 @@ def record(doctype, name=None, site=None):
 		fields.append(f)
 	values = {df.fieldname: doc.get(df.fieldname) for df in meta.fields
 	          if cint(df.permlevel) in read and df.fieldtype not in NO_VALUE + ("Table", "Table MultiSelect")}
+	fields, values = mask_out(doctype, fields, values)  # 2026-12-19: money masked like the desk
 	return {"doctype": doctype, "title": _(doctype), "name": doc.name if name else None, "is_new": not name,
 	        "can_write": bool(write), "docstatus": doc.docstatus, "fields": fields, "doc": values,
 	        "actions": record_actions(doc, bool(write)),
@@ -1052,7 +1099,7 @@ def record(doctype, name=None, site=None):
 def save_record(doctype, name=None, values=None, site=None):
 	"""2026-12-01: new record = insert(), existing = save(); only the fields (and child rows) this user may fill."""
 	meta = app_doctype(doctype)
-	values = frappe.parse_json(values) or {}
+	values = drop_masked(doctype, frappe.parse_json(values) or {})  # 2026-12-19: masked money never written back
 	doc = frappe.get_doc(doctype, name) if name else frappe.new_doc(doctype)
 	if not name and site and meta.has_field("ug_site") and "ug_site" not in values:
 		doc.ug_site = site

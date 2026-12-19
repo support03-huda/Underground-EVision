@@ -119,3 +119,5 @@ underground.patches.keep_ug_sidebar
 underground.patches.site_projection_no_total
 # 2026-12-18: report switches - fit columns, widest column, column search row (user: "make the reports easy")
 underground.patches.report_easy_settings
+# 2026-12-19: nobody opens the full site in the app - tapping a site opens it on the Frappe desk (user); vendors keep their own screen
+underground.patches.no_full_site_in_app

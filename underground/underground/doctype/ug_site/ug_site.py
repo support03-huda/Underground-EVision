@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-19  (Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -16,7 +16,7 @@ from frappe.query_builder.functions import Sum
 from frappe.utils import add_days, cint, date_diff, flt, getdate, today
 
 from underground.po_reader import guess_work_type, short_po_no
-from underground.utils import can, get_setting, get_stage_sla
+from underground.utils import can, get_setting, get_stage_sla, is_super  # 2026-12-19: + is_super
 
 STAGES = [
 	"1 - PO Receipt",
@@ -489,7 +489,7 @@ class UGSite(Document):
 		changed = changed_sections(self, before)
 		roles = set(frappe.get_roles())
 		for fields, allowed, who in FIELD_GUARDS:
-			if not allowed & roles and any(field_changed(self, before, f) for f in fields):
+			if not allowed & roles and not is_super() and any(field_changed(self, before, f) for f in fields):  # 2026-12-19: + Every Step
 				label = _(self.meta.get_label(fields[0]))
 				frappe.throw(_("{0} is entered by {1} only.").format(label, _(who)), frappe.PermissionError)
 		blocked = sorted(changed & locked)
@@ -1749,7 +1749,7 @@ def survey_decider(doc, user=None):
 	user = user or frappe.session.user
 	if doc.survey_status != "Done":
 		return None
-	if doc.survey_approval_status == SURVEY_PM_STEP and user in (doc.pm_user, "Administrator"):
+	if doc.survey_approval_status == SURVEY_PM_STEP and (user == doc.pm_user or is_super(user)):  # 2026-12-19: + Every Step
 		return "pm"
 	if doc.survey_approval_status == SURVEY_COO_STEP and can(SURVEY_APPROVE_KEY):
 		return "coo"

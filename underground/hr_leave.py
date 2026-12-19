@@ -1,4 +1,4 @@
-# Last edited: 2026-12-14  (home location: sent from the app, approved / rejected by the COO; office staff get the office location on their shift - punch only there, as on 8005; HR set-up runs from the Employee itself - UG Employee no longer used; the approver's own leave needs no approval - approved and sent to HR at once; new: leave flow - employee applies, the leave approver (COO) approves / rejects from the app,
+# Last edited: 2026-12-19  (Every Step roles decide leave / home location too; home location: sent from the app, approved / rejected by the COO; office staff get the office location on their shift - punch only there, as on 8005; HR set-up runs from the Employee itself - UG Employee no longer used; the approver's own leave needs no approval - approved and sent to HR at once; new: leave flow - employee applies, the leave approver (COO) approves / rejects from the app,
 # the leave is then submitted by itself, the employee is told (with the reason when rejected) and HR gets it for record)
 """2026-12-14: user's ask - every login except vendors punches in / out, has attendance and leave in the app.
 A leave goes to the Leave Approver of UG Settings (the COO); once he approves it is submitted straight away and HR is
@@ -80,8 +80,10 @@ def on_submit(doc, method=None):
 # ---- 2026-12-14: the approver's dashboard (app)
 def is_approver(user=None):
 	"""2026-12-14: only the Leave Approver of UG Settings uses the dashboard."""
+	from underground.utils import is_super  # 2026-12-19: Can Approve / Reject Every Step
+
 	approver, _hr = settings()
-	return bool(approver) and approver == (user or frappe.session.user)
+	return (bool(approver) and approver == (user or frappe.session.user)) or is_super(user)  # 2026-12-19: + Every Step
 
 
 LEAVE_FIELDS = ["name", "employee", "employee_name", "leave_type", "from_date", "to_date", "half_day", "total_leave_days",
@@ -93,15 +95,18 @@ def leave_dashboard():
 	"""2026-12-14: waiting leaves, who is on leave today, and the last decisions."""
 	if not hr_installed() or not (is_approver() or is_home_approver()):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	from underground.utils import is_super  # 2026-12-19: Can Approve / Reject Every Step
+
 	user, today = frappe.session.user, nowdate()
+	mine = {} if is_super() else {"leave_approver": user}  # 2026-12-19: Every Step roles see every waiting leave
 	pending = frappe.get_all("Leave Application", fields=LEAVE_FIELDS, order_by="from_date asc",
-	                         filters={"leave_approver": user, "status": "Open", "docstatus": 0})
+	                         filters={**mine, "status": "Open", "docstatus": 0})
 	for p in pending:  # 2026-12-14: balance of that leave type, so he can decide
 		p["balance"] = _balance(p.employee, p.leave_type, p.from_date)
 	today_off = frappe.get_all("Leave Application", fields=["employee_name", "leave_type", "to_date"],
 	                           filters={"status": "Approved", "docstatus": 1, "from_date": ["<=", today], "to_date": [">=", today]})
 	recent = frappe.get_all("Leave Application", fields=LEAVE_FIELDS + [REASON_FIELD], order_by="modified desc", limit=30,
-	                        filters={"leave_approver": user, "status": ["in", ["Approved", "Rejected"]], "docstatus": 1})
+	                        filters={**mine, "status": ["in", ["Approved", "Rejected"]], "docstatus": 1})  # 2026-12-19: same scope
 	month = getdate(today).replace(day=1)
 	return {"pending": pending, "today": today_off, "recent": recent,
 	        "homes": pending_homes() if is_home_approver() else [],  # 2026-12-14: home locations to approve
@@ -201,8 +206,10 @@ def home_approver():
 
 def is_home_approver(user=None):
 	"""2026-12-14: the home-location approver of UG Settings."""
+	from underground.utils import is_super  # 2026-12-19: Can Approve / Reject Every Step
+
 	a = home_approver()
-	return bool(a) and a == (user or frappe.session.user)
+	return (bool(a) and a == (user or frappe.session.user)) or is_super(user)  # 2026-12-19: + Every Step
 
 
 @frappe.whitelist(methods=["POST"])

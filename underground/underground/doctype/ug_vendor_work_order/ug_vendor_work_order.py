@@ -1,4 +1,4 @@
-# Last edited: 2026-12-17  (independent of the UG Site: one vendor, several nodes in a Nodes table (max in UG Settings), Add Nodes list; PDF attached to the Work Order when sent for approval, replaced on approval; 2026-12-16: new: Vendor Work Order - one per site, made by the PM from the Execution tab, approved by the COO, then sent to the vendor's app)
+# Last edited: 2026-12-19  (decide: the sender / maker does not approve; independent of the UG Site: one vendor, several nodes in a Nodes table (max in UG Settings), Add Nodes list; PDF attached to the Work Order when sent for approval, replaced on approval; 2026-12-16: new: Vendor Work Order - one per site, made by the PM from the Execution tab, approved by the COO, then sent to the vendor's app)
 # Copyright (c) 2026, huda and contributors
 """2026-12-16: user - "in the Execution tab, when a vendor is assigned, there should be a Create option for the PO
 (Work Order) like the attached PDF; it goes to the vendor in the mobile app". One Work Order per site: the site's
@@ -18,7 +18,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import add_days, cint, flt, getdate, money_in_words, now_datetime, today
 
-from underground.utils import can, get_setting, roles_for
+from underground.utils import can, check_not_own_entry, get_setting, roles_for  # 2026-12-19: + approval safety
 
 CREATE_KEY = "roles_vendor_wo_create"  # 2026-12-16: UG Settings -> Make Vendor Work Order
 APPROVE_KEY = "roles_vendor_wo_approve"  # 2026-12-16: UG Settings -> Approve Vendor Work Order
@@ -172,6 +172,8 @@ def decide(name, ok, remarks=None):
 	if doc.status != "Pending COO":
 		frappe.throw(_("Work Order {0} is not waiting for approval.").format(name))
 	ok, remarks = cint(ok), (remarks or "").strip()
+	if ok:
+		check_not_own_entry([doc.owner, doc.sent_by], _("Work Order"))  # 2026-12-19: not approved by its maker / sender
 	if not ok and not remarks:
 		frappe.throw(_("Give the reason for rejecting it."))
 	doc.flags.ug_wo_step = doc.flags.ignore_permissions = True  # 2026-12-16: the approval step itself

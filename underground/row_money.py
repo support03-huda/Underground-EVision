@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (ROW budget from the site's one length x rate; a payment request is sent only with Send for Approval, from the desk or the app's My Work; 2026-12-15: app_work: ROW work for the mobile app; budget made from the ROW tab: send_site_budget, site budget status; new: ROW budget, payment requests and budget extensions - ROW Manager -> COO -> CFO -> Accounts)
+# Last edited: 2026-12-19  (decide: no approving own record, COO and CFO steps by two people; ROW budget from the site's one length x rate; a payment request is sent only with Send for Approval, from the desk or the app's My Work; 2026-12-15: app_work: ROW work for the mobile app; budget made from the ROW tab: send_site_budget, site budget status; new: ROW budget, payment requests and budget extensions - ROW Manager -> COO -> CFO -> Accounts)
 # Copyright (c) 2026, huda and contributors
 """2026-12-15: ROW money, per the client's ROW flow (ROW_update.docx, part 2).
 
@@ -15,7 +15,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, now_datetime
 
-from underground.utils import can, get_role_users, roles_for
+from underground.utils import can, check_not_own_entry, get_role_users, roles_for  # 2026-12-19: + approval safety
 
 MANAGER, COO, CFO, ACCOUNTS = "roles_row_manager", "roles_row_coo", "roles_row_cfo", "roles_row_accounts"  # 2026-12-15
 BUDGET, REQUEST, EXTENSION = "UG ROW Budget", "UG ROW Payment Request", "UG ROW Budget Extension"  # 2026-12-15
@@ -181,6 +181,8 @@ def decide(doctype, name, decision, remarks=None):
 	remarks = (remarks or "").strip()
 	if decision != "Approved" and not remarks:
 		frappe.throw(_("Write the reason first."))
+	if decision == "Approved":  # 2026-12-19: not the maker / sender; the CFO step not by the one who did the COO step
+		check_not_own_entry([doc.owner, doc.get("sent_by")] + ([doc.get("coo_by")] if level == "cfo" else []), _(doctype))
 	if decision == "Approved" and doctype == REQUEST:
 		check_budget(doc)  # 2026-12-15: the budget may have been used since it was sent
 	doc.set(f"{level}_decision", decision)

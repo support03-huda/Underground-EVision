@@ -1,4 +1,4 @@
-# Last edited: 2026-12-14  (who opens the full site in the app - from the designation; HR / Admin logins are not limited to their own employee record; new: the Frappe HR / ERPNext Employee is the one employee master of UG - was UG Employee)
+# Last edited: 2026-12-19  (designation change takes off the old designation's roles - no mixed roles; 2026-12-14: who opens the full site in the app - from the designation; HR / Admin logins are not limited to their own employee record; new: the Frappe HR / ERPNext Employee is the one employee master of UG - was UG Employee)
 """2026-12-14: user's ask - "when we make an employee in HR with designation, no need for UG employee". The Employee
 carries the UG Designation (custom field ug_designation) and Zone (ug_zone); saving it gives the login the roles of
 its designation (UG Designation master) and, when Frappe HR is installed, the leave approver / leave policy / shift
@@ -47,10 +47,22 @@ def validate(doc, method=None):
 
 
 def on_update(doc, method=None):
-	"""2026-12-14: the login gets the roles of its designation (roles it has are kept); HR set-up when HR is installed."""
+	"""2026-12-14: the login gets the roles of its designation (roles it has are kept); HR set-up when HR is installed.
+	2026-12-19: on a designation change the old designation's roles that the new one does not have are taken off,
+	so a moved employee does not keep a mix of both jobs. Roles given by hand (in no designation) stay."""
 	if not (doc.user_id and frappe.db.exists("User", doc.user_id)) or doc.status != "Active":
 		return
 	roles = designation_roles().get(doc.get(DESIGNATION)) or []
+	before = doc.get_doc_before_save()  # 2026-12-19: the Employee as it was
+	old = before.get(DESIGNATION) if before and before.meta.has_field(DESIGNATION) else None  # 2026-12-19: old designation
+	if old and old != doc.get(DESIGNATION):
+		old_roles = set(frappe.get_all("UG Designation Role", filters={"parenttype": "UG Designation", "parent": old},
+		                               pluck="role"))  # 2026-12-19: also when the old designation is no longer active
+		drop = old_roles - set(roles)  # 2026-12-19: the old job's roles the new job does not have
+		if drop:
+			user = frappe.get_doc("User", doc.user_id)
+			user.flags.ignore_permissions = True  # 2026-12-19: HR / Admin keep employees, not users
+			user.remove_roles(*drop)
 	user = frappe.get_doc("User", doc.user_id)
 	missing = [r for r in roles if r not in {x.role for x in user.roles}]  # 2026-12-14: only the new ones
 	if missing:

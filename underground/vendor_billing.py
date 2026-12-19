@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (main_po_line read straight from the table - not masked for vendors; 2026-12-12: ROW cost from the ROW rate only - ROW Application removed)
+# Last edited: 2026-12-19  (approve_rate: not by the one who sent the rate; main_po_line read straight from the table - not masked for vendors; 2026-12-12: ROW cost from the ROW rate only - ROW Application removed)
 # Copyright (c) 2026, huda and contributors
 """Vendor billing (2026-11-25): the vendor cost of a site (Vendor Rate x Total Length) is paid in slabs,
 each a percent of the whole cost (percents in UG Settings):
@@ -16,7 +16,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
-from underground.utils import can
+from underground.utils import can, check_not_own_entry  # 2026-12-19: + approval safety
 
 # 2026-11-25: (slab, UG Settings field, default percent). Execution sub-slabs are a percent of Execution.
 TOP = [("Mobilisation", "vb_mobilisation", 20), ("Execution", "vb_execution", 55),
@@ -284,6 +284,7 @@ def approve_rate(name):
 	doc = frappe.get_doc("UG Vendor Commercial", name)
 	if doc.approval_status != "Pending Approval":
 		frappe.throw(_("Nothing to approve."))
+	check_not_own_entry([doc.sent_by], _("vendor rate"))  # 2026-12-19: the sender does not approve their own rate
 	set_status(doc, "Approved", approved_rate=doc.vendor_rate, approved_by=frappe.session.user,
 	           approved_on=frappe.utils.now_datetime())
 	from underground.approvals import log_decision  # 2026-12-04: Approval Inbox counts / timeline

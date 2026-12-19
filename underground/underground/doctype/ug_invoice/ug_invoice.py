@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (print_pdf shared with the Vendor Work Order; 2026-12-15: Billing does the after-issue work (IRN, portal) - only the approver submits; Invoice Date editable, filled with the day the invoice is made; ATOC certificate back - ATOC - Execution 40% is the same stage as ATC - Execution; Enter IRN by hand from the IRP portal, QR made here; earlier 2026-12-11: a Stage Bill needs a submitted ATC certificate)
+# Last edited: 2026-12-19  (issue (submit) not by the one who made the invoice; print_pdf shared with the Vendor Work Order; 2026-12-15: Billing does the after-issue work (IRN, portal) - only the approver submits; Invoice Date editable, filled with the day the invoice is made; ATOC certificate back - ATOC - Execution 40% is the same stage as ATC - Execution; Enter IRN by hand from the IRP portal, QR made here; earlier 2026-12-11: a Stage Bill needs a submitted ATC certificate)
 # Copyright (c) 2026, huda and contributors
 """UG Invoice — Airtel UG invoicing as per the client's process:
 
@@ -18,7 +18,7 @@ import re
 
 import frappe
 
-from underground.utils import can
+from underground.utils import can, check_not_own_entry  # 2026-12-19: + approval safety
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import add_days, add_years, cint, flt, getdate, in_words, now_datetime, today
@@ -93,6 +93,7 @@ class UGInvoice(Document):
 		# 2026-12-15: Billing has the submit right only for the work after issue (IRN, portal); issuing stays with the approver
 		if not can("roles_invoice_approver"):
 			frappe.throw(_("Only the Billing Approver issues (submits) an invoice."), frappe.PermissionError)
+		check_not_own_entry([self.owner], _("invoice"))  # 2026-12-19: issuing = approving: not by its maker
 		if not self.items or not self.milestones:
 			frappe.throw(_("The invoice needs billing stages and PO lines."))
 		errors = self.gst_errors()

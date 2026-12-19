@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (verified by the PM / FF1 team - roles in UG Settings -> Verify Punch Point; 2026-12-11: Save -> Verify -> Submit: submitted only once verified; 2026-12-04: verify / return logged for the Approval Inbox)
+# Last edited: 2026-12-19  (Every Step roles close any punch point; verified by the PM / FF1 team - roles in UG Settings -> Verify Punch Point; 2026-12-11: Save -> Verify -> Submit: submitted only once verified; 2026-12-04: verify / return logged for the Approval Inbox)
 # Copyright (c) 2026, huda and contributors
 """UG Punch Point — one Airtel punch point (a line of the ATC Tracker).
 
@@ -39,7 +39,9 @@ class UGPunchPoint(Document):
 		if previous and previous.status == "Closed":
 			return
 		closers = FIELD_CLOSERS if self.pp_group == "Field" else OTHER_CLOSERS
-		if frappe.session.user != "Administrator" and not closers & set(frappe.get_roles()):
+		from underground.utils import is_super  # 2026-12-19: Can Approve / Reject Every Step
+
+		if not is_super() and not closers & set(frappe.get_roles()):  # 2026-12-19: Administrator included in is_super
 			frappe.throw(
 				_("{0} punch points are closed by: {1}.").format(
 					self.pp_group or _("This"), ", ".join(sorted(closers - {"System Manager"}))
