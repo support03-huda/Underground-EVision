@@ -1,4 +1,4 @@
-// Last edited: 2026-12-19  (money / ROW money / Finance tab only for the dashboard money roles; Finance chart crash fixed; 2026-12-15: ROW tab money cards: budget / paid / pending / available / approvals; 2026-12-14: PM / supervisor filters by the Employee's UG Designation; Project Manager links to Employee; ROW tab and To do from the sites' ROW tables - ROW Application removed; 2026-12-11: map loads Leaflet first (live fix); "Welcome, <user name>" in the hero (user); built to the user's dashboard design: hero with route line and T&D ring, pill tabs, labelled
+// Last edited: 2026-12-19  (tabs by role from the server (show.tabs); ?tab= opens a tab - role home pages; money / ROW money / Finance tab only for the dashboard money roles; Finance chart crash fixed; 2026-12-15: ROW tab money cards: budget / paid / pending / available / approvals; 2026-12-14: PM / supervisor filters by the Employee's UG Designation; Project Manager links to Employee; ROW tab and To do from the sites' ROW tables - ROW Application removed; 2026-12-11: map loads Leaflet first (live fix); "Welcome, <user name>" in the hero (user); built to the user's dashboard design: hero with route line and T&D ring, pill tabs, labelled
 // filters, tinted KPI / attention cards, empty panels, SVG weekly progress, compact To do; colours from UG Settings ->
 // Dashboard Look; no day limits in code; 2026-12-01: satellite labels from Esri)
 // Copyright (c) 2026, huda and contributors
@@ -24,7 +24,10 @@ frappe.pages["ug-dashboard"].on_page_load = function (wrapper) {
 };
 
 frappe.pages["ug-dashboard"].on_page_show = function (wrapper) {
-	if (wrapper.ug_dashboard && wrapper.ug_dashboard.loaded) wrapper.ug_dashboard.refresh();
+	if (wrapper.ug_dashboard && wrapper.ug_dashboard.loaded) {
+		wrapper.ug_dashboard.take_route_tab();  // 2026-12-19: a link with ?tab= opens that tab
+		wrapper.ug_dashboard.refresh();
+	}
 };
 
 class UGDashboard {
@@ -33,6 +36,7 @@ class UGDashboard {
 		this.filters = {};
 		this.rendered = {};
 		this.tab = this.saved_tab();
+		this.take_route_tab();  // 2026-12-19: ?tab=finance (role home page) wins over the last tab used
 		// 2026-12-11: design - New UG Site is the main button; Report Maker and Refresh beside it
 		this.page.set_primary_action(__("New UG Site"), () => frappe.new_doc("UG Site"), "add");
 		this.page.add_inner_button(__("Report Maker"), () => frappe.set_route("ug-report-maker"));
@@ -83,16 +87,24 @@ class UGDashboard {
 			this.data = message;
 			this.loaded = true;
 			this.rendered = {};
-			// 2026-12-19: role test - Finance tab only when the server says this user may see it (dashboard money roles)
+			// 2026-12-19: role-based dashboard - only the tabs the server allows (UG Settings -> Dashboard: See ... Tab)
 			const show = message.show || {};
-			this.$body.find('.ugd-tab-btn[data-tab="finance"]').toggle(!!show.finance);
-			if (!show.finance && this.tab === "finance") this.tab = "overview";  // 2026-12-19: a saved Finance tab falls back
+			const tabs = show.tabs || ["overview"];  // 2026-12-19: allowed tab keys, in order
+			this.$body.find(".ugd-tab-btn").each((_i, el) => $(el).toggle(tabs.includes($(el).data("tab"))));
+			if (!tabs.includes(this.tab)) this.tab = tabs[0];  // 2026-12-19: a saved / linked tab not allowed falls back
 			this.render_head();
 			this.show_tab(this.tab);
 		});
 	}
 
 	// ------------------------------------------------------------ tabs
+	take_route_tab() {
+		// 2026-12-19: /app/ug-dashboard?tab=finance -> Frappe puts ?tab= in route_options; used once, then cleared
+		const tab = (frappe.route_options || {}).tab;
+		if (tab && UGD_TABS.some(([key]) => key === tab)) this.tab = tab;
+		if (tab) frappe.route_options = null;
+	}
+
 	saved_tab() {
 		try {
 			const t = localStorage.getItem(UGD_TAB_KEY);

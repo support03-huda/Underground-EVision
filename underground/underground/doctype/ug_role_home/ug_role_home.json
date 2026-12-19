@@ -1,0 +1,38 @@
+{
+ "actions": [],
+ "creation": "2026-12-19 14:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "editable_grid": 1,
+ "istable": 1,
+ "field_order": [
+  "role",
+  "route"
+ ],
+ "fields": [
+  {
+   "fieldname": "role",
+   "fieldtype": "Link",
+   "label": "Role",
+   "options": "Role",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "route",
+   "fieldtype": "Data",
+   "label": "Home Page",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "modified": "2026-12-19 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "name": "UG Role Home",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -1,4 +1,4 @@
-# Last edited: 2026-11-25
+# Last edited: 2026-12-19  (on_update: role access sync; 2026-11-25: slab check)
 # Copyright (c) 2026, huda and contributors
 # For license information, please see license.txt
 
@@ -20,3 +20,9 @@ class UGSettings(Document):
 			frappe.throw(_("Vendor Billing: Mobilisation + Execution + Route Offer + ATC must be 100% (now {0}%).").format(total(TOP)))
 		if abs(total(EXECUTION) - 100) > 0.01:
 			frappe.throw(_("Vendor Billing: T&D + Cable Blowing + OTDR must be 100% (now {0}%).").format(total(EXECUTION)))
+
+	def on_update(self):
+		# 2026-12-19: role lists changed on this screen apply at once (money mask, ERPNext view-only rights)
+		from underground.role_access import sync_access
+
+		sync_access()

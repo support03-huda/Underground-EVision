@@ -119,6 +119,14 @@
   "roles_dashboard_row_money",
   "roles_setup_menu",
   "setup_menu_section",
+  "roles_dash_overview",
+  "roles_dash_map",
+  "roles_dash_row",
+  "roles_dash_finance",
+  "roles_dash_areas",
+  "roles_see_money",
+  "roles_erp_view",
+  "role_home_pages",
   "sec_leave",
   "leave_approver",
   "home_location_approver",
@@ -1046,6 +1054,54 @@
    "default": "Setup"
   },
   {
+   "fieldname": "roles_dash_overview",
+   "fieldtype": "Table MultiSelect",
+   "label": "Dashboard: See Overview Tab",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_dash_map",
+   "fieldtype": "Table MultiSelect",
+   "label": "Dashboard: See Map Tab",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_dash_row",
+   "fieldtype": "Table MultiSelect",
+   "label": "Dashboard: See ROW Tab",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_dash_finance",
+   "fieldtype": "Table MultiSelect",
+   "label": "Dashboard: See Finance Tab",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_dash_areas",
+   "fieldtype": "Table MultiSelect",
+   "label": "Dashboard: See Areas Tab",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_see_money",
+   "fieldtype": "Table MultiSelect",
+   "label": "See Money (PO Value, Rates, ROW Money)",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_erp_view",
+   "fieldtype": "Table MultiSelect",
+   "label": "See ERPNext Books and Stock (View Only)",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "role_home_pages",
+   "fieldtype": "Table",
+   "label": "Home Page by Role",
+   "options": "UG Role Home"
+  },
+  {
    "fieldname": "sec_form_look",
    "fieldtype": "Section Break",
    "label": "Form Look (UG forms)",
@@ -1175,7 +1231,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-19 12:00:00.000000",
+ "modified": "2026-12-19 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

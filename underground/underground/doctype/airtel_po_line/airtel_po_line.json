@@ -82,6 +82,7 @@
   },
   {
    "fieldname": "rate",
+   "mask": 1,
    "fieldtype": "Currency",
    "label": "Rate",
    "in_list_view": 1,
@@ -89,6 +90,7 @@
   },
   {
    "fieldname": "amount",
+   "mask": 1,
    "fieldtype": "Currency",
    "label": "Amount",
    "in_list_view": 1,
@@ -96,6 +98,7 @@
   },
   {
    "fieldname": "line_total",
+   "mask": 1,
    "fieldtype": "Currency",
    "label": "Total incl. GST",
    "in_list_view": 1,
@@ -128,16 +131,19 @@
   },
   {
    "fieldname": "cgst",
+   "mask": 1,
    "fieldtype": "Currency",
    "label": "CGST"
   },
   {
    "fieldname": "sgst",
+   "mask": 1,
    "fieldtype": "Currency",
    "label": "SGST"
   },
   {
    "fieldname": "igst",
+   "mask": 1,
    "fieldtype": "Currency",
    "label": "IGST"
   },
@@ -155,7 +161,7 @@
  "index_web_pages_for_search": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-11-05 13:00:00.000000",
+ "modified": "2026-12-19 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "Airtel PO Line",

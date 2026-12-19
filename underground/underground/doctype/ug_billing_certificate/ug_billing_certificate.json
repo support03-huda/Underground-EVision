@@ -227,6 +227,7 @@
   },
   {
    "fieldname": "quality_penalty",
+   "mask": 1,
    "fieldtype": "Currency",
    "label": "Quality Penalty Rs",
    "options": "INR"
@@ -242,12 +243,14 @@
   },
   {
    "fieldname": "performance_reward",
+   "mask": 1,
    "fieldtype": "Currency",
    "label": "Performance Reward",
    "options": "INR"
   },
   {
    "fieldname": "performance_penalty",
+   "mask": 1,
    "fieldtype": "Currency",
    "label": "Performance Penalty",
    "options": "INR"
@@ -318,7 +321,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-12 17:00:00.000000",
+ "modified": "2026-12-19 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Billing Certificate",

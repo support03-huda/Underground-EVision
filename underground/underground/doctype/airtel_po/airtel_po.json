@@ -170,6 +170,7 @@
   },
   {
    "fieldname": "total_basic",
+   "mask": 1,
    "fieldtype": "Currency",
    "label": "Total (excl. GST)",
    "read_only": 1,
@@ -177,6 +178,7 @@
   },
   {
    "fieldname": "total_tax",
+   "mask": 1,
    "fieldtype": "Currency",
    "label": "GST",
    "read_only": 1,
@@ -188,6 +190,7 @@
   },
   {
    "fieldname": "total_value",
+   "mask": 1,
    "fieldtype": "Currency",
    "label": "Total PO Value (as printed)",
    "in_list_view": 1,
@@ -249,7 +252,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-19 13:00:00.000000",
+ "modified": "2026-12-19 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "Airtel PO",

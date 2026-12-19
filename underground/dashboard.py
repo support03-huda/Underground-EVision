@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (money / ROW money / Finance only for the UG Settings dashboard money roles; 2026-12-15: ROW tab: budget / paid / pending / available totals and ROW approvals waiting; 2026-12-14: PM names from Employee; ROW Application removed: ROW tab and To do from the sites' ROW tables)
+# Last edited: 2026-12-19  (tabs by role - UG Settings -> Dashboard: See ... Tab, data only for those tabs; money / ROW money / Finance only for the UG Settings dashboard money roles; 2026-12-15: ROW tab: budget / paid / pending / available totals and ROW approvals waiting; 2026-12-14: PM names from Employee; ROW Application removed: ROW tab and To do from the sites' ROW tables)
 # Copyright (c) 2026, huda and contributors
 """Data for the UG Dashboard page (underground/page/ug_dashboard): KPI cards, money, site map,
 stage and ageing charts, area table, weekly progress and the "needs attention" lists. Everything
@@ -9,6 +9,8 @@ from frappe import _
 from frappe.utils import add_days, add_months, cint, flt, get_first_day, get_first_day_of_week, getdate, today
 
 from underground.utils import can, get_setting
+
+DASH_TABS = ("overview", "map", "row", "finance", "areas")  # 2026-12-19: tab keys = UG Settings lists roles_dash_<tab> (ug_dashboard.js UGD_TABS)
 
 SITE_FIELDS = [
 	"name", "node_id", "node_name", "zone", "work_type", "current_stage", "final_ug_status", "site_ageing",
@@ -56,27 +58,33 @@ def get_data(zone=None, work_type=None, project_manager=None, supervisor=None):
 	# UG Invoice read. The others get no amounts at all (not just hidden in the browser).
 	show = {"money": can("roles_dashboard_money"), "row_money": can("roles_dashboard_row_money")}
 	show["finance"] = show["money"] and bool(frappe.has_permission("UG Invoice", "read"))
-	row = row_summary(sites)
-	if not show["row_money"]:
+	# 2026-12-19: user - role-based dashboard: the tabs of UG Settings -> Dashboard: See ... Tab (Finance also as above);
+	# no tab allowed = Overview, so the page is never empty. Data is made only for the tabs shown.
+	tabs = [t for t in DASH_TABS if can(f"roles_dash_{t}") and (t != "finance" or show["finance"])] or ["overview"]
+	show["tabs"] = tabs  # 2026-12-19: ug_dashboard.js shows only these tab buttons
+	on = set(tabs)  # 2026-12-19: quick lookup
+	row = row_summary(sites) if "row" in on else {}  # 2026-12-19: ROW tab only
+	if row and not show["row_money"]:
 		row["money"] = {}  # 2026-12-19: ROW budget / paid totals left out
-	areas = area_table(sites, overdue_day)
+	areas = area_table(sites, overdue_day) if on & {"areas", "finance"} else []  # 2026-12-19: Areas and Finance tabs use it
 	if not show["money"]:
 		for a in areas:  # 2026-12-19: area PO value / billed left out
 			a.pop("po_value", None)
 			a.pop("billed", None)
+	overview = "overview" in on  # 2026-12-19: Overview charts / lists only for that tab
 	return {
 		"show": show,  # 2026-12-19: what the browser may draw
 		"kpis": kpis(sites, active, overdue_day, limit_day),
 		"money": money(sites) if show["money"] else {},
-		"stages": stage_counts(active),
-		"ageing": ageing(active, overdue_day, limit_day),
-		"work_types": count_by(active, "work_type"),
+		"stages": stage_counts(active) if overview else [],
+		"ageing": ageing(active, overdue_day, limit_day) if overview else [],
+		"work_types": count_by(active, "work_type") if overview else [],
 		"areas": areas,
-		"map": map_points(sites, overdue_day),
-		"progress": weekly_progress(names),
-		"attention": attention(active, names, overdue_day),
+		"map": map_points(sites, overdue_day) if on & {"map", "areas"} else [],  # 2026-12-19: Map and Areas tabs use it
+		"progress": weekly_progress(names) if overview else {},
+		"attention": attention(active, names, overdue_day) if overview else {},
 		"row": row,
-		"finance": finance(names) if show["finance"] else None,  # 2026-11-24: Finance tab from the invoices / payments themselves
+		"finance": finance(names) if "finance" in on else None,  # 2026-11-24: Finance tab from the invoices / payments themselves
 		"filters": filters,
 		"limit_day": limit_day,
 		"overdue_day": overdue_day,

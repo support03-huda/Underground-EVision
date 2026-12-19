@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (roles_dashboard_money / roles_dashboard_row_money / roles_setup_menu; 2026-12-18: report_fit_columns / report_col_max_width / report_column_search defaults; 2026-12-17: wo_max_nodes default 6; roles_airtel_material_order - told to order material from Airtel; 2026-12-16: roles_punch_point_verify (PM / FF1 team); Approve Material Request role list; DPR photos too far from the site are refused, like survey photos; survey photos farther than Photo Max Distance (now 200 m) from the KMZ route are refused; route measured along the line; UG ROW Manager sees all sites; ROW money role lists: ROW Manager / COO / CFO / Accounts); 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
+# Last edited: 2026-12-19  (dashboard tabs by role, roles_see_money, roles_erp_view, ROLE_HOME_DEFAULTS; roles_dashboard_money / roles_dashboard_row_money / roles_setup_menu; 2026-12-18: report_fit_columns / report_col_max_width / report_column_search defaults; 2026-12-17: wo_max_nodes default 6; roles_airtel_material_order - told to order material from Airtel; 2026-12-16: roles_punch_point_verify (PM / FF1 team); Approve Material Request role list; DPR photos too far from the site are refused, like survey photos; survey photos farther than Photo Max Distance (now 200 m) from the KMZ route are refused; route measured along the line; UG ROW Manager sees all sites; ROW money role lists: ROW Manager / COO / CFO / Accounts); 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
 # Copyright (c) 2026, huda and contributors
 """Shared helpers for the UG Fiber ERP: settings, stage SLA and alert recipients."""
 
@@ -245,7 +245,49 @@ ROLE_DEFAULTS = {
 	                              "UG Management Representative", "UG Accounts", "UG ROW Manager"],
 	# 2026-12-19: role test - who sees the Setup part of the Underground side menu (UG Settings, masters)
 	"roles_setup_menu": ["UG Admin", "UG MIS"],
+	# 2026-12-19: user - role-based dashboard: who sees each UG Dashboard tab (Finance also needs UG Invoice read)
+	"roles_dash_overview": ["UG Admin", "UG COO", "UG CFO", "UG Group Director", "UG Group Advisor",
+	                        "UG Management Representative", "UG MIS", "UG Project Manager", "UG ROW Manager", "UG Accounts",
+	                        "UG Billing Invoicing", "UG Material", "UG Execution Team", "UG Survey Team", "UG FF1 ATC",
+	                        "UG Vendor"],
+	"roles_dash_map": ["UG Admin", "UG COO", "UG CFO", "UG Group Director", "UG Group Advisor",
+	                   "UG Management Representative", "UG MIS", "UG Project Manager", "UG ROW Manager", "UG Material",
+	                   "UG Execution Team", "UG Survey Team", "UG FF1 ATC", "UG Vendor"],
+	"roles_dash_row": ["UG Admin", "UG COO", "UG CFO", "UG Group Director", "UG Group Advisor",
+	                   "UG Management Representative", "UG MIS", "UG Project Manager", "UG ROW Manager", "UG FF1 ATC"],
+	"roles_dash_finance": ["UG Admin", "UG COO", "UG CFO", "UG Group Director", "UG Group Advisor",
+	                       "UG Management Representative", "UG Accounts", "UG Billing Invoicing"],
+	"roles_dash_areas": ["UG Admin", "UG COO", "UG CFO", "UG Group Director", "UG Group Advisor",
+	                     "UG Management Representative", "UG Accounts", "UG Billing Invoicing", "UG MIS"],
+	# 2026-12-19: user - "hide money from field roles everywhere": roles NOT here see XXXXXXXX in money fields (the fields
+	# marked Mask: PO value, rates, ROW money, Airtel PO, certificate penalties). FF1 stays: it types ROW money / penalties
+	"roles_see_money": ["UG Admin", "UG COO", "UG CFO", "UG Group Director", "UG Group Advisor",
+	                    "UG Management Representative", "UG MIS", "UG Project Manager", "UG ROW Manager", "UG Accounts",
+	                    "UG Billing Invoicing", "UG FF1 ATC"],
+	# 2026-12-19: user - view-only ERPNext (Sales Invoice, Payment Entry, Stock Balance ... of the Underground menu)
+	"roles_erp_view": ["UG COO", "UG CFO", "UG Group Director"],
 }
+
+# 2026-12-19: user - "each role gets its own home": first page after login, by role. Only the starting rows of
+# UG Settings -> Home Page by Role (stored once by access.seed_role_homes); the first row matching a user's role wins.
+ROLE_HOME_DEFAULTS = [
+	("UG Admin", "/app/ug-dashboard"),
+	("UG COO", "/app/ug-dashboard"),
+	("UG CFO", "/app/ug-dashboard"),
+	("UG Group Director", "/app/ug-dashboard"),
+	("UG Group Advisor", "/app/ug-dashboard"),
+	("UG Management Representative", "/app/ug-dashboard"),
+	("UG MIS", "/app/ug-dashboard"),
+	("UG Accounts", "/app/ug-dashboard?tab=finance"),
+	("UG Billing Invoicing", "/app/ug-dashboard?tab=finance"),
+	("UG ROW Manager", "/app/ug-dashboard?tab=row"),
+	("UG Material", "/app/ug-inventory"),
+	("UG Project Manager", "/app/ug-site"),
+	("UG Execution Team", "/app/ug-site"),
+	("UG Survey Team", "/app/ug-site"),
+	("UG FF1 ATC", "/app/ug-site"),
+	("UG Vendor", "/app/ug-vendor-work-order"),
+]
 
 
 def roles_for(key):

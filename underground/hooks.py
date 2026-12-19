@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (after_migrate: dropdown masters; 2026-12-14: Employee events (one employee master); leave flow events on Leave Application; new UG app icon - blue tile, white tray; 2026-12-12: ROW Application removed; 2026-12-11: JS link carries a version so browsers take updates; app-wide theme and My Work removed (user); Warehouse dropdowns: stores only; Stop All Emails switch; 2026-12-10: stock forms: ug_warehouse.js; saved views on migrate; UG Approval Log never blocks deleting a record)
+# Last edited: 2026-12-19  (role home page on login; role access sync after migrate; 2026-12-16: after_migrate: dropdown masters; 2026-12-14: Employee events (one employee master); leave flow events on Leave Application; new UG app icon - blue tile, white tray; 2026-12-12: ROW Application removed; 2026-12-11: JS link carries a version so browsers take updates; app-wide theme and My Work removed (user); Warehouse dropdowns: stores only; Stop All Emails switch; 2026-12-10: stock forms: ug_warehouse.js; saved views on migrate; UG Approval Log never blocks deleting a record)
 app_name = "underground"
 app_title = "Underground"
 app_publisher = "huda"
@@ -12,7 +12,7 @@ before_migrate = ["underground.install.create_roles", "underground.install.setup
 after_install = "underground.install.after_install"
 # 2026-11-24: challan / opening / Airtel dump custom fields on ERPNext Stock Entry kept after every migrate
 # 2026-11-28: + role lists (Who Can Do What)
-after_migrate = ["underground.install.setup_defaults", "underground.challan.after_migrate", "underground.vendor_billing.setup_defaults", "underground.utils.setup_role_settings", "underground.utils.setup_print_options", "underground.erp_stock.after_migrate", "underground.list_views.setup_saved_views", "underground.dropdowns.sync"]  # 2026-12-16: + dropdown masters (last: custom fields are rewritten before it)  # 2026-12-10: + shared saved views  # 2026-11-30: + UG Site Material connections  # 2026-11-28: + Signature tick box in print view  # 2026-11-25: + vendor billing slab percents
+after_migrate = ["underground.install.setup_defaults", "underground.challan.after_migrate", "underground.vendor_billing.setup_defaults", "underground.utils.setup_role_settings", "underground.utils.setup_print_options", "underground.erp_stock.after_migrate", "underground.list_views.setup_saved_views", "underground.dropdowns.sync", "underground.role_access.after_migrate"]  # 2026-12-19: + role homes / money mask / ERPNext view-only rights  # 2026-12-16: + dropdown masters (last: custom fields are rewritten before it)  # 2026-12-10: + shared saved views  # 2026-11-30: + UG Site Material connections  # 2026-11-28: + Signature tick box in print view  # 2026-11-25: + vendor billing slab percents
 
 permission_query_conditions = {
 	"UG Site": "underground.permission.ug_site_conditions",
@@ -245,6 +245,7 @@ for _legacy in ("UG GRN", "UG Material Dispatch", "UG Stock Entry", "UG Material
 doctype_js = {"Stock Entry": ["public/js/pm_card.js", "public/js/ug_warehouse.js", "public/js/stock_entry.js"],
               "Material Request": ["public/js/pm_card.js", "public/js/ug_warehouse.js", "public/js/material_request.js"]}
 boot_session = "underground.erp_stock.boot_session"
+on_session_creation = ["underground.role_access.login_home"]  # 2026-12-19: each role lands on its own home page after login
 # 2026-12-14: the Employee is the one employee master - roles from its UG Designation, HR set-up (underground.employee)
 doc_events["Employee"] = {"validate": "underground.employee.validate", "on_update": "underground.employee.on_update"}
 # 2026-12-14: leave flow - the approver of UG Settings gets every leave, decided = submitted, employee / HR told
