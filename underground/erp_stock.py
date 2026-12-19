@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
+# Last edited: 2026-12-19  (Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -859,7 +859,8 @@ LOOKUPS = ("Item", "Item Group", "Warehouse", "UOM", "Stock Entry Type", "Compan
 SITE_LOOKUP_ROLES = ("UG Survey Team", "UG Vendor", "UG Accounts")
 FINANCE_ROLES = ("UG CFO", "UG Accounts", "UG Billing Invoicing")
 FINANCE_LOOKUPS = ("Account", "Company", "Customer", "Cost Center", "Sales Taxes and Charges Template", "Mode of Payment",
-                   "Project", "Item", "Address", "Supplier", "Bank Account", "Currency", "Fiscal Year")
+                   "Project", "Item", "Address", "Supplier", "Bank Account", "Currency", "Fiscal Year",
+                   "Party Type")  # 2026-12-19: role test - Accounts Receivable's filters read Party Type (permission popup)
 # 2026-12-03: the books made from the UG documents - Accounts posts the payments (receipts and vendor payments),
 # CFO and Billing see them
 FINANCE_PERMS = {

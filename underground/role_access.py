@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (new: role home page after login; money mask by role; ERPNext view-only rights by role)
+# Last edited: 2026-12-19  (report role lists - Accounts Receivable; new: role home page after login; money mask by role; ERPNext view-only rights by role)
 """2026-12-19: user - "each role gets its own home", "hide money from field roles everywhere", "give COO / Director
 view-only ERPNext". All three are driven by UG Settings lists, applied after migrate and when UG Settings is saved.
 (Downloads are in access.py.)"""
@@ -11,6 +11,9 @@ from frappe.utils import cint  # 2026-12-19: 0 / 1 flags
 from underground.utils import ROLE_HOME_DEFAULTS, roles_for  # 2026-12-19: starting home rows; UG Settings role lists
 
 ERP_VIEW_RECORD = "ug_erp_view_given"  # 2026-12-19: global default holding the rights given, so a removed role loses only those
+REPORT_RECORD = "ug_report_roles_given"  # 2026-12-19: same, for the report lists below
+# 2026-12-19: UG Settings role list -> the ERPNext report it opens (the roles themselves are on the UG Settings screen)
+REPORT_LISTS = {"roles_receivable_report": "Accounts Receivable"}
 
 
 # ------------------------------------------------------------ 1. home page by role
@@ -155,12 +158,32 @@ def add_report_role(report, role):
 	return True
 
 
+def sync_report_lists():
+	"""2026-12-19: UG Settings report lists (REPORT_LISTS): add the listed roles to the report; a role taken off loses
+	only what this gave (recorded). The doctypes the report reads come from erp_stock (Accounts: books + lookups)."""
+	given = {tuple(x) for x in json.loads(frappe.db.get_default(REPORT_RECORD) or "[]")}  # 2026-12-19: [report, role] given
+	keep = set()  # 2026-12-19: given and still wanted
+	for key, report in REPORT_LISTS.items():
+		if not frappe.db.exists("Report", report):
+			continue  # 2026-12-19: ERPNext not installed / report renamed
+		roles = {r for r in roles_for(key) if r != "System Manager" and frappe.db.exists("Role", r)}  # 2026-12-19
+		for report_, role in [x for x in given if x[0] == report and x[1] not in roles]:  # 2026-12-19: taken off the list
+			name = frappe.db.get_value("Custom Role", {"report": report_}, "name")
+			if name:
+				frappe.db.delete("Has Role", {"parent": name, "parenttype": "Custom Role", "role": role})
+		for role in sorted(roles):
+			if add_report_role(report, role) or (report, role) in given:
+				keep.add((report, role))  # 2026-12-19: ours to remove later
+	frappe.db.set_default(REPORT_RECORD, json.dumps(sorted(keep)))
+
+
 # ------------------------------------------------------------ run
 
 def sync_access():
-	"""2026-12-19: apply the UG Settings role lists (money mask, ERPNext view-only)."""
+	"""2026-12-19: apply the UG Settings role lists (money mask, ERPNext view-only, report lists)."""
 	sync_money_mask()
 	sync_erp_view()
+	sync_report_lists()  # 2026-12-19: Accounts Receivable for UG Accounts
 	frappe.clear_cache()  # 2026-12-19: boot / permission caches of every user
 
 
