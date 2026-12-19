@@ -233,6 +233,7 @@ doc_events["Material Request"] = {
 	# only by Approve
 	"validate": ["underground.erp_stock.material_request_validate", "underground.material_approval.validate"],
 	"before_submit": "underground.material_approval.before_submit",
+	"after_insert": "underground.erp_stock.material_request_after_insert",  # 2026-12-19: hand-made replaces the system's draft
 }
 doc_events["UG Material Item"] = {"on_update": "underground.erp_stock.sync_item"}
 for _legacy in ("UG GRN", "UG Material Dispatch", "UG Stock Entry", "UG Material Order", "UG Material Request"):

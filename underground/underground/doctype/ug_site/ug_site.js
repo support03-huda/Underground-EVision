@@ -1,4 +1,4 @@
-// Last edited: 2026-12-17  (Vendor Work Order removed from the site - own sidebar item; ROW Budget & Payments as record cards with labelled amounts - no wrapping; 2026-12-16: Create -> Vendor Work Order once the execution vendor is assigned; Billing tab: Site Cost and Billing card - material per item, vendor, ROW, margin; punch point FF1 status removed; ROW Length x Rate / m once for the site - ROW Amount live; Material Request / Outward buttons only for who may use them - no permission popup; survey approval buttons for the PM, then the COO; punch point dialog Responsible Party from the dropdown master; survey details read-only except for the assigned survey person; PM / Supervisor / Vendor read-only once sent for approval, until rejected; 2026-12-15: ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-19  (Create -> Material Request opens the site's open request instead of a second one; opens on the tab asked by another form (Go to Site Material Tab / Open Site ROW Tab); ROW Budget card shows Approved On; sub-tabs in their own colour - UG Settings -> Sub-tab Colour; sub-tabs as pills, no line (user: underline looked ugly); FF1 / Punch Points tab in two sub-tabs - FF1 / Punch Points; ROW tab in two sub-tabs - ROW / ROW Budget & Payments, like Survey / SLD; Resend ROW Budget button when rejected / sent back; 2026-12-17: Vendor Work Order removed from the site - own sidebar item; ROW Budget & Payments as record cards with labelled amounts - no wrapping; 2026-12-16: Create -> Vendor Work Order once the execution vendor is assigned; Billing tab: Site Cost and Billing card - material per item, vendor, ROW, margin; punch point FF1 status removed; ROW Length x Rate / m once for the site - ROW Amount live; Material Request / Outward buttons only for who may use them - no permission popup; survey approval buttons for the PM, then the COO; punch point dialog Responsible Party from the dropdown master; survey details read-only except for the assigned survey person; PM / Supervisor / Vendor read-only once sent for approval, until rejected; 2026-12-15: ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -52,8 +52,7 @@ frappe.ui.form.on("UG Site", {
 		// 2026-11-23: on ERPNext Stock the site's material moves through ERPNext's Material Request and Stock Entry
 		if (frappe.boot.ug_erp_stock) {
 			if (when.material_request && frappe.model.can_create("Material Request")) {  // 2026-12-16: only for who may make one
-				frm.add_custom_button(__("Material Request"), () =>
-					frappe.new_doc("Material Request", { material_request_type: "Material Transfer", ug_site: frm.doc.name }), __("Create"));
+				frm.add_custom_button(__("Material Request"), () => ug_new_material_request(frm.doc.name), __("Create"));  // 2026-12-19: open one first
 			}
 			// 2026-12-11: Outward once the site has a submitted Material Request (and its VLC)
 			// 2026-12-16: test run - the survey team got "Insufficient Permission for Material Request" on opening the site:
@@ -1099,6 +1098,16 @@ const UG_SUBTABS = {
 			"sec_feasibility", "sec_survey_photos", "sec_survey_approval"] },
 		{ key: "sld", label: __("SLD"), sections: ["sec_sld", "sec_upload", "sec_exceptions", "sec_followup"] },
 	],
+	// 2026-12-19: user's ask - ROW and ROW Budget & Payments on their own sub-tabs, like Survey / SLD
+	tab_row: [
+		{ key: "row", label: __("ROW"), sections: ["sec_row_auth", "sec_row_cost", "sec_row_authorities"] },  // 2026-12-19: authorities
+		{ key: "row_money", label: __("ROW Budget & Payments"), sections: ["sec_row_money", "sec_row_money_list"] },  // 2026-12-19: money
+	],
+	// 2026-12-19: user's ask - FF1 and Punch Points on their own sub-tabs too
+	tab_ff1: [
+		{ key: "ff1", label: __("FF1"), sections: ["sec_ff1", "sec_final_length"] },  // 2026-12-19: FF1, compliance, final length
+		{ key: "pp", label: __("Punch Points"), sections: ["sec_pp_list", "sec_pp", "sec_pp_rounds"] },  // 2026-12-19: list, summary, rounds
+	],
 };
 
 function ug_setup_subtabs(frm) {
@@ -1148,6 +1157,19 @@ frappe.ui.form.on("UG Site", {
 	refresh: ug_setup_subtabs,
 });
 
+// 2026-12-19: another form asked to open this site on a tab (underground.js ug_open_site_tab) - after the form has drawn
+frappe.ui.form.on("UG Site", {
+	refresh(frm) {
+		const want = JSON.parse(sessionStorage.getItem("ug_site_open_tab") || "null");  // 2026-12-19: {site, tab}
+		if (!want || want.site !== frm.doc.name) return;
+		sessionStorage.removeItem("ug_site_open_tab");  // 2026-12-19: once only
+		setTimeout(() => {
+			const tab = (frm.layout.tabs || []).find((t) => t.df && t.df.fieldname === want.tab);
+			if (tab) tab.set_active();  // 2026-12-19: e.g. the Material tab
+		}, 300);
+	},
+});
+
 frappe.dom.set_style(`
 /* 2026-12-11: section cards and heading colours moved to underground.js for every form (user) */
 .ug-subtab-off { display: none !important; }
@@ -1157,12 +1179,13 @@ frappe.dom.set_style(`
 .ug-all-tabs .nav-link:hover { color: var(--text-color) !important; }
 .ug-next[role="button"] { cursor: pointer; }
 .ug-next[role="button"]:hover .ug-next-what { text-decoration: underline; }
-.ug-subtabs { display: inline-flex; gap: 4px; padding: 4px; margin: var(--margin-md) 0 0 var(--padding-md);
-	background: var(--subtle-fg, var(--gray-100)); border-radius: var(--border-radius-md); }
-.ug-subtab { border: 0; background: transparent; padding: 4px 16px; border-radius: var(--border-radius); font-size: var(--text-md);
-	color: var(--text-muted); font-weight: 500; }
-.ug-subtab:hover { color: var(--text-color); }
-.ug-subtab.active { background: var(--card-bg, #fff); color: var(--text-color); box-shadow: var(--shadow-sm); }
+.ug-subtabs { display: flex; flex-wrap: wrap; gap: var(--margin-sm); margin: var(--margin-md) var(--padding-md) var(--margin-sm); }  /* 2026-12-19: pills, no line */
+.ug-subtab { border: 1px solid var(--border-color); background: var(--subtle-fg, var(--gray-100));  /* 2026-12-19: closed one - soft grey pill */
+	padding: var(--padding-xs) var(--padding-lg); border-radius: var(--border-radius-full, 999px);  /* 2026-12-19: rounded pill */
+	font-size: var(--text-md); color: var(--text-muted); font-weight: 500; transition: background .15s, color .15s; }  /* 2026-12-19 */
+.ug-subtab:hover { color: var(--ug-subtab, var(--ug-brand, var(--primary))); border-color: var(--ug-subtab, var(--ug-brand, var(--primary))); }  /* 2026-12-19: hover - sub-tab colour edge */
+.ug-subtab.active { background: var(--ug-subtab, var(--ug-brand, var(--primary))); border-color: var(--ug-subtab, var(--ug-brand, var(--primary)));  /* 2026-12-19: open one filled - UG Settings -> Sub-tab Colour */
+	color: var(--ug-card-bg, var(--card-bg)); font-weight: 600; box-shadow: var(--shadow-sm); }  /* 2026-12-19: text in the card colour */
 `);
 
 // Each tab gets the colour of its journey step: green done, blue now, red late, grey to come.
@@ -1888,7 +1911,8 @@ function ug_row_money_html(frm, field, r) {
 		: `<div class="text-muted small">${__("None yet")}</div>`}</div>`;
 	const $w = $(field.wrapper).html(`
 		${table(__("ROW Budget"), "UG ROW Budget", r.budgets, (b) => [pill(b.status), kv(__("Projected"), m(b.projected_cost)),
-			kv(__("Approved"), flt(b.approved_budget) ? m(b.approved_budget) : "", "ug-rowm-good")])}
+			kv(__("Approved"), flt(b.approved_budget) ? m(b.approved_budget) : "", "ug-rowm-good"),
+			kv(__("Approved On"), b.approved_on ? frappe.datetime.str_to_user(b.approved_on) : "")])}  // 2026-12-19: date and time
 		${table(__("Payment Requests"), "UG ROW Payment Request", r.requests, (q) => [pill(q.status),
 			kv(__("Purpose"), frappe.utils.escape_html(q.purpose || ""), "ug-rowm-wide"), kv(__("Amount"), m(q.amount)),
 			kv(__("Paid"), q.payment_status === "Paid" ? m(q.released_amount) : "", "ug-rowm-good")])}
@@ -1906,7 +1930,7 @@ function ug_row_money_html(frm, field, r) {
 	// 2026-12-15: the budget is made here - Rate / m on each ROW row, then this button builds the ROW Budget and sends it
 	const status = (r.budgets[0] || {}).status;
 	if (!status || ["Draft", "Needs Correction", "Rejected"].includes(status)) {
-		btn(status ? __("Send ROW Budget Again") : __("Send ROW Budget for Approval"), () => {
+		btn(status && status !== "Draft" ? __("Resend ROW Budget for Approval") : __("Send ROW Budget for Approval"), () => {  // 2026-12-19: Resend when rejected / sent back
 			const send = () => frappe.call({ method: "underground.row_money.send_site_budget", args: { site: frm.doc.name },
 				freeze: true }).then(() => frm.reload_doc());  // 2026-12-15: ROW rows -> budget -> COO
 			frappe.confirm(__("Send the ROW budget of {0} (Total Projected ROW Cost) to the COO?", [m(frm.doc.row_projected_cost)]),

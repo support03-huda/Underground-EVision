@@ -1,4 +1,4 @@
-// Last edited: 2026-12-15  (Submit button only for the invoice approver; 2026-12-11: Enter IRN by hand; Generate e-Invoice only when India Compliance e-Invoice is on; only submitted certificates in the ATC Certificate list; 2026-12-02: 2026-12-02: Generate e-Invoice through India Compliance)
+// Last edited: 2026-12-19  (IRN, Ack No and Ack Date read from the tax invoice when it is attached in Documents; 2026-12-15: Submit button only for the invoice approver; 2026-12-11: Enter IRN by hand; Generate e-Invoice only when India Compliance e-Invoice is on; only submitted certificates in the ATC Certificate list; 2026-12-02: 2026-12-02: Generate e-Invoice through India Compliance)
 // Copyright (c) 2026, huda and contributors
 
 const INV_METHOD = "underground.underground.doctype.ug_invoice.ug_invoice";
@@ -347,3 +347,23 @@ function ug_enter_irn(frm) {
 	});
 	dlg.show();
 }
+
+// 2026-12-19: user - "IRN number and date should get OCR'd from the tax invoice when we attach it; Ack No too". Attaching the
+// tax invoice row (UG Settings -> E-Invoice Document Type) reads the file on the server (einvoice_reader) and fills them.
+frappe.ui.form.on("UG Invoice Document", {
+	attachment(frm, cdt, cdn) {
+		const row = locals[cdt][cdn];
+		if (!row.attachment) return;
+		frappe.call({ method: "underground.einvoice_reader.read_einvoice", args: { file_url: row.attachment, document_type: row.document_type } })
+			.then((r) => {  // 2026-12-19: no freeze - other documents return at once
+			const v = r.message || {};
+			const found = ["irn", "ack_no", "ack_date"].filter((f) => v[f]);  // 2026-12-19: only what was read
+			if (!found.length) {  // 2026-12-19: warn only for the tax invoice row (other documents are not read)
+				if (v.tax_invoice) frappe.show_alert({ message: __("IRN / Ack not found in this file - enter them by hand."), indicator: "orange" });
+				return;
+			}
+			found.forEach((f) => frm.set_value(f, v[f]));  // 2026-12-19: fills IRN / Ack No / Ack Date
+			frappe.show_alert({ message: __("Read from the tax invoice: {0}", [found.map((f) => __(frappe.meta.get_label(frm.doctype, f))).join(", ")]), indicator: "green" });
+		});
+	},
+});

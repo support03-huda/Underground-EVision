@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
+# Last edited: 2026-12-19  (one open Material Request per site - the system's draft is replaced by a hand-made one, dropped when no longer needed, the site's button opens the open draft; ug_site_material_from - forms with the Go to Site Material Tab button (UG Settings); Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -122,6 +122,9 @@ def boot_session(bootinfo):
 	# 2026-12-11: UG Settings -> Open Print View After Save / Submit (underground.js)
 	bootinfo.ug_print_after = frappe.get_all("UG DocType Item", filters={"parent": "UG Settings", "parenttype": "UG Settings",
 	                                                                  "parentfield": "print_after_doctypes"}, pluck="doc_type")
+	# 2026-12-19: UG Settings -> Go to Site Material Tab Button On (underground.js)
+	bootinfo.ug_site_material_from = frappe.get_all("UG DocType Item", filters={"parent": "UG Settings", "parenttype": "UG Settings",
+	                                                                          "parentfield": "site_material_doctypes"}, pluck="doc_type")
 	# 2026-12-11: UG Settings -> Dashboard Look and the site form switch (underground.js / ug_site.js); nothing in code
 	from underground.look import ui_settings
 
@@ -670,6 +673,43 @@ def material_request_before_validate(doc, method=None):
 				row.project = frappe.db.get_value("UG Site", doc.ug_site, "erp_project")
 
 
+# 2026-12-19: user - "it is made by itself and then we create one from the UG side - it should be overridden, not a new
+# one": a site keeps one open (unsubmitted) Material Request. The system's draft (ug_auto_created) gives way to one made by
+# hand, and is dropped when the site's other requests already cover what it asked; one sent for approval is never touched.
+AUTO_DROPPABLE = (None, "", "Draft")  # 2026-12-19: approval states in which the system's draft may still be removed
+
+
+def drop_auto_draft(site, keep=None):
+	"""2026-12-19: deletes the site's system-made draft request(s) not yet sent for approval; returns their names."""
+	gone = []
+	for name in frappe.get_all("Material Request", filters={"ug_site": site, "docstatus": 0, "ug_auto_created": 1,
+	                                                         "name": ["!=", keep or ""]}, pluck="name"):
+		if frappe.db.get_value("Material Request", name, "ug_approval_status") in AUTO_DROPPABLE:  # 2026-12-19: not sent yet
+			frappe.delete_doc("Material Request", name, ignore_permissions=True, force=True)
+			gone.append(name)
+	return gone
+
+
+def material_request_after_insert(doc, method=None):
+	"""2026-12-19: a request made by hand for a site replaces the system's draft of that site (no second request)."""
+	if not stock_enabled() or not doc.get("ug_site") or doc.get("ug_auto_created") or doc.flags.ug_auto:
+		return
+	gone = drop_auto_draft(doc.ug_site, keep=doc.name)
+	if gone:
+		frappe.msgprint(_("The system's draft {0} for this site was replaced by this request.").format(", ".join(gone)),
+		                indicator="blue", alert=True)
+
+
+@frappe.whitelist()
+def open_material_request(site):
+	"""2026-12-19: the site's open (unsubmitted) Material Request to open instead of making a new one - one made by hand
+	first, else the system's draft; None when there is none."""
+	frappe.has_permission("UG Site", "read", site, throw=True)
+	rows = frappe.get_all("Material Request", filters={"ug_site": site, "docstatus": 0},
+	                      fields=["name", "ug_auto_created"], order_by="ug_auto_created asc, creation desc", limit=1)
+	return rows[0].name if rows else None
+
+
 def material_request_validate(doc, method=None):
 	if not stock_enabled() or not doc.get("ug_site") or doc.flags.ug_auto:
 		return
@@ -690,8 +730,10 @@ def erp_auto_material_request(site):
 	                                          "erp_project"], as_dict=True)
 	if (not s or s.is_mobilization or s.final_ug_status != "Active" or s.site_feasibility != "Feasible"
 			or s.current_stage in EARLY_STAGES):
+		drop_auto_draft(site)  # 2026-12-19: site no longer asks for material (completed, dropped ...) - no system draft left
 		return None
 	if s.project_manager and s.pm_approval_status not in ("In Progress", "Closed"):
+		drop_auto_draft(site)  # 2026-12-19: PM not on the site (yet / any more) - no system draft
 		return None
 	extra = flt(setting("material_extra_percent", 2))
 	need = {"Duct": flt(s.po_civil_length) * (1 + extra / 100), "Cable": flt(s.po_optical_length) * (1 + extra / 100)}
@@ -705,6 +747,10 @@ def erp_auto_material_request(site):
 		site, as_dict=True,
 	)
 	draft = next((r.name for r in rows if r.ug_auto_created and r.docstatus == 0), None)
+	# 2026-12-19: a request made by hand is still open for this site - it is the one; no system draft next to it
+	if any(r.docstatus == 0 and not r.ug_auto_created for r in rows):
+		drop_auto_draft(site)
+		return None
 	asked, used_item = {}, {}
 	for r in rows:
 		group = groups.get(r.item_code)
@@ -727,6 +773,7 @@ def erp_auto_material_request(site):
 			continue
 		lines.append({"item_code": item, "qty": flt(to_item_units(short, uoms.get(item)), 3), "uom": uoms.get(item)})
 	if not lines:
+		drop_auto_draft(site)  # 2026-12-19: the other requests cover it - the system's old draft goes (it stayed before)
 		return None
 	wh = site_warehouse(site)
 	schedule = add_days(nowdate(), 7)

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-11  (Save -> Submit -> Create Invoice: site ATC Approved and the billing alert on Submit, not on save)
+# Last edited: 2026-12-19  (submitted ATC certificate always fills the site's ATC tab - status, date, clock-off, certificate, AT offer date; cancel clears them; 2026-12-11: Save -> Submit -> Create Invoice: site ATC Approved and the billing alert on Submit, not on save)
 # Copyright (c) 2026, huda and contributors
 """UG Billing Certificate — the ATC certificate received for a Job ID (2026-11-28: ATC only, no ATOC), uploaded by the ATC team.
 The PO number printed on it is checked against the job's POs (it is sometimes wrong). On upload the
@@ -95,7 +95,8 @@ class UGBillingCertificate(Document):
 		# 2026-12-11: the site's ATC goes back to Pending when no other submitted ATC certificate is left
 		if self.certificate_type == "ATC" and not frappe.db.exists("UG Billing Certificate", {
 				"ug_site": self.ug_site, "certificate_type": "ATC", "docstatus": 1, "name": ["!=", self.name]}):
-			frappe.db.set_value("UG Site", self.ug_site, "atc_status", "Pending")
+			frappe.db.set_value("UG Site", self.ug_site, {"atc_status": "Pending", "atc_certificate": None,  # 2026-12-19: synced fields
+			                    "atc_certificate_no": None, "at_offer_acceptance_date": None})  # 2026-12-19: cleared too
 			from underground.underground.doctype.ug_site.ug_site import refresh_site
 
 			refresh_site(self.ug_site)
@@ -105,16 +106,15 @@ class UGBillingCertificate(Document):
 		from underground.underground.doctype.ug_invoice.ug_invoice import notify, role_users
 
 		if self.certificate_type == "ATC":
-			site = frappe.db.get_value("UG Site", self.ug_site, ["atc_status", "atc_date", "clock_off_date"], as_dict=True)
-			values = {}
-			if site and site.atc_status != "Approved":
-				values["atc_status"] = "Approved"
-			if site and not site.atc_date:
-				values["atc_date"] = self.certificate_date
-			# 2026-12-04: test run 2 - the AT clearance date on the certificate is the clock-off; it was left blank
-			if site and not site.clock_off_date and self.get("at_clearance_date"):
+			# 2026-12-19: user - "when ATC gets approved it should get synced to the site's ATC tab, approved date and everything
+			# filled automatically": the submitted certificate always sets the site's ATC fields (it only filled empty ones before)
+			values = {"atc_status": "Approved", "atc_date": self.certificate_date,  # 2026-12-19: approved, on the certificate date
+			          "atc_certificate": self.name, "atc_certificate_no": self.certificate_no,  # 2026-12-19: which certificate
+			          "at_offer_acceptance_date": self.get("at_offer_acceptance_date")}  # 2026-12-19
+			# 2026-12-04: test run 2 - the AT clearance date on the certificate is the clock-off
+			if self.get("at_clearance_date"):
 				values["clock_off_date"] = self.at_clearance_date
-			if values:
+			if frappe.db.exists("UG Site", self.ug_site):  # 2026-12-19
 				frappe.db.set_value("UG Site", self.ug_site, values)
 				# 2026-12-04: and the site's stage / Billing Ready follow at once (they waited for the next site save)
 				from underground.underground.doctype.ug_site.ug_site import refresh_site

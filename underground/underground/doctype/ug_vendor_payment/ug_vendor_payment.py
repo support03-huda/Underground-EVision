@@ -1,4 +1,4 @@
-# Last edited: 2026-12-03
+# Last edited: 2026-12-19  (slabs in order - Mobilisation first, no jumping to a later slab; 2026-12-03)
 # Copyright (c) 2026, huda and contributors
 # 2026-11-25: Vendor Payment Request by the PM against a site slab. No approval: the system stops a request
 # that is more than the slab allows today. Accounts then marks it Paid.
@@ -8,7 +8,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, fmt_money, today
 
-from underground.vendor_billing import check_request, refresh_commercial
+from underground.vendor_billing import check_request, refresh_commercial, slab_to_request_first  # 2026-12-19: + slab order
 
 
 class UGVendorPayment(Document):
@@ -22,6 +22,11 @@ class UGVendorPayment(Document):
 			frappe.throw(_("The vendor rate of {0} is {1}: Finance must approve it first.").format(self.site, c.approval_status),
 			             title=_("Request Blocked"))
 		self.commercial, self.vendor, self.project_manager, self.pm_user = c.name, c.vendor, c.project_manager, c.pm_user
+		# 2026-12-19: user - slab wise: an earlier slab without a request blocks this one (Mobilisation comes first)
+		first = slab_to_request_first(self.commercial, self.slab, exclude=self.name if not self.is_new() else None)
+		if first:
+			frappe.throw(_("Request the {0} slab first. Slabs are paid in order - {1} cannot be requested before it.").format(
+				first, self.slab), title=_("Request Blocked"))
 		r = check_request(self.commercial, self.slab, payment=self.name if not self.is_new() else None)
 		self.slab_amount, self.eligible = r.get("amount"), r.get("eligible")
 		self.already_requested, self.can_request = r.get("requested"), r.get("can_request")

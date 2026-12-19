@@ -1,4 +1,4 @@
-// Last edited: 2026-12-02
+// Last edited: 2026-12-19  (red and green flags at the top of the DPR - photo distance from the KMZ route, T&D measured from the Start / End photos; 2026-12-02)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Daily Progress", {
@@ -45,6 +45,34 @@ frappe.ui.form.on("UG Daily Progress", {
 		});
 	},
 });
+
+// 2026-12-19: user - "DPR red flags and green flags should appear on the DPR page above". Each photo's flag (set by the server
+// from UG Settings -> Photo Max Distance: red = far from the KMZ route, green = on it) and whether T&D could be measured
+// from the Start / End photos; red ones first
+const UG_RED = "🔴", UG_GREEN = "🟢";  // 2026-12-19: the marks the server puts on a photo's Location flag (utils.distance_flag)
+frappe.ui.form.on("UG Daily Progress", {
+	refresh(frm) {
+		if (frm.is_new()) return;
+		const flags = [];  // 2026-12-19: [red?, text]
+		(frm.doc.photos || []).forEach((p) => {
+			if (!p.location_flag) return;
+			const what = `${__("Photo")} ${p.idx}${p.caption ? " - " + p.caption : ""}`;  // 2026-12-19: which photo
+			flags.push([p.location_flag.startsWith(UG_RED), `${what}: ${p.location_flag.replace(UG_RED, "").replace(UG_GREEN, "").trim()}`]);
+		});
+		const port = (key) => (frm.doc.photos || []).some((p) => (p.caption || "").trim().toLowerCase().startsWith(key)
+			&& flt(p.latitude) && flt(p.longitude));  // 2026-12-19: same rule as the server (set_td_from_photos)
+		const measured = port("start") && port("end");
+		flags.push([!measured, measured ? __("T&D measured from the Start / End photos: {0} km", [flt(frm.doc.td_km, 3)])
+			: __("T&D not measured - Start and End photos with location are needed")]);  // 2026-12-19
+		flags.sort((a, b) => b[0] - a[0]);  // 2026-12-19: red first
+		const reds = flags.filter((f) => f[0]).length;
+		const html = `<div class="ug-dpr-flags">${flags.map(([red, text]) =>
+			`<span class="indicator-pill ${red ? "red" : "green"}">${frappe.utils.escape_html(text)}</span>`).join("")}</div>`;
+		frm.dashboard.add_section(html, reds ? __("Red Flags ({0})", [reds]) : __("All Green"));  // 2026-12-19: on top
+		frm.dashboard.show();
+	},
+});
+frappe.dom.set_style(`.ug-dpr-flags { display: flex; flex-wrap: wrap; gap: var(--margin-sm); }  /* 2026-12-19: flag pills */`);
 
 // 2026-12-02: review box - approved / waiting / rejected or needs correction with the PM's remarks, fix and resend
 frappe.ui.form.on("UG Daily Progress", {

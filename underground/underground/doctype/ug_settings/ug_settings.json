@@ -9,6 +9,7 @@
   "stop_all_emails",
   "sec_print",
   "print_after_doctypes",
+  "site_material_doctypes",
   "sec_depth",
   "standard_trench_depth",
   "photo_max_distance_km",
@@ -55,6 +56,7 @@
   "last_invoice_no",
   "default_sac",
   "invoice_template",
+  "einvoice_document_type",
   "cb_inv1",
   "gst_rate",
   "retention_years",
@@ -166,6 +168,7 @@
   "theme_form_page_bg",
   "theme_form_soft",
   "theme_form_heading",
+  "theme_subtab",
   "form_section_colours",
   "sec_theme",
   "theme_brand",
@@ -456,6 +459,12 @@
    "fieldname": "invoice_template",
    "fieldtype": "Attach",
    "label": "Invoice Excel Template"
+  },
+  {
+   "fieldname": "einvoice_document_type",
+   "fieldtype": "Data",
+   "label": "E-Invoice Document Type (IRN read from it)",
+   "default": "Final Invoice / E-Invoice"
   },
   {
    "fieldname": "cb_inv1",
@@ -801,6 +810,12 @@
    "fieldname": "print_after_doctypes",
    "fieldtype": "Table MultiSelect",
    "label": "Open Print View After Save / Submit",
+   "options": "UG DocType Item"
+  },
+  {
+   "fieldname": "site_material_doctypes",
+   "fieldtype": "Table MultiSelect",
+   "label": "Go to Site Material Tab Button On",
    "options": "UG DocType Item"
   },
   {
@@ -1244,6 +1259,11 @@
    "label": "Section Heading Colour"
   },
   {
+   "fieldname": "theme_subtab",
+   "fieldtype": "Color",
+   "label": "Sub-tab Colour"
+  },
+  {
    "fieldname": "form_section_colours",
    "fieldtype": "Check",
    "label": "Coloured Section Edges"
@@ -1252,7 +1272,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-19 18:00:00.000000",
+ "modified": "2026-12-19 20:15:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

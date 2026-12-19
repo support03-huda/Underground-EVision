@@ -121,3 +121,13 @@ underground.patches.site_projection_no_total
 underground.patches.report_easy_settings
 # 2026-12-19: nobody opens the full site in the app - tapping a site opens it on the Frappe desk (user); vendors keep their own screen
 underground.patches.no_full_site_in_app
+# 2026-12-19: sub-tabs in their own colour (user) - starts as the dashboard's violet, changed in UG Settings
+underground.patches.subtab_colour
+# 2026-12-19: ROW Budget Approved On (user) - filled for budgets already approved
+underground.patches.row_budget_approved_on
+# 2026-12-19: Go to Site Material Tab button on the material forms (user) - starting list in UG Settings
+underground.patches.site_material_button
+# 2026-12-19: site ATC tab filled from submitted ATC certificates (user)
+underground.patches.atc_site_sync
+# 2026-12-19: leftover system draft Material Requests removed (user: two requests per site)
+underground.patches.drop_stale_auto_mr

@@ -335,6 +335,9 @@
   "cb_atc1",
   "atc_date",
   "clock_off_date",
+  "atc_certificate",
+  "atc_certificate_no",
+  "at_offer_acceptance_date",
   "tab_closure",
   "sec_handover",
   "handover_status",
@@ -2662,6 +2665,31 @@
    "permlevel": 7
   },
   {
+   "fieldname": "atc_certificate",
+   "fieldtype": "Link",
+   "label": "ATC Certificate",
+   "options": "UG Billing Certificate",
+   "read_only": 1,
+   "no_copy": 1,
+   "permlevel": 7
+  },
+  {
+   "fieldname": "atc_certificate_no",
+   "fieldtype": "Data",
+   "label": "ATC Certificate No",
+   "read_only": 1,
+   "no_copy": 1,
+   "permlevel": 7
+  },
+  {
+   "fieldname": "at_offer_acceptance_date",
+   "fieldtype": "Date",
+   "label": "AT Offer Acceptance Date",
+   "read_only": 1,
+   "no_copy": 1,
+   "permlevel": 7
+  },
+  {
    "fieldname": "tab_closure",
    "fieldtype": "Tab Break",
    "label": "Closure"
@@ -3372,7 +3400,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-19 13:00:00.000000",
+ "modified": "2026-12-19 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

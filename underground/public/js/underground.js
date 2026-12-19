@@ -1,4 +1,4 @@
-// Last edited: 2026-12-19  (side menu Setup section only for the UG Settings setup roles; 2026-12-18: reports: columns fit their text, column search row hidden + button, Clear Filters, row count, footer help hidden; 2026-12-17: report look in the dashboard colours on UG reports + reports in the UG menu; list / form look also on the ERPNext doctypes in the UG side menu; picked side menu item highlighted in dashboard colours; Form + List look in the UG Dashboard colours; Form Look: fresh colours - tinted page, white section cards with coloured edges, tinted open tab and table heading; Form Look: UG forms in the Frappe UI style - white, grey-edged field boxes, focus ring, grey read-only boxes, near-black tabs / main button, framed tables - UG Settings switch; report filters / dialogs read dropdowns from the UG Dropdown master; ROW budget headline shows once; compact form layout on phones - UG Settings switch; 2026-12-11: Leaflet loaded when Frappe has not (live map fix); section cards + accent headings on every form (user); Save / main buttons in the accent like New UG Site (user); app-wide theme removed - only the Dashboard's colour variables are set; theme fonts and colour lookup for charts; print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
+// Last edited: 2026-12-19  (site's Material Request button opens the open request instead of making a second one; Go to Site Material Tab button on the material forms (UG Settings list); ug_open_site_tab - opens a site on a given tab; side menu Setup section only for the UG Settings setup roles; 2026-12-18: reports: columns fit their text, column search row hidden + button, Clear Filters, row count, footer help hidden; 2026-12-17: report look in the dashboard colours on UG reports + reports in the UG menu; list / form look also on the ERPNext doctypes in the UG side menu; picked side menu item highlighted in dashboard colours; Form + List look in the UG Dashboard colours; Form Look: fresh colours - tinted page, white section cards with coloured edges, tinted open tab and table heading; Form Look: UG forms in the Frappe UI style - white, grey-edged field boxes, focus ring, grey read-only boxes, near-black tabs / main button, framed tables - UG Settings switch; report filters / dialogs read dropdowns from the UG Dropdown master; ROW budget headline shows once; compact form layout on phones - UG Settings switch; 2026-12-11: Leaflet loaded when Frappe has not (live map fix); section cards + accent headings on every form (user); Save / main buttons in the accent like New UG Site (user); app-wide theme removed - only the Dashboard's colour variables are set; theme fonts and colour lookup for charts; print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
 // 2026-12-04: COO Approve / Reject and Ask Again from the Assignments board
 // Copyright (c) 2026, huda and contributors
 // Loaded on every desk page (hooks.app_include_js).
@@ -170,10 +170,14 @@ window.ug_import_opening = function (done) {
 };
 
 // 2026-11-24: on ERPNext Stock a site's material is asked for on ERPNext's Material Request
+// 2026-12-19: user - no second request: the site's open one (made by hand, else the system's draft) is opened instead
 function ug_new_material_request(site) {
-	if (frappe.boot.ug_erp_stock) frappe.new_doc("Material Request", { material_request_type: "Material Transfer", ug_site: site });
-	else frappe.new_doc("UG Material Request", { ug_site: site });
+	if (!frappe.boot.ug_erp_stock) return frappe.new_doc("UG Material Request", { ug_site: site });
+	frappe.xcall("underground.erp_stock.open_material_request", { site }).then((name) => name
+		? frappe.set_route("Form", "Material Request", name)  // 2026-12-19: the open one
+		: frappe.new_doc("Material Request", { material_request_type: "Material Transfer", ug_site: site }));
 }
+window.ug_new_material_request = ug_new_material_request;  // 2026-12-19: also for the site form's Create menu
 
 // 2026-12-01: KMZ fields take only .kmz files - the file picker shows only KMZ files, and the Library / link / camera
 // options are hidden (the server also refuses any other file)
@@ -377,6 +381,25 @@ function ug_open_print(frm) {
 	meta.default_print_format = UG_PRINT_FORMAT_FOR(frm) || meta._ug_default_pf;
 	frm.print_doc();
 }
+// 2026-12-19: opens a UG Site on one of its tabs (the site form picks the tab up from sessionStorage - ug_site.js)
+const UG_OPEN_TAB_KEY = "ug_site_open_tab";
+window.ug_open_site_tab = (site, tab) => {
+	sessionStorage.setItem(UG_OPEN_TAB_KEY, JSON.stringify({ site, tab }));  // 2026-12-19: read once by the site form
+	frappe.set_route("Form", "UG Site", site);
+};
+// 2026-12-19: user - from every material form (outward, inward, requests, reco ...) a button back to the site's Material
+// tab; the forms are listed in UG Settings -> Go to Site Material Tab Button On
+const UG_SITE_MATERIAL_TAB = "tab_material";  // 2026-12-19: the UG Site's Material tab
+function ug_site_material_button(frm) {
+	const label = __("Go to Site Material Tab");
+	frm.remove_custom_button(label);  // 2026-12-19: no double button; gone when the site is cleared
+	if (frm.doc.ug_site) frm.add_custom_button(label, () => ug_open_site_tab(frm.doc.ug_site, UG_SITE_MATERIAL_TAB));  // 2026-12-19
+}
+$(document).on("app_ready", () => {
+	(frappe.boot.ug_site_material_from || []).forEach((doctype) => {
+		frappe.ui.form.on(doctype, { refresh: ug_site_material_button, ug_site: ug_site_material_button });  // 2026-12-19
+	});
+});
 $(document).on("app_ready", () => {
 	(frappe.boot.ug_print_after || []).forEach((doctype) => {
 		frappe.ui.form.on(doctype, {

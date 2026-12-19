@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (decide: no approving own record, COO and CFO steps by two people; ROW budget from the site's one length x rate; a payment request is sent only with Send for Approval, from the desk or the app's My Work; 2026-12-15: app_work: ROW work for the mobile app; budget made from the ROW tab: send_site_budget, site budget status; new: ROW budget, payment requests and budget extensions - ROW Manager -> COO -> CFO -> Accounts)
+# Last edited: 2026-12-19  (ROW Budget Approved On - date and time of the CFO's final approval, cleared when sent again; decide: no approving own record, COO and CFO steps by two people; ROW budget from the site's one length x rate; a payment request is sent only with Send for Approval, from the desk or the app's My Work; 2026-12-15: app_work: ROW work for the mobile app; budget made from the ROW tab: send_site_budget, site budget status; new: ROW budget, payment requests and budget extensions - ROW Manager -> COO -> CFO -> Accounts)
 # Copyright (c) 2026, huda and contributors
 """2026-12-15: ROW money, per the client's ROW flow (ROW_update.docx, part 2).
 
@@ -133,6 +133,8 @@ def mark_sent(doc):
 	"""2026-12-15: the record goes to the COO (fresh decisions)."""
 	doc.status = "Pending COO"
 	doc.sent_by, doc.sent_on = frappe.session.user, now_datetime()
+	if doc.meta.has_field("approved_on"):  # 2026-12-19: sent again - not approved any more until the CFO approves
+		doc.approved_on = None
 	for level in ("coo", "cfo"):
 		for f in ("decision", "by", "on", "remarks"):
 			doc.set(f"{level}_{f}", None)
@@ -208,7 +210,8 @@ def on_approved(doc):
 	"""2026-12-15: CFO's final approval - the budget becomes the site's ROW budget / the extension adds to it."""
 	if doc.doctype == BUDGET:
 		doc.db_set({"original_budget": flt(doc.original_budget) or flt(doc.projected_cost),
-		            "approved_budget": flt(doc.projected_cost)})
+		            "approved_budget": flt(doc.projected_cost),
+		            "approved_on": doc.cfo_on or now_datetime()})  # 2026-12-19: user - date and time it got approved
 	elif doc.doctype == EXTENSION:
 		budget = frappe.get_doc(BUDGET, doc.row_budget)
 		budget.db_set({"approved_budget": flt(budget.approved_budget) + flt(doc.additional_budget),
@@ -284,7 +287,7 @@ def site_records(site):
 	frappe.has_permission("UG Site", "read", site, throw=True)
 	out = {"can_manage": can(MANAGER)}
 	for key, doctype, fields in (
-		("budgets", BUDGET, ["name", "status", "projected_cost", "approved_budget", "modified"]),
+		("budgets", BUDGET, ["name", "status", "projected_cost", "approved_budget", "approved_on", "modified"]),  # 2026-12-19: + approved_on
 		("requests", REQUEST, ["name", "status", "purpose", "amount", "payment_status", "released_amount", "modified"]),
 		("extensions", EXTENSION, ["name", "status", "additional_budget", "reason", "modified"]),
 	):

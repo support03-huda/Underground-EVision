@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (setup_menu_section for the side menu; 2026-12-18: report switches - fit columns, widest column, column search row; 2026-12-17: ug_reports - report look on UG reports + reports in the UG menu; ug_doctypes - UG doctypes + doctypes linked from the UG side menu; theme_font_scale - font size % on UG screens; full_width switch, UG pages / workspaces; keep_sidebar switch + the app's sidebar name; + UG doctype names for the list-page look; fresh Form Look colours - page tint, soft tint, heading colour, coloured section edges switch; Form Look: field box colours / radius and the Styled UG Forms switch; 2026-12-15: phone_layout switch sent to the browser; 2026-12-11: Dashboard Size (%) added - user: smaller dashboard; new: UG Dashboard look and the site form switch from UG Settings, for the boot)
+# Last edited: 2026-12-19  (theme_subtab - colour of the site form's sub-tabs; setup_menu_section for the side menu; 2026-12-18: report switches - fit columns, widest column, column search row; 2026-12-17: ug_reports - report look on UG reports + reports in the UG menu; ug_doctypes - UG doctypes + doctypes linked from the UG side menu; theme_font_scale - font size % on UG screens; full_width switch, UG pages / workspaces; keep_sidebar switch + the app's sidebar name; + UG doctype names for the list-page look; fresh Form Look colours - page tint, soft tint, heading colour, coloured section edges switch; Form Look: field box colours / radius and the Styled UG Forms switch; 2026-12-15: phone_layout switch sent to the browser; 2026-12-11: Dashboard Size (%) added - user: smaller dashboard; new: UG Dashboard look and the site form switch from UG Settings, for the boot)
 # Copyright (c) 2026, huda and contributors
 """2026-12-11: UG Settings -> Dashboard Look (colours, tint, radius, fonts of the UG Dashboard page) and
 "Site Form: Hide Tabs of Later Stages". Nothing in code: underground.js turns these into --ug-* CSS variables."""
@@ -16,6 +16,7 @@ LOOK_FIELDS = ["theme_brand", "theme_brand_dark", "theme_brand_soft", "theme_bra
                "theme_input_border", "theme_input_bg", "theme_readonly_bg", "theme_label", "theme_input_radius",
                "theme_input_hover", "theme_input_ring", "theme_form_accent", "theme_form_line",  # 2026-12-16: Frappe UI look
                "theme_form_page_bg", "theme_form_soft", "theme_form_heading",  # 2026-12-17: fresh colours - page, tint, headings
+               "theme_subtab",  # 2026-12-19: user - sub-tabs in their own colour (not the brand blue)
                "theme_font_scale"]  # 2026-12-17: user - bigger default fonts on UG screens (%)
 
 

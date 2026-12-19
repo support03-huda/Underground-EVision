@@ -6,7 +6,7 @@
  "engine": "InnoDB",
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-16 17:00:00.000000",
+ "modified": "2026-12-19 19:30:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "owner": "Administrator",
@@ -273,6 +273,14 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "approved_on",
+   "fieldtype": "Datetime",
+   "label": "Approved On",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
+  },
+  {
    "fieldname": "extensions",
    "fieldtype": "Int",
    "label": "Budget Extensions",
@@ -359,6 +367,7 @@
   "sec_budget",
   "original_budget",
   "approved_budget",
+  "approved_on",
   "extensions",
   "cb_budget",
   "amount_paid",

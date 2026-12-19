@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (approve_rate: not by the one who sent the rate; main_po_line read straight from the table - not masked for vendors; 2026-12-12: ROW cost from the ROW rate only - ROW Application removed)
+# Last edited: 2026-12-19  (slab_to_request_first - slabs requested in order, Mobilisation first, none skipped; approve_rate: not by the one who sent the rate; main_po_line read straight from the table - not masked for vendors; 2026-12-12: ROW cost from the ROW rate only - ROW Application removed)
 # Copyright (c) 2026, huda and contributors
 """Vendor billing (2026-11-25): the vendor cost of a site (Vendor Rate x Total Length) is paid in slabs,
 each a percent of the whole cost (percents in UG Settings):
@@ -202,6 +202,20 @@ def refresh_commercial(name, exclude_payment=None):
 
 
 @frappe.whitelist()
+def slab_to_request_first(commercial, slab, exclude=None):
+	"""2026-12-19: user - "first the mobilisation payment is requested; we can't jump to other slabs - it is slab wise". The
+	earliest slab (SLABS order) before this one that has no submitted request yet, else None. Slabs whose percent is 0 in
+	UG Settings are not counted (nothing to request)."""
+	if slab not in SLABS:
+		return None
+	percents = slab_percents()
+	taken = requested(commercial, exclude=exclude)  # 2026-12-19: submitted requests of this site's commercial
+	for earlier in SLABS[:SLABS.index(slab)]:
+		if flt(percents.get(earlier)) and not flt(taken.get(earlier, {}).get("requested")):
+			return earlier  # 2026-12-19: this one must be requested first
+	return None
+
+
 def check_request(commercial, slab, amount=0, payment=None):
 	"""2026-11-25: what a payment request may take today: {amount, eligible, requested, can_request, condition}."""
 	doc = frappe.get_doc("UG Vendor Commercial", commercial)
