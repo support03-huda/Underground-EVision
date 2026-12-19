@@ -1,4 +1,4 @@
-# Last edited: 2026-12-12  (ROW cost from the ROW rate only - ROW Application removed)
+# Last edited: 2026-12-19  (main_po_line read straight from the table - not masked for vendors; 2026-12-12: ROW cost from the ROW rate only - ROW Application removed)
 # Copyright (c) 2026, huda and contributors
 """Vendor billing (2026-11-25): the vendor cost of a site (Vendor Rate x Total Length) is paid in slabs,
 each a percent of the whole cost (percents in UG Settings):
@@ -106,8 +106,12 @@ def site_data(site):
 
 def main_po_line(site):
 	"""2026-11-25: the biggest live PO line of the site, for PO Unit / Qty / Rate."""
-	rows = frappe.get_all("UG PO Line", filters={"parent": site, "parenttype": "UG Site", "superseded": 0},
-	                      fields=["uom", "qty", "rate", "amount"], order_by="amount desc", limit=1)
+	# 2026-12-19: straight from the table - get_all masks PO rate / amount for a vendor (UG Site money masking), and a
+	# payment request raised by the vendor would then store a PO rate of 0 on the Site Commercial
+	line = frappe.qb.DocType("UG PO Line")
+	rows = (frappe.qb.from_(line).select(line.uom, line.qty, line.rate, line.amount)
+	        .where((line.parent == site) & (line.parenttype == "UG Site") & (line.superseded == 0))
+	        .orderby(line.amount, order=frappe.qb.desc).limit(1).run(as_dict=True))
 	return rows[0] if rows else frappe._dict()
 
 

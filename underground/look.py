@@ -1,9 +1,11 @@
-# Last edited: 2026-12-18  (report switches - fit columns, widest column, column search row; 2026-12-17: ug_reports - report look on UG reports + reports in the UG menu; ug_doctypes - UG doctypes + doctypes linked from the UG side menu; theme_font_scale - font size % on UG screens; full_width switch, UG pages / workspaces; keep_sidebar switch + the app's sidebar name; + UG doctype names for the list-page look; fresh Form Look colours - page tint, soft tint, heading colour, coloured section edges switch; Form Look: field box colours / radius and the Styled UG Forms switch; 2026-12-15: phone_layout switch sent to the browser; 2026-12-11: Dashboard Size (%) added - user: smaller dashboard; new: UG Dashboard look and the site form switch from UG Settings, for the boot)
+# Last edited: 2026-12-19  (setup_menu_section for the side menu; 2026-12-18: report switches - fit columns, widest column, column search row; 2026-12-17: ug_reports - report look on UG reports + reports in the UG menu; ug_doctypes - UG doctypes + doctypes linked from the UG side menu; theme_font_scale - font size % on UG screens; full_width switch, UG pages / workspaces; keep_sidebar switch + the app's sidebar name; + UG doctype names for the list-page look; fresh Form Look colours - page tint, soft tint, heading colour, coloured section edges switch; Form Look: field box colours / radius and the Styled UG Forms switch; 2026-12-15: phone_layout switch sent to the browser; 2026-12-11: Dashboard Size (%) added - user: smaller dashboard; new: UG Dashboard look and the site form switch from UG Settings, for the boot)
 # Copyright (c) 2026, huda and contributors
 """2026-12-11: UG Settings -> Dashboard Look (colours, tint, radius, fonts of the UG Dashboard page) and
 "Site Form: Hide Tabs of Later Stages". Nothing in code: underground.js turns these into --ug-* CSS variables."""
 
 import frappe
+
+from underground.utils import get_setting  # 2026-12-19: value with its starting default
 from frappe.utils import cint
 
 LOOK_FIELDS = ["theme_brand", "theme_brand_dark", "theme_brand_soft", "theme_brand_bright", "theme_page_bg", "theme_card_bg",
@@ -52,6 +54,7 @@ def ui_settings():
 	        "report_col_max_width": cint(s.get("report_col_max_width")),
 	        "report_column_search": cint(s.get("report_column_search")),
 	        "report_column_totals": cint(s.get("report_column_totals")),  # 2026-12-18: Total row at the foot shown or not
+	        "setup_menu_section": get_setting("setup_menu_section"),  # 2026-12-19: Setup section of the side menu (by role)
 	        "doctypes": ug_doctypes(),  # 2026-12-17: UG doctypes + ERPNext doctypes in the UG side menu - they get the look
 	        # 2026-12-17: user - ERPNext pages opened from UG keep the Underground side menu (switch + this app's sidebar name)
 	        "keep_sidebar": cint(s.get("keep_ug_sidebar")),

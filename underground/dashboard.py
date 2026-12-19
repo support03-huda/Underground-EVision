@@ -1,4 +1,4 @@
-# Last edited: 2026-12-15  (ROW tab: budget / paid / pending / available totals and ROW approvals waiting; 2026-12-14: PM names from Employee; ROW Application removed: ROW tab and To do from the sites' ROW tables)
+# Last edited: 2026-12-19  (money / ROW money / Finance only for the UG Settings dashboard money roles; 2026-12-15: ROW tab: budget / paid / pending / available totals and ROW approvals waiting; 2026-12-14: PM names from Employee; ROW Application removed: ROW tab and To do from the sites' ROW tables)
 # Copyright (c) 2026, huda and contributors
 """Data for the UG Dashboard page (underground/page/ug_dashboard): KPI cards, money, site map,
 stage and ageing charts, area table, weekly progress and the "needs attention" lists. Everything
@@ -8,7 +8,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, add_months, cint, flt, get_first_day, get_first_day_of_week, getdate, today
 
-from underground.utils import get_setting
+from underground.utils import can, get_setting
 
 SITE_FIELDS = [
 	"name", "node_id", "node_name", "zone", "work_type", "current_stage", "final_ug_status", "site_ageing",
@@ -51,18 +51,32 @@ def get_data(zone=None, work_type=None, project_manager=None, supervisor=None):
 	overdue_day = cint(get_setting("site_overdue_day")) or 150
 	limit_day = cint(get_setting("site_limit_day")) or 180
 
+	# 2026-12-19: role test - a vendor / PM saw PO values, ROW money and an empty Finance tab. Money goes out only to the
+	# roles of UG Settings -> See Money on Dashboard (ROW money: See ROW Money on Dashboard); Finance tab also needs
+	# UG Invoice read. The others get no amounts at all (not just hidden in the browser).
+	show = {"money": can("roles_dashboard_money"), "row_money": can("roles_dashboard_row_money")}
+	show["finance"] = show["money"] and bool(frappe.has_permission("UG Invoice", "read"))
+	row = row_summary(sites)
+	if not show["row_money"]:
+		row["money"] = {}  # 2026-12-19: ROW budget / paid totals left out
+	areas = area_table(sites, overdue_day)
+	if not show["money"]:
+		for a in areas:  # 2026-12-19: area PO value / billed left out
+			a.pop("po_value", None)
+			a.pop("billed", None)
 	return {
+		"show": show,  # 2026-12-19: what the browser may draw
 		"kpis": kpis(sites, active, overdue_day, limit_day),
-		"money": money(sites),
+		"money": money(sites) if show["money"] else {},
 		"stages": stage_counts(active),
 		"ageing": ageing(active, overdue_day, limit_day),
 		"work_types": count_by(active, "work_type"),
-		"areas": area_table(sites, overdue_day),
+		"areas": areas,
 		"map": map_points(sites, overdue_day),
 		"progress": weekly_progress(names),
 		"attention": attention(active, names, overdue_day),
-		"row": row_summary(sites),
-		"finance": finance(names),  # 2026-11-24: Finance tab from the invoices / payments themselves
+		"row": row,
+		"finance": finance(names) if show["finance"] else None,  # 2026-11-24: Finance tab from the invoices / payments themselves
 		"filters": filters,
 		"limit_day": limit_day,
 		"overdue_day": overdue_day,
@@ -396,7 +410,8 @@ def weekly_progress(names):
 	start = get_first_day_of_week(add_days(today(), -7 * (WEEKS - 1)))
 	weeks = [add_days(start, 7 * i) for i in range(WEEKS)]
 	td, blowing = [0.0] * WEEKS, [0.0] * WEEKS
-	if names:
+	# 2026-12-19: role test - Accounts cannot read Daily Progress and the whole dashboard failed; such roles get an empty chart
+	if names and frappe.has_permission("UG Daily Progress", "read"):
 		rows = frappe.get_list(
 			"UG Daily Progress",
 			fields=["progress_date", "td_km", "cable_blowing_km"],
@@ -454,5 +469,5 @@ def attention(active, names, overdue_day):
 				order_by="requested_on asc",
 				limit_page_length=8,
 			)
-		] if frappe.db.exists("DocType", "UG Material Request") else []
+		] if frappe.db.exists("DocType", "UG Material Request") and frappe.has_permission("UG Material Request", "read") else []  # 2026-12-19: only for roles that may read it
 	return result

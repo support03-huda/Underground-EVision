@@ -1,4 +1,4 @@
-# Last edited: 2026-12-18  (report_fit_columns / report_col_max_width / report_column_search defaults; 2026-12-17: wo_max_nodes default 6; roles_airtel_material_order - told to order material from Airtel; 2026-12-16: roles_punch_point_verify (PM / FF1 team); Approve Material Request role list; DPR photos too far from the site are refused, like survey photos; survey photos farther than Photo Max Distance (now 200 m) from the KMZ route are refused; route measured along the line; UG ROW Manager sees all sites; ROW money role lists: ROW Manager / COO / CFO / Accounts); 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
+# Last edited: 2026-12-19  (roles_dashboard_money / roles_dashboard_row_money / roles_setup_menu; 2026-12-18: report_fit_columns / report_col_max_width / report_column_search defaults; 2026-12-17: wo_max_nodes default 6; roles_airtel_material_order - told to order material from Airtel; 2026-12-16: roles_punch_point_verify (PM / FF1 team); Approve Material Request role list; DPR photos too far from the site are refused, like survey photos; survey photos farther than Photo Max Distance (now 200 m) from the KMZ route are refused; route measured along the line; UG ROW Manager sees all sites; ROW money role lists: ROW Manager / COO / CFO / Accounts); 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
 # Copyright (c) 2026, huda and contributors
 """Shared helpers for the UG Fiber ERP: settings, stage SLA and alert recipients."""
 
@@ -38,6 +38,7 @@ SETTINGS_DEFAULTS = {
 	"report_col_max_width": 280,
 	"report_column_search": 0,
 	"report_column_totals": 0,  # 2026-12-18: user - "remove the column totals of all reports"
+	"setup_menu_section": "Setup",  # 2026-12-19: the side menu section shown only to UG Settings -> See Setup in the Side Menu
 }
 
 # Roles that see every site. Anyone else (UG Project Manager, UG Survey / Execution Team, UG Vendor) sees
@@ -237,6 +238,13 @@ ROLE_DEFAULTS = {
 	"roles_row_coo": ["UG COO", "UG Admin"],
 	"roles_row_cfo": ["UG CFO", "UG Admin"],
 	"roles_row_accounts": ["UG Accounts", "UG Admin"],
+	# 2026-12-19: role test - who sees money on the UG Dashboard (PO value, billing, Finance tab) and ROW money
+	"roles_dashboard_money": ["UG Admin", "UG COO", "UG CFO", "UG Group Director", "UG Group Advisor",
+	                          "UG Management Representative", "UG Accounts", "UG Billing Invoicing"],
+	"roles_dashboard_row_money": ["UG Admin", "UG COO", "UG CFO", "UG Group Director", "UG Group Advisor",
+	                              "UG Management Representative", "UG Accounts", "UG ROW Manager"],
+	# 2026-12-19: role test - who sees the Setup part of the Underground side menu (UG Settings, masters)
+	"roles_setup_menu": ["UG Admin", "UG MIS"],
 }
 
 

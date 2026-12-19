@@ -770,6 +770,7 @@
   {
    "fieldname": "mo_rate",
    "fieldtype": "Currency",
+   "mask": 1,
    "label": "MO Rate",
    "permlevel": 1
   },
@@ -780,18 +781,21 @@
   {
    "fieldname": "mo_po_amount",
    "fieldtype": "Currency",
+   "mask": 1,
    "label": "MO Amount (without GST)",
    "permlevel": 1
   },
   {
    "fieldname": "mo_gst",
    "fieldtype": "Currency",
+   "mask": 1,
    "label": "MO GST",
    "permlevel": 1
   },
   {
    "fieldname": "mo_amount_with_gst",
    "fieldtype": "Currency",
+   "mask": 1,
    "label": "MO Amount (with GST)",
    "permlevel": 1
   },
@@ -871,6 +875,7 @@
   {
    "fieldname": "po_amount",
    "fieldtype": "Currency",
+   "mask": 1,
    "label": "PO Amount",
    "read_only": 1,
    "no_copy": 1,
@@ -1580,6 +1585,7 @@
   {
    "fieldname": "row_projected_cost",
    "fieldtype": "Currency",
+   "mask": 1,
    "label": "ROW Amount (Total Projected ROW Cost)",
    "permlevel": 4,
    "read_only": 1
@@ -1594,6 +1600,7 @@
   {
    "fieldname": "row_approved_budget",
    "fieldtype": "Currency",
+   "mask": 1,
    "permlevel": 4,
    "label": "Approved ROW Budget",
    "options": "INR",
@@ -1607,6 +1614,7 @@
   {
    "fieldname": "row_paid",
    "fieldtype": "Currency",
+   "mask": 1,
    "permlevel": 4,
    "label": "ROW Paid",
    "options": "INR",
@@ -1615,6 +1623,7 @@
   {
    "fieldname": "row_pending",
    "fieldtype": "Currency",
+   "mask": 1,
    "permlevel": 4,
    "label": "Pending Payment Requests",
    "options": "INR",
@@ -1628,6 +1637,7 @@
   {
    "fieldname": "row_available",
    "fieldtype": "Currency",
+   "mask": 1,
    "permlevel": 4,
    "label": "Available ROW Budget",
    "options": "INR",
@@ -1636,6 +1646,7 @@
   {
    "fieldname": "row_refundable_paid",
    "fieldtype": "Currency",
+   "mask": 1,
    "permlevel": 4,
    "label": "Refundable Paid (SD / BG)",
    "options": "INR",
@@ -1644,6 +1655,7 @@
   {
    "fieldname": "row_airtel_paid",
    "fieldtype": "Currency",
+   "mask": 1,
    "permlevel": 4,
    "label": "Paid by Airtel",
    "options": "INR",
@@ -3316,6 +3328,7 @@
   {
    "fieldname": "row_rate_per_m",
    "fieldtype": "Currency",
+   "mask": 1,
    "label": "Rate / m",
    "options": "INR",
    "permlevel": 4
@@ -3359,7 +3372,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-17 16:00:00.000000",
+ "modified": "2026-12-19 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",
@@ -3368,6 +3381,7 @@
  "permissions": [
   {
    "role": "System Manager",
+   "mask": 1,
    "read": 1,
    "report": 1,
    "print": 1,
@@ -3380,6 +3394,7 @@
   },
   {
    "role": "System Manager",
+   "mask": 1,
    "read": 1,
    "write": 1,
    "permlevel": 1
@@ -3398,6 +3413,7 @@
   },
   {
    "role": "System Manager",
+   "mask": 1,
    "read": 1,
    "write": 1,
    "permlevel": 4
@@ -3428,6 +3444,7 @@
   },
   {
    "role": "UG Admin",
+   "mask": 1,
    "read": 1,
    "report": 1,
    "print": 1,
@@ -3440,6 +3457,7 @@
   },
   {
    "role": "UG Admin",
+   "mask": 1,
    "read": 1,
    "write": 1,
    "permlevel": 1
@@ -3458,6 +3476,7 @@
   },
   {
    "role": "UG Admin",
+   "mask": 1,
    "read": 1,
    "write": 1,
    "permlevel": 4
@@ -3488,6 +3507,7 @@
   },
   {
    "role": "UG COO",
+   "mask": 1,
    "read": 1,
    "report": 1,
    "print": 1,
@@ -3496,6 +3516,7 @@
   },
   {
    "role": "UG COO",
+   "mask": 1,
    "read": 1,
    "permlevel": 1
   },
@@ -3511,6 +3532,7 @@
   },
   {
    "role": "UG COO",
+   "mask": 1,
    "read": 1,
    "permlevel": 4
   },
@@ -3536,6 +3558,7 @@
   },
   {
    "role": "UG Management Representative",
+   "mask": 1,
    "read": 1,
    "report": 1,
    "print": 1,
@@ -3544,6 +3567,7 @@
   },
   {
    "role": "UG Management Representative",
+   "mask": 1,
    "read": 1,
    "permlevel": 1
   },
@@ -3559,6 +3583,7 @@
   },
   {
    "role": "UG Management Representative",
+   "mask": 1,
    "read": 1,
    "permlevel": 4
   },
@@ -3584,6 +3609,7 @@
   },
   {
    "role": "UG Billing Invoicing",
+   "mask": 1,
    "read": 1,
    "report": 1,
    "print": 1,
@@ -3592,6 +3618,7 @@
   },
   {
    "role": "UG Billing Invoicing",
+   "mask": 1,
    "read": 1,
    "permlevel": 1
   },
@@ -3608,6 +3635,7 @@
   },
   {
    "role": "UG Billing Invoicing",
+   "mask": 1,
    "read": 1,
    "permlevel": 4
   },
@@ -3634,6 +3662,7 @@
   },
   {
    "role": "UG MIS",
+   "mask": 1,
    "read": 1,
    "report": 1,
    "print": 1,
@@ -3644,6 +3673,7 @@
   },
   {
    "role": "UG MIS",
+   "mask": 1,
    "read": 1,
    "write": 1,
    "permlevel": 1
@@ -3662,6 +3692,7 @@
   },
   {
    "role": "UG MIS",
+   "mask": 1,
    "read": 1,
    "permlevel": 4
   },
@@ -3683,6 +3714,7 @@
   },
   {
    "role": "UG Project Manager",
+   "mask": 1,
    "read": 1,
    "report": 1,
    "print": 1,
@@ -3691,6 +3723,7 @@
   },
   {
    "role": "UG Project Manager",
+   "mask": 1,
    "read": 1,
    "permlevel": 1
   },
@@ -3707,6 +3740,7 @@
   },
   {
    "role": "UG Project Manager",
+   "mask": 1,
    "read": 1,
    "permlevel": 4
   },
@@ -3730,6 +3764,7 @@
   },
   {
    "role": "UG FF1 ATC",
+   "mask": 1,
    "read": 1,
    "report": 1,
    "print": 1,
@@ -3738,6 +3773,7 @@
   },
   {
    "role": "UG FF1 ATC",
+   "mask": 1,
    "read": 1,
    "permlevel": 1
   },
@@ -3753,6 +3789,7 @@
   },
   {
    "role": "UG FF1 ATC",
+   "mask": 1,
    "read": 1,
    "write": 1,
    "permlevel": 4
@@ -3775,6 +3812,7 @@
   },
   {
    "role": "UG Material",
+   "mask": 1,
    "read": 1,
    "report": 1,
    "print": 1,
@@ -3783,6 +3821,7 @@
   },
   {
    "role": "UG Material",
+   "mask": 1,
    "read": 1,
    "permlevel": 1
   },
@@ -3798,6 +3837,7 @@
   },
   {
    "role": "UG Material",
+   "mask": 1,
    "read": 1,
    "permlevel": 4
   },
@@ -3819,6 +3859,7 @@
   },
   {
    "role": "UG CFO",
+   "mask": 1,
    "read": 1,
    "report": 1,
    "print": 1,
@@ -3826,6 +3867,7 @@
   },
   {
    "role": "UG CFO",
+   "mask": 1,
    "read": 1,
    "permlevel": 1
   },
@@ -3841,6 +3883,7 @@
   },
   {
    "role": "UG CFO",
+   "mask": 1,
    "read": 1,
    "permlevel": 4
   },
@@ -3866,6 +3909,7 @@
   },
   {
    "role": "UG Accounts",
+   "mask": 1,
    "read": 1,
    "report": 1,
    "print": 1,
@@ -3874,6 +3918,7 @@
   },
   {
    "role": "UG Accounts",
+   "mask": 1,
    "read": 1,
    "permlevel": 1
   },
@@ -3884,6 +3929,7 @@
   },
   {
    "role": "UG Accounts",
+   "mask": 1,
    "read": 1,
    "permlevel": 4
   },
@@ -4005,6 +4051,7 @@
   },
   {
    "role": "UG Survey Team",
+   "mask": 1,
    "read": 1,
    "report": 1,
    "print": 1,
@@ -4013,6 +4060,7 @@
   },
   {
    "role": "UG Survey Team",
+   "mask": 1,
    "read": 1,
    "permlevel": 1
   },
@@ -4029,6 +4077,7 @@
   },
   {
    "role": "UG Survey Team",
+   "mask": 1,
    "read": 1,
    "permlevel": 4
   },
@@ -4049,6 +4098,7 @@
   },
   {
    "role": "UG Execution Team",
+   "mask": 1,
    "read": 1,
    "report": 1,
    "print": 1,
@@ -4057,6 +4107,7 @@
   },
   {
    "role": "UG Execution Team",
+   "mask": 1,
    "read": 1,
    "permlevel": 1
   },
@@ -4072,6 +4123,7 @@
   },
   {
    "role": "UG Execution Team",
+   "mask": 1,
    "read": 1,
    "permlevel": 4
   },
@@ -4099,6 +4151,7 @@
   },
   {
    "role": "UG Group Director",
+   "mask": 1,
    "read": 1,
    "report": 1,
    "print": 1,
@@ -4107,6 +4160,7 @@
   },
   {
    "role": "UG Group Director",
+   "mask": 1,
    "read": 1,
    "permlevel": 1
   },
@@ -4122,6 +4176,7 @@
   },
   {
    "role": "UG Group Director",
+   "mask": 1,
    "read": 1,
    "permlevel": 4
   },
@@ -4152,6 +4207,7 @@
   },
   {
    "role": "UG Group Advisor",
+   "mask": 1,
    "read": 1,
    "report": 1,
    "print": 1,
@@ -4160,6 +4216,7 @@
   },
   {
    "role": "UG Group Advisor",
+   "mask": 1,
    "read": 1,
    "permlevel": 1
   },
@@ -4175,6 +4232,7 @@
   },
   {
    "role": "UG Group Advisor",
+   "mask": 1,
    "read": 1,
    "permlevel": 4
   },
@@ -4200,6 +4258,7 @@
   },
   {
    "role": "UG ROW Manager",
+   "mask": 1,
    "read": 1,
    "report": 1,
    "print": 1,
@@ -4207,6 +4266,7 @@
   },
   {
    "role": "UG ROW Manager",
+   "mask": 1,
    "read": 1,
    "permlevel": 1
   },
@@ -4232,6 +4292,7 @@
   },
   {
    "role": "UG ROW Manager",
+   "mask": 1,
    "read": 1,
    "write": 1,
    "permlevel": 4

@@ -115,6 +115,10 @@
   "roles_row_coo",
   "roles_row_cfo",
   "roles_row_accounts",
+  "roles_dashboard_money",
+  "roles_dashboard_row_money",
+  "roles_setup_menu",
+  "setup_menu_section",
   "sec_leave",
   "leave_approver",
   "home_location_approver",
@@ -1018,6 +1022,30 @@
    "options": "UG Role Item"
   },
   {
+   "fieldname": "roles_dashboard_money",
+   "fieldtype": "Table MultiSelect",
+   "label": "See Money on Dashboard",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_dashboard_row_money",
+   "fieldtype": "Table MultiSelect",
+   "label": "See ROW Money on Dashboard",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "roles_setup_menu",
+   "fieldtype": "Table MultiSelect",
+   "label": "See Setup in the Side Menu",
+   "options": "UG Role Item"
+  },
+  {
+   "fieldname": "setup_menu_section",
+   "fieldtype": "Data",
+   "label": "Setup Section Name in the Side Menu",
+   "default": "Setup"
+  },
+  {
    "fieldname": "sec_form_look",
    "fieldtype": "Section Break",
    "label": "Form Look (UG forms)",
@@ -1147,7 +1175,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-18 12:00:00.000000",
+ "modified": "2026-12-19 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

@@ -5,7 +5,7 @@
  "doctype": "Page",
  "icon": "package",
  "idx": 0,
- "modified": "2026-12-01 20:00:00.000000",
+ "modified": "2026-12-19 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "ug-inventory",
@@ -35,9 +35,6 @@
   },
   {
    "role": "UG CFO"
-  },
-  {
-   "role": "UG Accounts"
   },
   {
    "role": "UG Group Director"

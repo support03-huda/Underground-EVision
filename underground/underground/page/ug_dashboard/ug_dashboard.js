@@ -1,4 +1,4 @@
-// Last edited: 2026-12-15  (ROW tab money cards: budget / paid / pending / available / approvals; 2026-12-14: PM / supervisor filters by the Employee's UG Designation; Project Manager links to Employee; ROW tab and To do from the sites' ROW tables - ROW Application removed; 2026-12-11: map loads Leaflet first (live fix); "Welcome, <user name>" in the hero (user); built to the user's dashboard design: hero with route line and T&D ring, pill tabs, labelled
+// Last edited: 2026-12-19  (money / ROW money / Finance tab only for the dashboard money roles; Finance chart crash fixed; 2026-12-15: ROW tab money cards: budget / paid / pending / available / approvals; 2026-12-14: PM / supervisor filters by the Employee's UG Designation; Project Manager links to Employee; ROW tab and To do from the sites' ROW tables - ROW Application removed; 2026-12-11: map loads Leaflet first (live fix); "Welcome, <user name>" in the hero (user); built to the user's dashboard design: hero with route line and T&D ring, pill tabs, labelled
 // filters, tinted KPI / attention cards, empty panels, SVG weekly progress, compact To do; colours from UG Settings ->
 // Dashboard Look; no day limits in code; 2026-12-01: satellite labels from Esri)
 // Copyright (c) 2026, huda and contributors
@@ -83,6 +83,10 @@ class UGDashboard {
 			this.data = message;
 			this.loaded = true;
 			this.rendered = {};
+			// 2026-12-19: role test - Finance tab only when the server says this user may see it (dashboard money roles)
+			const show = message.show || {};
+			this.$body.find('.ugd-tab-btn[data-tab="finance"]').toggle(!!show.finance);
+			if (!show.finance && this.tab === "finance") this.tab = "overview";  // 2026-12-19: a saved Finance tab falls back
 			this.render_head();
 			this.show_tab(this.tab);
 		});
@@ -630,7 +634,8 @@ class UGDashboard {
 		$tab.find(".ugd-fin-top .ugd-list-row").on("click", (e) => frappe.set_route("Form", "UG Invoice", top[$(e.currentTarget).data("i")].name));
 
 		const $fc = (name) => $tab.find(`.ugd-chart[data-c="${name}"]`);
-		const mo = f.months || { labels: [], billed: [], received: [], penalty: [], reward: [] };
+		// 2026-12-19: role test - "months" came as {} for users without billing access and .concat crashed the tab
+		const mo = Object.assign({ labels: [], billed: [], received: [], penalty: [], reward: [] }, f.months || {});
 		const money_tip = { formatTooltipY: (v) => this.inr(v) };
 		if (mo.billed.concat(mo.received).some(Boolean)) {
 			this.chart($fc("fin-trend"), {
@@ -733,6 +738,7 @@ class UGDashboard {
 		// 2026-12-15: ROW money cards (approved budget, paid, pending, available, refundable SD/BG, Airtel paid,
 		// approvals waiting and payments to release); each card opens the matching ROW list
 		const m = r.money || {}, ap = r.approvals || {};
+		const row_money = !!(d.show || {}).row_money;  // 2026-12-19: ROW amounts only for UG Settings -> See ROW Money on Dashboard
 		const req = (f) => () => frappe.set_route("List", "UG ROW Payment Request", f || {});  // 2026-12-15: open requests list
 		[
 			[__("ROW Approved Budget"), this.inr(m.row_approved_budget), "wallet", "blue", __("budget + extensions"),
@@ -749,7 +755,7 @@ class UGDashboard {
 				req({ status: ["in", ["Pending COO", "Pending CFO"]] })],
 			[__("ROW Payments to Release"), this.num(ap.to_release || 0), "send", "red", __("approved, Accounts to pay"),
 				req({ status: "Approved", payment_status: "Unpaid" })],
-		].forEach(([label, value, icon, color, sub, open]) => {
+		].filter((_c, i) => row_money || i >= 6).forEach(([label, value, icon, color, sub, open]) => {  // 2026-12-19: first 6 are amounts
 			const $c = $(`<div class="ugd-card ugd-alert ${open ? "link" : ""}">
 				<div class="ugd-alert-top"><span class="ugd-alert-label">${this.esc(label)}</span>
 					<span class="ugd-dot-icon ${color}">${this.icon(icon, "sm")}</span></div>
@@ -843,8 +849,9 @@ class UGDashboard {
 		}
 		const max = Math.max(...areas.map((a) => a.active), 1);
 		const n = (v, color) => (v ? this.badge(v, color) : '<span class="ugd-zero">0</span>');
+		const money = !!(d.show || {}).money;  // 2026-12-19: PO Value / Billed columns only for the dashboard money roles
 		const head = [__("Area"), __("Active"), __("Completed"), __("Avg. Ageing"), __("Overdue"), __("ROW Pending"),
-			__("Open PP"), __("Billing Ready"), __("PO Value"), __("Billed")];
+			__("Open PP"), __("Billing Ready"), ...(money ? [__("PO Value"), __("Billed")] : [])];
 		const body = areas.map((a, i) => `<tr data-i="${i}">
 			<td><b>${this.esc(a.zone)}</b></td>
 			<td><div class="ugd-bar-cell"><span>${a.active}</span><div class="ugd-bar"><span style="width:${this.pct(a.active, max)}%"></span></div></div></td>
@@ -854,8 +861,7 @@ class UGDashboard {
 			<td class="num">${n(a.row_pending, "orange")}</td>
 			<td class="num">${n(a.open_pp, "pink")}</td>
 			<td class="num">${n(a.billing_ready, "green")}</td>
-			<td class="num">${this.inr(a.po_value)}</td>
-			<td class="num">${this.inr(a.billed)}</td>
+			${money ? `<td class="num">${this.inr(a.po_value)}</td><td class="num">${this.inr(a.billed)}</td>` : ""}
 		</tr>`).join("");
 		$tab.html(this.card(__("Area-wise"), `<div class="ugd-table-wrap"><table class="ugd-table">
 			<thead><tr>${head.map((h, i) => `<th class="${i ? "num" : ""}">${this.esc(h)}</th>`).join("")}</tr></thead>
