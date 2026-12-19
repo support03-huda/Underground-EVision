@@ -124,7 +124,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-10 18:00:00.000000",
+ "modified": "2026-12-19 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Payment Receipt",
@@ -169,6 +169,13 @@
   },
   {
    "role": "UG Management Representative",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "UG Group Advisor",
    "read": 1,
    "report": 1,
    "print": 1,

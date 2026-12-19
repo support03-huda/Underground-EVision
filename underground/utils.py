@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (dashboard tabs by role, roles_see_money, roles_erp_view, ROLE_HOME_DEFAULTS; roles_dashboard_money / roles_dashboard_row_money / roles_setup_menu; 2026-12-18: report_fit_columns / report_col_max_width / report_column_search defaults; 2026-12-17: wo_max_nodes default 6; roles_airtel_material_order - told to order material from Airtel; 2026-12-16: roles_punch_point_verify (PM / FF1 team); Approve Material Request role list; DPR photos too far from the site are refused, like survey photos; survey photos farther than Photo Max Distance (now 200 m) from the KMZ route are refused; route measured along the line; UG ROW Manager sees all sites; ROW money role lists: ROW Manager / COO / CFO / Accounts); 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
+# Last edited: 2026-12-19  (ROW tab without FF1 - user's table; dashboard tabs by role, roles_see_money, roles_erp_view, ROLE_HOME_DEFAULTS; roles_dashboard_money / roles_dashboard_row_money / roles_setup_menu; 2026-12-18: report_fit_columns / report_col_max_width / report_column_search defaults; 2026-12-17: wo_max_nodes default 6; roles_airtel_material_order - told to order material from Airtel; 2026-12-16: roles_punch_point_verify (PM / FF1 team); Approve Material Request role list; DPR photos too far from the site are refused, like survey photos; survey photos farther than Photo Max Distance (now 200 m) from the KMZ route are refused; route measured along the line; UG ROW Manager sees all sites; ROW money role lists: ROW Manager / COO / CFO / Accounts); 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
 # Copyright (c) 2026, huda and contributors
 """Shared helpers for the UG Fiber ERP: settings, stage SLA and alert recipients."""
 
@@ -253,8 +253,9 @@ ROLE_DEFAULTS = {
 	"roles_dash_map": ["UG Admin", "UG COO", "UG CFO", "UG Group Director", "UG Group Advisor",
 	                   "UG Management Representative", "UG MIS", "UG Project Manager", "UG ROW Manager", "UG Material",
 	                   "UG Execution Team", "UG Survey Team", "UG FF1 ATC", "UG Vendor"],
+	# 2026-12-19: user's "who should see what" table - FF1 has no ROW tab (ROW Manager / PM / management do)
 	"roles_dash_row": ["UG Admin", "UG COO", "UG CFO", "UG Group Director", "UG Group Advisor",
-	                   "UG Management Representative", "UG MIS", "UG Project Manager", "UG ROW Manager", "UG FF1 ATC"],
+	                   "UG Management Representative", "UG MIS", "UG Project Manager", "UG ROW Manager"],
 	"roles_dash_finance": ["UG Admin", "UG COO", "UG CFO", "UG Group Director", "UG Group Advisor",
 	                       "UG Management Representative", "UG Accounts", "UG Billing Invoicing"],
 	"roles_dash_areas": ["UG Admin", "UG COO", "UG CFO", "UG Group Director", "UG Group Advisor",
