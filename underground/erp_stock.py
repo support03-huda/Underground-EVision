@@ -1,4 +1,4 @@
-# Last edited: 2026-12-21  (boot: E-Invoice Document Type for the invoice form; 2026-12-19: one open Material Request per site - the system's draft is replaced by a hand-made one, dropped when no longer needed, the site's button opens the open draft; ug_site_material_from - forms with the Go to Site Material Tab button (UG Settings); Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
+# Last edited: 2026-12-21  (Material Approved By on a transfer filled from the approver of its Material Request; boot: E-Invoice Document Type for the invoice form; 2026-12-19: one open Material Request per site - the system's draft is replaced by a hand-made one, dropped when no longer needed, the site's button opens the open draft; ug_site_material_from - forms with the Go to Site Material Tab button (UG Settings); Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -458,9 +458,25 @@ def stock_entry_before_validate(doc, method=None):
 			row.allow_zero_valuation_rate = 1
 
 
+def set_material_approver(doc):
+	"""2026-12-21: user - "the name of who approved the material should come automatically in the material transfer".
+	Material Approved By (empty) gets the full name of who approved its Material Request (material_approval)."""
+	if doc.get("ug_approved_by") or not frappe.get_meta("Material Request").has_field("ug_approved_by"):
+		return
+	requests = list(dict.fromkeys(r.material_request for r in doc.items if r.get("material_request")))
+	from underground.material_approval import APPROVED
+
+	approvers = [frappe.db.get_value("Material Request", {"name": mr, "ug_approval_status": APPROVED}, "ug_approved_by")
+	             for mr in requests]  # 2026-12-21: only an approved request (the field also holds who rejected)
+	names = list(dict.fromkeys(frappe.utils.get_fullname(u) for u in approvers if u))  # 2026-12-21: one name each
+	if names:
+		doc.ug_approved_by = ", ".join(names)
+
+
 def stock_entry_validate(doc, method=None):
 	if not stock_enabled() or doc.flags.ug_migration:
 		return
+	set_material_approver(doc)  # 2026-12-21
 	sites = site_of_warehouse()
 	groups = item_groups()
 	# fibre cable used at a site is entered as meter readings on the site (Cable Laid), not here

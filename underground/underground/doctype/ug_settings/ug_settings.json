@@ -20,6 +20,7 @@
   "standard_trench_depth",
   "photo_max_distance_km",
   "approval_overdue_days",
+  "approve_each_level_separately",
   "sec_alerts",
   "kmz_due_day",
   "feasibility_due_day",
@@ -466,6 +467,12 @@
    "fieldname": "invoice_template",
    "fieldtype": "Attach",
    "label": "Invoice Excel Template"
+  },
+  {
+   "fieldname": "approve_each_level_separately",
+   "fieldtype": "Check",
+   "label": "Approve Each Level Separately",
+   "default": "0"
   },
   {
    "fieldname": "po_file_types",
@@ -1319,7 +1326,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-21 20:00:00.000000",
+ "modified": "2026-12-21 21:30:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

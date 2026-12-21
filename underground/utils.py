@@ -24,7 +24,8 @@ SETTINGS_DEFAULTS = {
 	"approval_due_days": 2,
 	"row_default_sla_days": 40,
 	"billing_40_after_days": 180,
-	"po_file_types": ".pdf, .doc, .docx",  # 2026-12-21: user - "PO should only get attached as PDF or Word"
+	"po_file_types": ".pdf, .doc, .docx",
+	"approve_each_level_separately": 0,  # 2026-12-21: 0 = one Approve click does every level the same user may approve  # 2026-12-21: user - "PO should only get attached as PDF or Word"
 	"einvoice_document_type": "Final Invoice / E-Invoice",  # 2026-12-19: invoice Documents row whose file gives IRN / Ack No / Ack Date
 	"airtel_vendor_name": "RKBG Infratech",  # 2026-12-01: was Evisions Teleinfra Pvt. Ltd.
 	"reco_customer_division": "TRANSPORT NETWORK GROUP",

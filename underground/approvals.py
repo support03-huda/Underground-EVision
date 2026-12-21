@@ -1,4 +1,4 @@
-# Last edited: 2026-12-17  (sites to order material from Airtel once the Job ID comes; 2026-12-16: Vendor Work Orders to send / approve; punch points to verify for the PM / FF1 team (UG Settings -> Verify Punch Point); Material Requests: the material team approves / rejects (not submitted by the PM); surveys: PM step on own sites, then the COO; ROW money in Pending Approvals and the Approval Inbox; 2026-12-10: Approval Inbox: Rejected section - assignments rejected by the COO / PM with the reason; PM not sent to the COO as a To Do)
+# Last edited: 2026-12-21  (one Approve click finishes every level the same user may approve - ROW money COO + CFO, survey PM + COO; UG Settings switch to keep one level per click; 2026-12-17: sites to order material from Airtel once the Job ID comes; 2026-12-16: Vendor Work Orders to send / approve; punch points to verify for the PM / FF1 team (UG Settings -> Verify Punch Point); Material Requests: the material team approves / rejects (not submitted by the PM); surveys: PM step on own sites, then the COO; ROW money in Pending Approvals and the Approval Inbox; 2026-12-10: Approval Inbox: Rejected section - assignments rejected by the COO / PM with the reason; PM not sent to the COO as a To Do)
 # Copyright (c) 2026, huda and contributors
 """2026-12-03: "Pending for my approval" on the Underground home page (Custom HTML Block "UG Pending Approvals").
 
@@ -485,7 +485,32 @@ def inbox_act(kind, doctype, name, action, remarks=None, sub=None):
 	if kind not in INBOX_KINDS or action not in ("approve", "reject", "send_back"):
 		frappe.throw(_("This action is not available here."))
 	_run(kind, doctype, name, action, (remarks or "").strip(), sub or None)
+	if action == "approve":
+		_finish_levels(kind, doctype, name, sub or None)  # 2026-12-21: the next level too, when it is the same user's
 	return "ok"
+
+
+def _finish_levels(kind, doctype, name, sub):
+	"""2026-12-21: user - "why do I have to press Approve twice?" - a ROW budget / payment / extension (COO then CFO) or a
+	survey (PM then COO) came back to the same user for its next level (Admin holds every role). After an approval, the
+	same item is approved again while it is still waiting for this user, one level each time. UG Settings -> Approve
+	Each Level Separately keeps the old way (one level per click)."""
+	from underground.utils import get_setting
+
+	if cint(get_setting("approve_each_level_separately")):
+		return
+	key = f"{kind}|{doctype}|{name}|{sub or ''}"  # 2026-12-21: same key as _item - only this item, not other steps of the doc
+	for _level in INBOX_KINDS:  # 2026-12-21: loop guard - never more rounds than there are kinds of approval
+		waiting = next((i for i in inbox_items() if i["key"] == key and "approve" in i["actions"]), None)
+		if not waiting:
+			return
+		frappe.db.savepoint("ug_next_level")
+		try:
+			_run(kind, doctype, name, "approve", "", sub)
+		except Exception:
+			frappe.db.rollback(save_point="ug_next_level")  # 2026-12-21: the earlier level stays approved
+			frappe.local.message_log = []
+			return
 
 
 @frappe.whitelist(methods=["POST"])
@@ -498,6 +523,7 @@ def inbox_approve_many(items):
 			if i.get("kind") not in INBOX_KINDS:
 				frappe.throw(_("This action is not available here."))
 			_run(i["kind"], i["doctype"], i["name"], "approve", "", i.get("sub"))
+			_finish_levels(i["kind"], i["doctype"], i["name"], i.get("sub"))  # 2026-12-21: every level of this user
 			done += 1
 		except Exception as e:
 			frappe.db.rollback(save_point="ug_inbox")
