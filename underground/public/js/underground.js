@@ -1,4 +1,4 @@
-// Last edited: 2026-12-19  (site's Material Request button opens the open request instead of making a second one; Go to Site Material Tab button on the material forms (UG Settings list); ug_open_site_tab - opens a site on a given tab; side menu Setup section only for the UG Settings setup roles; 2026-12-18: reports: columns fit their text, column search row hidden + button, Clear Filters, row count, footer help hidden; 2026-12-17: report look in the dashboard colours on UG reports + reports in the UG menu; list / form look also on the ERPNext doctypes in the UG side menu; picked side menu item highlighted in dashboard colours; Form + List look in the UG Dashboard colours; Form Look: fresh colours - tinted page, white section cards with coloured edges, tinted open tab and table heading; Form Look: UG forms in the Frappe UI style - white, grey-edged field boxes, focus ring, grey read-only boxes, near-black tabs / main button, framed tables - UG Settings switch; report filters / dialogs read dropdowns from the UG Dropdown master; ROW budget headline shows once; compact form layout on phones - UG Settings switch; 2026-12-11: Leaflet loaded when Frappe has not (live map fix); section cards + accent headings on every form (user); Save / main buttons in the accent like New UG Site (user); app-wide theme removed - only the Dashboard's colour variables are set; theme fonts and colour lookup for charts; print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
+// Last edited: 2026-12-21  (KMZ-only picker kept for every site loaded; ug_po_upload - PO upload window offers only UG Settings -> PO File Types; 2026-12-19: site's Material Request button opens the open request instead of making a second one; Go to Site Material Tab button on the material forms (UG Settings list); ug_open_site_tab - opens a site on a given tab; side menu Setup section only for the UG Settings setup roles; 2026-12-18: reports: columns fit their text, column search row hidden + button, Clear Filters, row count, footer help hidden; 2026-12-17: report look in the dashboard colours on UG reports + reports in the UG menu; list / form look also on the ERPNext doctypes in the UG side menu; picked side menu item highlighted in dashboard colours; Form + List look in the UG Dashboard colours; Form Look: fresh colours - tinted page, white section cards with coloured edges, tinted open tab and table heading; Form Look: UG forms in the Frappe UI style - white, grey-edged field boxes, focus ring, grey read-only boxes, near-black tabs / main button, framed tables - UG Settings switch; report filters / dialogs read dropdowns from the UG Dropdown master; ROW budget headline shows once; compact form layout on phones - UG Settings switch; 2026-12-11: Leaflet loaded when Frappe has not (live map fix); section cards + accent headings on every form (user); Save / main buttons in the accent like New UG Site (user); app-wide theme removed - only the Dashboard's colour variables are set; theme fonts and colour lookup for charts; print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
 // 2026-12-04: COO Approve / Reject and Ask Again from the Assignments board
 // Copyright (c) 2026, huda and contributors
 // Loaded on every desk page (hooks.app_include_js).
@@ -183,19 +183,28 @@ window.ug_new_material_request = ug_new_material_request;  // 2026-12-19: also f
 // options are hidden (the server also refuses any other file)
 window.ug_kmz_only = function (frm, fieldnames) {
 	fieldnames.forEach((fieldname) => {
-		const field = frm.fields_dict[fieldname];
-		if (!field) return;
-		field.df.options = {
+		const options = {
 			restrictions: { allowed_file_types: [".kmz"] },
 			disable_file_browser: true,
 			allow_web_link: false,
 			allow_take_photo: false,
 			allow_google_drive: false,
 		};
+		// 2026-12-21: user - "post survey KMZ should take only .kmz" - set only at setup, the options were lost when the form
+		// loaded a site (each record gets its own copy of the field), so the picker took any file. Now set on that copy too.
+		const own = frm.doc && frappe.meta.get_docfield(frm.doctype, fieldname, frm.doc.name);
+		if (own) own.options = options;
+		if (frm.fields_dict[fieldname]) frm.fields_dict[fieldname].df.options = options;
 	});
 };
-frappe.ui.form.on("UG Site", { setup: (frm) => ug_kmz_only(frm, ["kmz_file", "post_survey_kmz"]) });
-frappe.ui.form.on("UG Zone", { setup: (frm) => ug_kmz_only(frm, ["boundary_kmz"]) });
+frappe.ui.form.on("UG Site", {
+	setup: (frm) => ug_kmz_only(frm, ["kmz_file", "post_survey_kmz"]),
+	refresh: (frm) => ug_kmz_only(frm, ["kmz_file", "post_survey_kmz"]),  // 2026-12-21: again for each site loaded
+});
+frappe.ui.form.on("UG Zone", {
+	setup: (frm) => ug_kmz_only(frm, ["boundary_kmz"]),
+	refresh: (frm) => ug_kmz_only(frm, ["boundary_kmz"]),  // 2026-12-21: again for each zone loaded
+});
 
 // 2026-12-11: newer Frappe (live 16.65) no longer loads Leaflet with the desk - window.L was empty, the site map threw and
 // stopped the rest of the UG Site form (blank map, empty Create menu, PM box on every save). Load it when it is missing.
@@ -383,6 +392,14 @@ function ug_open_print(frm) {
 }
 // 2026-12-19: opens a UG Site on one of its tabs (the site form picks the tab up from sessionStorage - ug_site.js)
 const UG_OPEN_TAB_KEY = "ug_site_open_tab";
+// 2026-12-21: user - "PO should only get attached as PDF or Word". The upload window of a PO field offers only the types in
+// UG Settings -> PO File Types (boot ug_po_file_types); the server checks again on save (utils.check_file_type).
+window.ug_po_upload_options = () => ({ restrictions: { allowed_file_types: frappe.boot.ug_po_file_types || [] } });
+window.ug_po_upload = (frm, fields) => fields.forEach((f) => {
+	const df = frappe.meta.get_docfield(frm.doctype, f, frm.doc.name);  // 2026-12-21: this form's copy of the field
+	if (df) df.options = ug_po_upload_options();
+});
+
 window.ug_open_site_tab = (site, tab) => {
 	sessionStorage.setItem(UG_OPEN_TAB_KEY, JSON.stringify({ site, tab }));  // 2026-12-19: read once by the site form
 	frappe.set_route("Form", "UG Site", site);

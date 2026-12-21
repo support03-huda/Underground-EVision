@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-21  (PO / Mobilization PO / revised PO only as the UG Settings -> PO File Types (PDF / Word); 2026-12-19: Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -29,6 +29,8 @@ STAGES = [
 	"8 - FF1, PP, ATC",
 	"9 - Closure and Billing",
 ]
+# 2026-12-21: the PO attachments - only the file types in UG Settings -> PO File Types
+PO_ATTACH_FIELDS = ("po_copy", "mo_po_copy", "revised_po_copy")
 PO_LINE_FIELDS = ("line_item", "description", "qty", "uom", "civil_length", "optical_length", "rate", "amount")
 # Fields the site-linked records fetch and keep in step with the site.
 PROPAGATED_FIELDS = ("pm_user", "supervisor_user", "vendor_user", "node_id", "node_name")
@@ -92,6 +94,11 @@ class UGSite(Document):
 
 	def validate(self):
 		self.check_section_locks()  # 2026-12-01: first, before anything below changes a field
+		from underground.utils import check_file_type
+
+		for field in PO_ATTACH_FIELDS:  # 2026-12-21: user - "PO should only get attached as PDF or Word"
+			if self.get(field) and self.changed(field):
+				check_file_type(self.get(field), "po_file_types", _(self.meta.get_label(field)))
 		self.check_survey_owner()  # 2026-12-16: survey details only by the assigned survey person
 		# 2026-11-27: a removed KMZ / PO takes the details read from it (underground.cleanup)
 		from underground.cleanup import site_attachments
@@ -1386,6 +1393,9 @@ def attach_revised_po(site, file_url, received_on=None, po_type=None):
 	doc.check_permission("write")
 	if not doc.has_permlevel_access_to("po_copy", permission_type="write"):
 		frappe.throw(_("Only Back Office can attach a PO."), frappe.PermissionError)
+	from underground.utils import check_file_type
+
+	check_file_type(file_url, "po_file_types", _("Revised PO"))  # 2026-12-21: PDF / Word only (UG Settings)
 	data = read_po_copy(file_url, site=doc.name, node_id=doc.node_id)
 	if doc.node_id and data["node_id"] and not same_node(data["node_id"], doc.node_id):
 		frappe.throw(_("This PO is for node {0}, but this site is node {1}.").format(data["node_id"], doc.node_id))

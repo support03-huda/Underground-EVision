@@ -1,4 +1,4 @@
-// Last edited: 2026-12-19  (IRN, Ack No and Ack Date read from the tax invoice when it is attached in Documents; 2026-12-15: Submit button only for the invoice approver; 2026-12-11: Enter IRN by hand; Generate e-Invoice only when India Compliance e-Invoice is on; only submitted certificates in the ATC Certificate list; 2026-12-02: 2026-12-02: Generate e-Invoice through India Compliance)
+// Last edited: 2026-12-21  (tax invoice attached -> saved and read on the server, form reloads with IRN / Ack; IRN, Ack No and Ack Date read from the tax invoice when it is attached in Documents; 2026-12-15: Submit button only for the invoice approver; 2026-12-11: Enter IRN by hand; Generate e-Invoice only when India Compliance e-Invoice is on; only submitted certificates in the ATC Certificate list; 2026-12-02: 2026-12-02: Generate e-Invoice through India Compliance)
 // Copyright (c) 2026, huda and contributors
 
 const INV_METHOD = "underground.underground.doctype.ug_invoice.ug_invoice";
@@ -348,22 +348,45 @@ function ug_enter_irn(frm) {
 	dlg.show();
 }
 
-// 2026-12-19: user - "IRN number and date should get OCR'd from the tax invoice when we attach it; Ack No too". Attaching the
-// tax invoice row (UG Settings -> E-Invoice Document Type) reads the file on the server (einvoice_reader) and fills them.
+// 2026-12-19: user - "IRN number and date should get OCR'd from the tax invoice when we attach it; Ack No too".
+// 2026-12-21: a scanned invoice takes ~45 s to read, and a Save / Update in between lost the result in the browser. Now the
+// attached file is saved at once and read on the server in the background (einvoice_reader.queue_read / fill_invoice);
+// the form reloads when the IRN / Ack are in.
 frappe.ui.form.on("UG Invoice Document", {
 	attachment(frm, cdt, cdn) {
 		const row = locals[cdt][cdn];
-		if (!row.attachment) return;
-		frappe.call({ method: "underground.einvoice_reader.read_einvoice", args: { file_url: row.attachment, document_type: row.document_type } })
-			.then((r) => {  // 2026-12-19: no freeze - other documents return at once
-			const v = r.message || {};
-			const found = ["irn", "ack_no", "ack_date"].filter((f) => v[f]);  // 2026-12-19: only what was read
-			if (!found.length) {  // 2026-12-19: warn only for the tax invoice row (other documents are not read)
-				if (v.tax_invoice) frappe.show_alert({ message: __("IRN / Ack not found in this file - enter them by hand."), indicator: "orange" });
-				return;
-			}
-			found.forEach((f) => frm.set_value(f, v[f]));  // 2026-12-19: fills IRN / Ack No / Ack Date
-			frappe.show_alert({ message: __("Read from the tax invoice: {0}", [found.map((f) => __(frappe.meta.get_label(frm.doctype, f))).join(", ")]), indicator: "green" });
+		if (!row.attachment || frm.doc.irn || frm.is_new() || row.document_type !== (frappe.boot.ug_einvoice_document_type || row.document_type)) return;
+		frm.save(frm.doc.docstatus === 1 ? "Update" : "Save");  // 2026-12-21: saving starts the read (no wait in the browser)
+	},
+});
+frappe.ui.form.on("UG Invoice", {
+	signed_invoice(frm) {  // 2026-12-21: the Signed Invoice field is the same tax invoice - saving starts the read too
+		if (frm.doc.signed_invoice && !frm.doc.irn && !frm.is_new()) frm.save(frm.doc.docstatus === 1 ? "Update" : "Save");
+	},
+	setup(frm) {  // 2026-12-21: the background read is done -> reload this invoice and say what was found
+		frappe.realtime.on("ug_einvoice_read", (d) => {
+			if (!d || d.name !== frm.doc.name) return;
+			clearInterval(frm.ug_irn_poll);  // 2026-12-21: the push came - no more checking
+			frm.reload_doc();
+			frappe.show_alert(d.found && d.found.length
+				? { message: __("Read from the tax invoice: {0}", [d.found.map((f) => __(frappe.meta.get_label(frm.doctype, f))).join(", ")]), indicator: "green" }
+				: { message: __("IRN / Ack not found in this file - enter them by hand."), indicator: "orange" });
 		});
+	},
+	after_save(frm) {  // 2026-12-21: when live updates are not reaching the browser, check for the IRN every few seconds
+		const has_file = frm.doc.signed_invoice || (frm.doc.documents || []).some((r) => r.attachment
+			&& r.document_type === frappe.boot.ug_einvoice_document_type);
+		if (frm.doc.irn || !has_file) return;
+		clearInterval(frm.ug_irn_poll);
+		const step = 5000, tries = 36;  // 2026-12-21: every 5 s for up to 3 minutes (a scanned page takes ~15-45 s)
+		let n = 0;
+		frm.ug_irn_poll = setInterval(() => {
+			if (++n > tries || frm.doc.irn) return clearInterval(frm.ug_irn_poll);
+			frappe.db.get_value(frm.doctype, frm.doc.name, "irn").then(({ message }) => {
+				if (!message || !message.irn || frm.doc.irn) return;
+				clearInterval(frm.ug_irn_poll);
+				frm.reload_doc().then(() => frappe.show_alert({ message: __("IRN / Ack read from the tax invoice."), indicator: "green" }));
+			});
+		}, step);
 	},
 });

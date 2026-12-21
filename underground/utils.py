@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (einvoice_document_type default - the tax invoice row read for IRN / Ack; roles_approve_everything - UG Admin approves / rejects every step; check_not_own_entry - nobody approves their own entry; roles_receivable_report; ROW tab without FF1 - user's table; dashboard tabs by role, roles_see_money, roles_erp_view, ROLE_HOME_DEFAULTS; roles_dashboard_money / roles_dashboard_row_money / roles_setup_menu; 2026-12-18: report_fit_columns / report_col_max_width / report_column_search defaults; 2026-12-17: wo_max_nodes default 6; roles_airtel_material_order - told to order material from Airtel; 2026-12-16: roles_punch_point_verify (PM / FF1 team); Approve Material Request role list; DPR photos too far from the site are refused, like survey photos; survey photos farther than Photo Max Distance (now 200 m) from the KMZ route are refused; route measured along the line; UG ROW Manager sees all sites; ROW money role lists: ROW Manager / COO / CFO / Accounts); 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
+# Last edited: 2026-12-21  (po_file_types default + check_file_type - a PO is attached only as PDF / Word; 2026-12-19: einvoice_document_type default - the tax invoice row read for IRN / Ack; roles_approve_everything - UG Admin approves / rejects every step; check_not_own_entry - nobody approves their own entry; roles_receivable_report; ROW tab without FF1 - user's table; dashboard tabs by role, roles_see_money, roles_erp_view, ROLE_HOME_DEFAULTS; roles_dashboard_money / roles_dashboard_row_money / roles_setup_menu; 2026-12-18: report_fit_columns / report_col_max_width / report_column_search defaults; 2026-12-17: wo_max_nodes default 6; roles_airtel_material_order - told to order material from Airtel; 2026-12-16: roles_punch_point_verify (PM / FF1 team); Approve Material Request role list; DPR photos too far from the site are refused, like survey photos; survey photos farther than Photo Max Distance (now 200 m) from the KMZ route are refused; route measured along the line; UG ROW Manager sees all sites; ROW money role lists: ROW Manager / COO / CFO / Accounts); 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
 # Copyright (c) 2026, huda and contributors
 """Shared helpers for the UG Fiber ERP: settings, stage SLA and alert recipients."""
 
@@ -24,6 +24,7 @@ SETTINGS_DEFAULTS = {
 	"approval_due_days": 2,
 	"row_default_sla_days": 40,
 	"billing_40_after_days": 180,
+	"po_file_types": ".pdf, .doc, .docx",  # 2026-12-21: user - "PO should only get attached as PDF or Word"
 	"einvoice_document_type": "Final Invoice / E-Invoice",  # 2026-12-19: invoice Documents row whose file gives IRN / Ack No / Ack Date
 	"airtel_vendor_name": "RKBG Infratech",  # 2026-12-01: was Evisions Teleinfra Pvt. Ltd.
 	"reco_customer_division": "TRANSPORT NETWORK GROUP",
@@ -362,6 +363,28 @@ def setup_print_options():
 	                                          "default": "1", "insert_after": "with_letterhead"}]}, update=True)
 	if not frappe.db.exists("Singles", {"doctype": "Print Settings", "field": "ug_print_signature"}):
 		frappe.db.set_single_value("Print Settings", "ug_print_signature", 1)
+
+
+def file_types(setting):
+	"""2026-12-21: the file extensions listed in a UG Settings field (".pdf, .doc, .docx" -> [".pdf", ".doc", ".docx"])."""
+	import re
+
+	return [(t if t.startswith(".") else "." + t).lower() for t in re.split(r"[,;\s]+", get_setting(setting) or "") if t]
+
+
+def check_file_type(file_url, setting, label):
+	"""2026-12-21: stops a file whose type is not in the UG Settings list (e.g. PO File Types) - the upload window already
+	offers only those; this catches a file attached any other way."""
+	import os
+	from urllib.parse import urlparse
+
+	from frappe import _
+
+	allowed = file_types(setting)
+	ext = os.path.splitext(urlparse(file_url or "").path)[1].lower()
+	if file_url and allowed and ext not in allowed:
+		frappe.throw(_("{0} can only be a {1} file.").format(label, " / ".join(t.lstrip(".").upper() for t in allowed)),
+		             title=_("Wrong file type"))
 
 
 def get_setting(fieldname):

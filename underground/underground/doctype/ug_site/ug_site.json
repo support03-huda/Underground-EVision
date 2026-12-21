@@ -461,7 +461,7 @@
   {
    "fieldname": "po_copy",
    "fieldtype": "Attach",
-   "label": "Attach PO (PDF)",
+   "label": "Attach PO (PDF / Word)",
    "bold": 1,
    "read_only_depends_on": "eval:cint(doc.revised_po_count) > 0",
    "description": "Attach Airtel's first PO PDF: PO number, dates, node ID and PO lines fill in from it. A revised PO goes in with the Attach Revised PO button below; this one stays.",
@@ -737,7 +737,7 @@
   {
    "fieldname": "mo_po_copy",
    "fieldtype": "Attach",
-   "label": "Attach Mobilization PO (PDF)",
+   "label": "Attach Mobilization PO (PDF / Word)",
    "permlevel": 1
   },
   {
@@ -3400,7 +3400,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-19 20:00:00.000000",
+ "modified": "2026-12-21 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

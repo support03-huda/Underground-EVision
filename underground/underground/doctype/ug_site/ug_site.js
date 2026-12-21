@@ -1,4 +1,4 @@
-// Last edited: 2026-12-19  (Create -> Material Request opens the site's open request instead of a second one; opens on the tab asked by another form (Go to Site Material Tab / Open Site ROW Tab); ROW Budget card shows Approved On; sub-tabs in their own colour - UG Settings -> Sub-tab Colour; sub-tabs as pills, no line (user: underline looked ugly); FF1 / Punch Points tab in two sub-tabs - FF1 / Punch Points; ROW tab in two sub-tabs - ROW / ROW Budget & Payments, like Survey / SLD; Resend ROW Budget button when rejected / sent back; 2026-12-17: Vendor Work Order removed from the site - own sidebar item; ROW Budget & Payments as record cards with labelled amounts - no wrapping; 2026-12-16: Create -> Vendor Work Order once the execution vendor is assigned; Billing tab: Site Cost and Billing card - material per item, vendor, ROW, margin; punch point FF1 status removed; ROW Length x Rate / m once for the site - ROW Amount live; Material Request / Outward buttons only for who may use them - no permission popup; survey approval buttons for the PM, then the COO; punch point dialog Responsible Party from the dropdown master; survey details read-only except for the assigned survey person; PM / Supervisor / Vendor read-only once sent for approval, until rejected; 2026-12-15: ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-21  (clearing the PO / Mobilization PO no longer saves the site - it empties what the PO filled; 2026-12-19: Create -> Material Request opens the site's open request instead of a second one; opens on the tab asked by another form (Go to Site Material Tab / Open Site ROW Tab); ROW Budget card shows Approved On; sub-tabs in their own colour - UG Settings -> Sub-tab Colour; sub-tabs as pills, no line (user: underline looked ugly); FF1 / Punch Points tab in two sub-tabs - FF1 / Punch Points; ROW tab in two sub-tabs - ROW / ROW Budget & Payments, like Survey / SLD; Resend ROW Budget button when rejected / sent back; 2026-12-17: Vendor Work Order removed from the site - own sidebar item; ROW Budget & Payments as record cards with labelled amounts - no wrapping; 2026-12-16: Create -> Vendor Work Order once the execution vendor is assigned; Billing tab: Site Cost and Billing card - material per item, vendor, ROW, margin; punch point FF1 status removed; ROW Length x Rate / m once for the site - ROW Amount live; Material Request / Outward buttons only for who may use them - no permission popup; survey approval buttons for the PM, then the COO; punch point dialog Responsible Party from the dropdown master; survey details read-only except for the assigned survey person; PM / Supervisor / Vendor read-only once sent for approval, until rejected; 2026-12-15: ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -21,6 +21,8 @@ frappe.ui.form.on("UG Site", {
 	},
 
 	refresh(frm) {
+		ug_po_upload(frm, ["po_copy", "mo_po_copy", "revised_po_copy"]);  // 2026-12-21: PO upload - PDF / Word only (UG Settings)
+		frm.set_df_property("po_lines", "cannot_add_rows", 1);  // 2026-12-21: user - no Add Row in the PO tab (lines come from the PO)
 		// 2026-11-27: Route Name again from the KMZ (nearest named places along the route)
 		if (!frm.is_new() && frm.doc.kmz_map && frm.perm[0] && frm.perm[0].write) {
 			frm.add_custom_button(__("Fetch Route Name from KMZ"), () =>
@@ -119,6 +121,7 @@ frappe.ui.form.on("UG Site", {
 	},
 
 	po_copy(frm) {
+		if (!frm.doc.po_copy) return ug_clear_po(frm, UG_PO_FIELDS, "po_lines");  // 2026-12-21: Clear - empty, no save
 		if (!(frm.doc.po_copy || "").toLowerCase().endsWith(".pdf")) return;
 		frm._bulk_declined = false;
 		// The Attach field saves the form right after upload: skip that save and fill the form first,
@@ -128,6 +131,7 @@ frappe.ui.form.on("UG Site", {
 	},
 
 	mo_po_copy(frm) {
+		if (!frm.doc.mo_po_copy) return ug_clear_po(frm, UG_MO_PO_FIELDS);  // 2026-12-21: Clear - empty, no save
 		if (!(frm.doc.mo_po_copy || "").toLowerCase().endsWith(".pdf")) return;
 		// Like the PO: skip the Attach field's own save and fill the form; the next save logs it.
 		frm._skip_upload_save = true;
@@ -142,7 +146,8 @@ frappe.ui.form.on("UG Site", {
 		const dialog = new frappe.ui.Dialog({
 			title: __("Attach Revised PO"),
 			fields: [
-				{ fieldname: "file_url", fieldtype: "Attach", label: __("Revised PO (PDF)"), reqd: 1 },
+				{ fieldname: "file_url", fieldtype: "Attach", label: __("Revised PO (PDF / Word)"), reqd: 1,  // 2026-12-21: Word allowed too
+				  options: ug_po_upload_options() },  // 2026-12-21: PDF / Word only (UG Settings -> PO File Types)
 				{ fieldname: "received_on", fieldtype: "Date", label: __("Received On"), reqd: 1,
 				  default: frappe.datetime.get_today() },
 				{ fieldname: "po_type", fieldtype: "Select", label: __("PO Type"), default: "Auto detect",
@@ -348,6 +353,27 @@ function fill_from_mo_po(frm) {
 				}))
 			);
 		});
+	});
+}
+
+// 2026-12-21: user - "when I attach a PO and clear it, it gets saved automatically. It should clear, and all the data should
+// be removed." Frappe's Attach field saves the form after Clear; that save is stopped (validate -> _skip_upload_save) and
+// what the PO filled is emptied. Node ID and Work Type are emptied only on a new site (on a saved one they are the site's own).
+const UG_PO_FIELDS = ["po_number", "po_receipt_date", "po_start_date", "po_end_date", "po_rev_no", "po_rev_date",
+	"cwip_id", "nfa_no"];  // 2026-12-21: the fields fill_from_po fills
+const UG_PO_NEW_SITE_FIELDS = ["node_id", "work_type", "ibd_included"];  // 2026-12-21: also filled from the PO on a new site
+const UG_MO_PO_FIELDS = ["mo_po_number", "mo_po_date", "mo_po_amount", "mo_gst", "mo_amount_with_gst", "mo_qty", "mo_rate",
+	"mo_uom"];  // 2026-12-21: the fields fill_from_mo_po fills (ug_site.mobilization_values)
+function ug_clear_po(frm, fields, table) {
+	frm._skip_upload_save = true;  // 2026-12-21: stops the save the Attach field's Clear makes
+	setTimeout(() => { frm._skip_upload_save = false; }, 10000);  // 2026-12-21: only that one save, not a later real one
+	const all = table === "po_lines" && frm.is_new() ? fields.concat(UG_PO_NEW_SITE_FIELDS) : fields;
+	const values = {};
+	all.filter((f) => frm.fields_dict[f] && frm.doc[f]).forEach((f) => { values[f] = null; });  // 2026-12-21: only filled ones
+	if (table) frm.clear_table(table);  // 2026-12-21: the PO lines
+	frm.set_value(values).then(() => {
+		if (table) frm.refresh_field(table);
+		frappe.show_alert({ message: __("PO removed and its details cleared. Attach the right PO, then save."), indicator: "orange" });
 	});
 }
 

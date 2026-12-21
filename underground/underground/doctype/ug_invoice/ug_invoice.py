@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (issue (submit) not by the one who made the invoice; print_pdf shared with the Vendor Work Order; 2026-12-15: Billing does the after-issue work (IRN, portal) - only the approver submits; Invoice Date editable, filled with the day the invoice is made; ATOC certificate back - ATOC - Execution 40% is the same stage as ATC - Execution; Enter IRN by hand from the IRP portal, QR made here; earlier 2026-12-11: a Stage Bill needs a submitted ATC certificate)
+# Last edited: 2026-12-21  (tax invoice attached -> IRN / Ack read in the background after save; 2026-12-19: issue (submit) not by the one who made the invoice; print_pdf shared with the Vendor Work Order; 2026-12-15: Billing does the after-issue work (IRN, portal) - only the approver submits; Invoice Date editable, filled with the day the invoice is made; ATOC certificate back - ATOC - Execution 40% is the same stage as ATC - Execution; Enter IRN by hand from the IRP portal, QR made here; earlier 2026-12-11: a Stage Bill needs a submitted ATC certificate)
 # Copyright (c) 2026, huda and contributors
 """UG Invoice — Airtel UG invoicing as per the client's process:
 
@@ -19,6 +19,7 @@ import re
 import frappe
 
 from underground.utils import can, check_not_own_entry  # 2026-12-19: + approval safety
+from underground import einvoice_reader  # 2026-12-21: IRN / Ack read from the attached tax invoice
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import add_days, add_years, cint, flt, getdate, in_words, now_datetime, today
@@ -85,6 +86,7 @@ class UGInvoice(Document):
 		self.set_documents()
 		self.set_payment_fields()
 		self.set_status()
+		einvoice_reader.queue_read(self)  # 2026-12-21: a new tax invoice file -> IRN / Ack read in the background
 
 	def before_submit(self):
 		"""Submit = issue the invoice: number, invoice date (2026-12-12: as entered, else today), statutory checks.
@@ -126,6 +128,7 @@ class UGInvoice(Document):
 		self.set_documents()
 		self.set_payment_fields()
 		self.set_status()
+		einvoice_reader.queue_read(self)  # 2026-12-21: same after submit (Documents can be added then)
 
 	def on_update_after_submit(self):
 		self.link_certificate()

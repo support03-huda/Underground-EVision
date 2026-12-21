@@ -1,4 +1,4 @@
-# Last edited: 2026-12-10 (site PO lines keep CGST / SGST / IGST / SAC / GBPA)
+# Last edited: 2026-12-21 (PO file only as UG Settings -> PO File Types (PDF / Word); 2026-12-10: site PO lines keep CGST / SGST / IGST / SAC / GBPA)
 # Copyright (c) 2026, huda and contributors
 """Airtel PO — one Airtel purchase order. Attaching its PDF fills the header and lines
 (`read_po_file`); Create / Update Sites pushes the lines onto the UG Sites they name, creating
@@ -50,6 +50,11 @@ LINE_FIELDS = (
 
 class AirtelPO(Document):
 	def validate(self):
+		before = self.get_doc_before_save()
+		if self.po_file and (not before or before.po_file != self.po_file):  # 2026-12-21: PDF / Word only (UG Settings)
+			from underground.utils import check_file_type
+
+			check_file_type(self.po_file, "po_file_types", _("PO File"))
 		if self.replaces_po == self.name:
 			frappe.throw(_("A PO cannot replace itself."))
 		for line in self.lines:

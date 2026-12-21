@@ -55,6 +55,7 @@
   "state_code",
   "cb_pid1",
   "service_code",
+  "po_file_types",
   "sec_access",
   "restrict_downloads",
   "sec_invoice",
@@ -465,6 +466,12 @@
    "fieldname": "invoice_template",
    "fieldtype": "Attach",
    "label": "Invoice Excel Template"
+  },
+  {
+   "fieldname": "po_file_types",
+   "fieldtype": "Data",
+   "label": "PO File Types",
+   "default": ".pdf, .doc, .docx"
   },
   {
    "fieldname": "einvoice_document_type",
@@ -1312,7 +1319,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-19 21:00:00.000000",
+ "modified": "2026-12-21 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

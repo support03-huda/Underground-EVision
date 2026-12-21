@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (one open Material Request per site - the system's draft is replaced by a hand-made one, dropped when no longer needed, the site's button opens the open draft; ug_site_material_from - forms with the Go to Site Material Tab button (UG Settings); Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
+# Last edited: 2026-12-21  (boot: E-Invoice Document Type for the invoice form; 2026-12-19: one open Material Request per site - the system's draft is replaced by a hand-made one, dropped when no longer needed, the site's button opens the open draft; ug_site_material_from - forms with the Go to Site Material Tab button (UG Settings); Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -119,6 +119,14 @@ def boot_session(bootinfo):
 	from underground.utils import role_settings
 
 	bootinfo.ug_roles = role_settings()
+	# 2026-12-21: UG Settings -> E-Invoice Document Type - attaching this Documents row saves the invoice to read the IRN
+	from underground.utils import get_setting
+
+	bootinfo.ug_einvoice_document_type = get_setting("einvoice_document_type")
+	# 2026-12-21: UG Settings -> PO File Types - the PO upload window offers only these (underground.js ug_po_upload)
+	from underground.utils import file_types
+
+	bootinfo.ug_po_file_types = file_types("po_file_types")
 	# 2026-12-11: UG Settings -> Open Print View After Save / Submit (underground.js)
 	bootinfo.ug_print_after = frappe.get_all("UG DocType Item", filters={"parent": "UG Settings", "parenttype": "UG Settings",
 	                                                                  "parentfield": "print_after_doctypes"}, pluck="doc_type")
