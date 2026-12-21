@@ -45,6 +45,7 @@
   "sec_stage_hold",
   "stage_hold_on_alerts",
   "stage_hold_waiting_statuses",
+  "allow_work_while_stage_on_hold",
   "sec_stock",
   "allow_negative_stock",
   "return_due_days",
@@ -368,6 +369,12 @@
    "fieldname": "stage_hold_waiting_statuses",
    "fieldtype": "Small Text",
    "label": "Approval Statuses That Hold the Stage (one per line)"
+  },
+  {
+   "default": "0",
+   "fieldname": "allow_work_while_stage_on_hold",
+   "fieldtype": "Check",
+   "label": "Allow Release / FF1 While the Stage Is On Hold"
   },
   {
    "fieldname": "sec_stock",
@@ -1333,7 +1340,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-21 22:30:00.000000",
+ "modified": "2026-12-21 23:30:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

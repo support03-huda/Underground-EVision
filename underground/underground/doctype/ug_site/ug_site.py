@@ -1,4 +1,4 @@
-# Last edited: 2026-12-21  (Admin sees every survey's PM step in Pending Approvals; PO / Mobilization PO / revised PO only as the UG Settings -> PO File Types (PDF / Word); 2026-12-19: Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-21  (release / FF1 refused while the stage is on hold; execution start date from the first approved DPR; Admin sees every survey's PM step in Pending Approvals; PO / Mobilization PO / revised PO only as the UG Settings -> PO File Types (PDF / Word); 2026-12-19: Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -12,7 +12,7 @@ import re
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.query_builder.functions import Sum
+from frappe.query_builder.functions import Min, Sum  # 2026-12-21: + Min - first approved DPR date
 from frappe.utils import add_days, cint, date_diff, flt, getdate, today
 
 from underground.po_reader import guess_work_type, short_po_no
@@ -852,12 +852,12 @@ class UGSite(Document):
 			self.row_overall_status = "Pending" if self.row_required == "Yes" or rows else ""
 
 	def set_progress_rollup(self):
-		td = blowing = ibd = 0
+		td = blowing = ibd = first = None  # 2026-12-21: + first - date of the first approved DPR
 		if not self.is_new():
 			dpr = frappe.qb.DocType("UG Daily Progress")
-			td, blowing, ibd = (
+			td, blowing, ibd, first = (
 				frappe.qb.from_(dpr)
-				.select(Sum(dpr.td_km), Sum(dpr.cable_blowing_km), Sum(dpr.ibd_m))
+				.select(Sum(dpr.td_km), Sum(dpr.cable_blowing_km), Sum(dpr.ibd_m), Min(dpr.progress_date))
 				# 2026-11-28: only PM-approved Daily Progress counts (and so feeds vendor billing)
 				.where((dpr.ug_site == self.name) & (dpr.approval_status == "Approved"))
 				.run()[0]
@@ -866,6 +866,10 @@ class UGSite(Document):
 		self.td_balance_km = flt(flt(self.td_scope_km) - flt(td), 3)
 		self.cable_blowing_cumulative_km = flt(blowing, 3)
 		self.ibd_done_m = flt(ibd)
+		# 2026-12-21: e2e test - Execution Start Date stayed empty after approved DPRs, so the execution stage stayed
+		# blank; an empty start date now takes the first approved DPR's date (a date typed in by hand is kept)
+		if first and not self.execution_start_date:
+			self.execution_start_date = first
 
 	def set_material_rollup(self):
 		from underground.erp_stock import stock_enabled
@@ -1276,11 +1280,19 @@ class UGSite(Document):
 			missing.append(_("material at the site"))
 		if not (self.execution_vendor or self.team_vendor):
 			missing.append(_("execution vendor / team assigned"))
+		missing += self.hold_gate_list()  # 2026-12-21: e2e test - release went ahead while the stage was on hold (Job ID approval Pending)
 		if missing:
 			frappe.throw(
 				_("The site cannot be released for execution yet. Still needed:") + "<br>• " + "<br>• ".join(missing),
 				title=_("Release gate"),
 			)
+
+	def hold_gate_list(self):
+		"""2026-12-21: e2e test - the stage was held (Job ID approval Pending) but release / FF1 still went ahead.
+		The hold reasons now also stop release and FF1, unless UG Settings -> Allow Release / FF1 While On Hold."""
+		if cint(get_setting("allow_work_while_stage_on_hold")):  # 2026-12-21: switch in UG Settings -> Stage Hold
+			return []
+		return [_("cleared: {0}").format(r) for r in self.stage_hold_list()]  # 2026-12-21: same reasons as the stage hold
 
 	def validate_ff1(self):
 		"""FF1 goes in with the required documents: test passed, ROW permission and final site photos."""
@@ -1293,6 +1305,7 @@ class UGSite(Document):
 			missing.append(_("ROW permission received (or ROW not required)"))
 		if self.final_photos_status != "Received":
 			missing.append(_("final geo-tagged photos received"))
+		missing += self.hold_gate_list()  # 2026-12-21: e2e test - FF1 went in while the stage was on hold
 		if missing:
 			frappe.throw(
 				_("FF1 cannot be submitted yet. Still needed:") + "<br>• " + "<br>• ".join(missing),
