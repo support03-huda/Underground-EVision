@@ -1,4 +1,4 @@
-# Last edited: 2026-12-21  (one Approve click finishes every level the same user may approve - ROW money COO + CFO, survey PM + COO; UG Settings switch to keep one level per click; 2026-12-17: sites to order material from Airtel once the Job ID comes; 2026-12-16: Vendor Work Orders to send / approve; punch points to verify for the PM / FF1 team (UG Settings -> Verify Punch Point); Material Requests: the material team approves / rejects (not submitted by the PM); surveys: PM step on own sites, then the COO; ROW money in Pending Approvals and the Approval Inbox; 2026-12-10: Approval Inbox: Rejected section - assignments rejected by the COO / PM with the reason; PM not sent to the COO as a To Do)
+# Last edited: 2026-12-21  (Rejected tab only for Can Reassign Rejected roles; one Approve click finishes every level the same user may approve - ROW money COO + CFO, survey PM + COO; UG Settings switch to keep one level per click; 2026-12-17: sites to order material from Airtel once the Job ID comes; 2026-12-16: Vendor Work Orders to send / approve; punch points to verify for the PM / FF1 team (UG Settings -> Verify Punch Point); Material Requests: the material team approves / rejects (not submitted by the PM); surveys: PM step on own sites, then the COO; ROW money in Pending Approvals and the Approval Inbox; 2026-12-10: Approval Inbox: Rejected section - assignments rejected by the COO / PM with the reason; PM not sent to the COO as a To Do)
 # Copyright (c) 2026, huda and contributors
 """2026-12-03: "Pending for my approval" on the Underground home page (Custom HTML Block "UG Pending Approvals").
 
@@ -324,9 +324,9 @@ def inbox_items():
 def can_reassign():
 	"""2026-12-10: who picks another person / asks again on a rejected assignment (as get_assignments: sees all sites and
 	may edit them - MIS, Admin...)."""
-	from underground.utils import sees_all_sites
-
-	return sees_all_sites(frappe.session.user) and frappe.has_permission("UG Site", "write")
+	# 2026-12-21: user - the Rejected tab only for UG Settings -> Can Reassign Rejected (MIS, COO; Admin always), not for
+	# every role that sees all sites (Accounts, Billing, Material, Management saw it)
+	return can("roles_reassign") and frappe.has_permission("UG Site", "write")
 
 
 def rejected_items():

@@ -139,6 +139,7 @@
   "roles_receivable_report",
   "allow_self_approval",
   "roles_approve_everything",
+  "roles_reassign",
   "role_home_pages",
   "sec_leave",
   "leave_approver",
@@ -1186,6 +1187,12 @@
    "options": "UG Role Item"
   },
   {
+   "fieldname": "roles_reassign",
+   "fieldtype": "Table MultiSelect",
+   "label": "Can Reassign Rejected (Pending Approvals)",
+   "options": "UG Role Item"
+  },
+  {
    "fieldname": "role_home_pages",
    "fieldtype": "Table",
    "label": "Home Page by Role",
@@ -1326,7 +1333,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-21 21:30:00.000000",
+ "modified": "2026-12-21 22:30:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",
