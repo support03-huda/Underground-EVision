@@ -133,3 +133,5 @@ underground.patches.atc_site_sync
 underground.patches.drop_stale_auto_mr
 # 2026-12-19: field checks (user) - starting rules in UG Settings -> Field Checks
 underground.patches.field_checks_defaults
+# 2026-12-22: ROW Required Yes on sites whose survey lists ROW authorities
+underground.patches.row_required_from_survey
