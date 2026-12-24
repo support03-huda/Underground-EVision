@@ -2241,7 +2241,6 @@
    "fieldtype": "Link",
    "label": "Execution Vendor / Team",
    "options": "UG Vendor",
-   "description": "Gets the site to approve or reject (Assignments board).",
    "permlevel": 6
   },
   {
@@ -2254,6 +2253,7 @@
   },
   {
    "fieldname": "vendor_approval_status",
+   "hidden": 1,
    "fieldtype": "Select",
    "label": "Vendor Assignment",
    "read_only": 1,
@@ -2264,6 +2264,7 @@
   },
   {
    "fieldname": "vendor_request_date",
+   "hidden": 1,
    "fieldtype": "Date",
    "label": "Vendor Assigned On",
    "read_only": 1,
@@ -2272,6 +2273,7 @@
   },
   {
    "fieldname": "vendor_approved_on",
+   "hidden": 1,
    "fieldtype": "Date",
    "label": "Vendor Approved / Rejected On",
    "read_only": 1,
@@ -2280,6 +2282,7 @@
   },
   {
    "fieldname": "vendor_closed_on",
+   "hidden": 1,
    "fieldtype": "Date",
    "label": "Vendor Closed On",
    "read_only": 1,
@@ -2288,6 +2291,7 @@
   },
   {
    "fieldname": "vendor_approval_remarks",
+   "hidden": 1,
    "fieldtype": "Small Text",
    "label": "Vendor Remarks",
    "read_only": 1,
@@ -3467,7 +3471,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-26 10:00:00.000000",
+ "modified": "2026-12-26 10:30:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

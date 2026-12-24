@@ -1,4 +1,4 @@
-# Last edited: 2026-12-21  (Rejected tab only for Can Reassign Rejected roles; one Approve click finishes every level the same user may approve - ROW money COO + CFO, survey PM + COO; UG Settings switch to keep one level per click; 2026-12-17: sites to order material from Airtel once the Job ID comes; 2026-12-16: Vendor Work Orders to send / approve; punch points to verify for the PM / FF1 team (UG Settings -> Verify Punch Point); Material Requests: the material team approves / rejects (not submitted by the PM); surveys: PM step on own sites, then the COO; ROW money in Pending Approvals and the Approval Inbox; 2026-12-10: Approval Inbox: Rejected section - assignments rejected by the COO / PM with the reason; PM not sent to the COO as a To Do)
+# Last edited: 2026-12-24  (vendor assignment needs no acceptance - not counted; 2026-12-21: Rejected tab only for Can Reassign Rejected roles; one Approve click finishes every level the same user may approve - ROW money COO + CFO, survey PM + COO; UG Settings switch to keep one level per click; 2026-12-17: sites to order material from Airtel once the Job ID comes; 2026-12-16: Vendor Work Orders to send / approve; punch points to verify for the PM / FF1 team (UG Settings -> Verify Punch Point); Material Requests: the material team approves / rejects (not submitted by the PM); surveys: PM step on own sites, then the COO; ROW money in Pending Approvals and the Approval Inbox; 2026-12-10: Approval Inbox: Rejected section - assignments rejected by the COO / PM with the reason; PM not sent to the COO as a To Do)
 # Copyright (c) 2026, huda and contributors
 """2026-12-03: "Pending for my approval" on the Underground home page (Custom HTML Block "UG Pending Approvals").
 
@@ -42,8 +42,7 @@ def get_pending():
 
 	# sites given to me, waiting for my Accept (the Assignments board below)
 	own = 0
-	for field, status in (("pm_user", "pm_approval_status"), ("supervisor_user", "sup_approval_status"),
-	                      ("vendor_user", "vendor_approval_status")):
+	for field, status in (("pm_user", "pm_approval_status"), ("supervisor_user", "sup_approval_status")):  # 2026-12-24: vendor removed - no approval
 		own += frappe.db.count("UG Site", {field: user, status: "Pending"})
 	if own:
 		rows.append({"label": _("Sites assigned to you - accept or reject"), "count": own,

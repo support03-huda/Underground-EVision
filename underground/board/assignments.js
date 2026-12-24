@@ -1,4 +1,4 @@
-// Last edited: 2026-12-10  (Create Material Request button; Not Sent tab: PM saved without sending, Send for COO Approval; 2026-12-04: redesigned: status tabs with counts - number cards removed on the user's ask; the COO approves new PMs here; Ask Again on rejected)
+// Last edited: 2026-12-24  (Vendor filter removed - the vendor approves nothing; 2026-12-10: Create Material Request button; Not Sent tab: PM saved without sending, Send for COO Approval; 2026-12-04: redesigned: status tabs with counts - number cards removed on the user's ask; the COO approves new PMs here; Ask Again on rejected)
 // Assignments board (Custom HTML Block "UG Assignments" on the Underground workspace).
 // Runs inside the block's shadow root: `root_element` is provided by Frappe.
 // 2026-12-04: one number card per status; a click on a card lists its assignments. The buttons on each row come from
@@ -12,7 +12,7 @@ const CARDS = [
 	{ key: "Closed", statuses: ["Closed"], label: __("Closed"), tone: "green", date: "closed_on", date_label: __("Closed On") },
 	{ key: "Rejected", statuses: ["Rejected", "Rejected by COO"], label: __("Rejected"), tone: "red", date: "approved_on", date_label: __("Rejected On"), remarks: __("Reason") },
 ];
-const KINDS = [["", __("All")], ["Project Manager", __("PM")], ["Supervisor", __("Supervisor")], ["Vendor", __("Vendor")]];
+const KINDS = [["", __("All")], ["Project Manager", __("PM")], ["Supervisor", __("Supervisor")]]; // 2026-12-24: Vendor removed - no vendor approval
 const BUTTONS = {
 	coo_approve: [__("Approve"), "primary"],
 	coo_reject: [__("Reject"), "danger"],

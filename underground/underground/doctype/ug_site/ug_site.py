@@ -1,4 +1,4 @@
-# Last edited: 2026-12-26  (Old Site (data entry): no date filled with today - the real dates are typed, so the ageing is the real one; 2026-12-24: survey photos far from the KMZ no longer refused / hold the survey unless UG Settings says so; Survey SPOC (Airtel), Airtel Project Engineer, Airtel Node Type dropdown; Job ID Mapping Status and Airtel Compliance Status removed; Add Punch Points takes the Sub-Category; Length Extension PO attached on its own (PO tab), it resets the T&D scope to the new PO length; Revised PO button no longer takes a length change; Length Extension Required editable: the system ticks it when the route goes over the PO, a hand tick / untick is kept; 2026-12-22: ROW Required set to Yes when the survey lists ROW authorities; KMZ Received read-only: ticked when a KMZ is attached, unticked when it is removed; 2026-12-21: release / FF1 refused while the stage is on hold; execution start date from the first approved DPR; Admin sees every survey's PM step in Pending Approvals; PO / Mobilization PO / revised PO only as the UG Settings -> PO File Types (PDF / Word); 2026-12-19: Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-24  (vendor assignment needs no approval: not locked, not on the Assignments board, its status fields hidden; 2026-12-26: Old Site (data entry): no date filled with today - the real dates are typed, so the ageing is the real one; 2026-12-24: survey photos far from the KMZ no longer refused / hold the survey unless UG Settings says so; Survey SPOC (Airtel), Airtel Project Engineer, Airtel Node Type dropdown; Job ID Mapping Status and Airtel Compliance Status removed; Add Punch Points takes the Sub-Category; Length Extension PO attached on its own (PO tab), it resets the T&D scope to the new PO length; Revised PO button no longer takes a length change; Length Extension Required editable: the system ticks it when the route goes over the PO, a hand tick / untick is kept; 2026-12-22: ROW Required set to Yes when the survey lists ROW authorities; KMZ Received read-only: ticked when a KMZ is attached, unticked when it is removed; 2026-12-21: release / FF1 refused while the stage is on hold; execution start date from the first approved DPR; Admin sees every survey's PM step in Pending Approvals; PO / Mobilization PO / revised PO only as the UG Settings -> PO File Types (PDF / Word); 2026-12-19: Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -57,8 +57,11 @@ ASSIGNMENTS = {
 	                    "user_field": "pm_user", "user_col": "user_id", "email_col": "company_email"},
 	"Supervisor": {"field": "supervisor", "prefix": "sup", "doctype": "Employee", "name_field": "employee_name",
 	               "user_field": "supervisor_user", "user_col": "user_id", "email_col": "company_email"},
+	# 2026-12-24: no_approval - the vendor approves nothing (user: "vendor ka koi approval nhi hota"); kept here only so the
+	# vendor login still opens its sites
 	"Vendor": {"field": "execution_vendor", "prefix": "vendor", "doctype": "UG Vendor",
-	           "name_field": "vendor_name", "user_field": "vendor_user", "user_col": "user", "email_col": "email"},
+	           "name_field": "vendor_name", "user_field": "vendor_user", "user_col": "user", "email_col": "email",
+	           "no_approval": 1},
 }
 
 # 2026-12-16: assignment statuses in which the person may still be changed: not sent yet, or rejected
@@ -338,7 +341,7 @@ class UGSite(Document):
 	def onload(self):
 		# 2026-12-16: the form shows each assignment field read-only while it is locked (check_assignment_locks)
 		self.set_onload("assign_locked", {a["field"]: int(bool(self.get(a["field"])) and self.get(f"{a['prefix']}_approval_status") not in REASSIGN_OPEN)
-		                                   for a in ASSIGNMENTS.values()})
+		                                   for a in ASSIGNMENTS.values() if not a.get("no_approval")})  # 2026-12-24: vendor never locked
 		# 2026-12-16: survey details read-only for everyone but the assigned survey person
 		self.set_onload("survey_team_fields", [*SURVEY_TEAM_FIELDS, *SURVEY_TEAM_TABLES] if self.survey_owner_only() else [])
 		self.set_onload("survey_decider", survey_decider(self))  # 2026-12-16: Approve / Reject Survey buttons for this step
@@ -369,6 +372,8 @@ class UGSite(Document):
 		if not before:
 			return
 		for kind, a in ASSIGNMENTS.items():
+			if a.get("no_approval"):
+				continue  # 2026-12-24: the vendor can be changed any time - nothing to approve
 			old = before.get(a["field"])
 			status = before.get(f"{a['prefix']}_approval_status")
 			if old and old != self.get(a["field"]) and status not in REASSIGN_OPEN:
@@ -1125,7 +1130,7 @@ class UGSite(Document):
 		reasons = []
 		for kind, a in ASSIGNMENTS.items():
 			status = self.get(f"{a['prefix']}_approval_status")
-			if self.get(a["field"]) and status in waiting:
+			if self.get(a["field"]) and status in waiting and not a.get("no_approval"):  # 2026-12-24: vendor holds nothing
 				reasons.append(_("{0} approval: {1}").format(_(kind), _(status)))
 		for label, field, needed in (
 			(_("Survey approval"), "survey_approval_status", self.survey_status == "Done"),
@@ -2069,6 +2074,8 @@ def get_assignments():
 		for kind, a in ASSIGNMENTS.items():
 			p = a["prefix"]
 			status = site.get(f"{p}_approval_status")
+			if a.get("no_approval"):
+				continue  # 2026-12-24: vendor not on the Assignments board - nothing to approve
 			if not (site.get(a["field"]) and status):
 				continue
 			mine = site.get(a["user_field"]) == user

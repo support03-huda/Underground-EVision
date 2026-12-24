@@ -1,4 +1,4 @@
-# Last edited: 2026-12-26  (no overdue / punch point alerts for Old Site (data entry); 2026-12-12: ROW Application removed: its daily ageing / follow-up / work window / BG alerts gone)
+# Last edited: 2026-12-24  (no 'Vendor approval pending' alert - the vendor approves nothing; 2026-12-26: no overdue / punch point alerts for Old Site (data entry); 2026-12-12: ROW Application removed: its daily ageing / follow-up / work window / BG alerts gone)
 # Copyright (c) 2026, huda and contributors
 """Nightly job: recalculate ageing (it changes every day without anyone saving) and send the
 UG alerts — one digest per person by email plus an in-app notification."""
@@ -125,8 +125,7 @@ def site_alerts(digest):
 
 		for kind, prefix, user in (
 			("Project Manager", "pm", site.pm_user),
-			("Supervisor", "sup", site.supervisor_user),
-			("Vendor", "vendor", site.vendor_user),
+			("Supervisor", "sup", site.supervisor_user),  # 2026-12-24: Vendor removed - no vendor approval
 		):
 			requested = site.get(f"{prefix}_request_date")
 			if site.get(f"{prefix}_approval_status") == "Pending" and requested and date_diff(today(), requested) >= cint(get_setting("approval_due_days")):  # 2026-11-28: from UG Settings
