@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (report role lists - Accounts Receivable; new: role home page after login; money mask by role; ERPNext view-only rights by role)
+# Last edited: 2026-12-24  (skip menu reports that no longer exist - live migrate failed on ROW Payment Dashboard; report role lists - Accounts Receivable; new: role home page after login; money mask by role; ERPNext view-only rights by role)
 """2026-12-19: user - "each role gets its own home", "hide money from field roles everywhere", "give COO / Director
 view-only ERPNext". All three are driven by UG Settings lists, applied after migrate and when UG Settings is saved.
 (Downloads are in access.py.)"""
@@ -97,7 +97,8 @@ def menu_erp_links():
 
 	modules = set(frappe.get_all("Module Def", filters={"app_name": "underground"}, pluck="name"))  # 2026-12-19: ours
 	doctypes = {dt for dt in ug_doctypes() if frappe.db.get_value("DocType", dt, "module") not in modules}  # 2026-12-19: not ours
-	reports = {r for r in ug_reports() if frappe.db.get_value("Report", r, "module") not in modules}  # 2026-12-19: not ours
+	reports = {r for r in ug_reports() if frappe.db.exists("Report", r)  # 2026-12-24: a menu link to a deleted report is skipped
+	           and frappe.db.get_value("Report", r, "module") not in modules}  # 2026-12-19: not ours
 	return doctypes, reports
 
 
@@ -148,6 +149,8 @@ def sync_erp_view():
 def add_report_role(report, role):
 	"""2026-12-19: add a role to a standard report the way the Role Permission for Page and Report screen does
 	(Custom Role). True when it was added now."""
+	if not frappe.db.exists("Report", report):
+		return False  # 2026-12-24: report deleted (e.g. ROW Payment Dashboard) - nothing to give
 	name = frappe.db.get_value("Custom Role", {"report": report}, "name")  # 2026-12-19: the report's own list, if made
 	doc = frappe.get_doc("Custom Role", name) if name else frappe.get_doc(
 		{"doctype": "Custom Role", "report": report, "roles": [{"role": r.role} for r in frappe.get_doc("Report", report).roles]})
