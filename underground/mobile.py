@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (SLD upload fills the SLD upload date; vendor_home: PO, KMZ and the Project Manager per site; app forms mask money like the desk - UG Settings -> See Money; site detail without po_amount; 2026-12-17  (vendor_home: Work Order per node row; 2026-12-16: vendor_home / work_order_link - the vendor sees only Job ID, Work Order and DPRs; punch point verify roles from UG Settings (PM / FF1 team); my_sites: empty list for people with no site access; survey: Site Feasibility / reason sent from the app; DPR T&D no longer taken from the app - the server counts it; My Work: Material Requests to approve (material team) / to send; site detail sends the KMZ points for the DPR photo check; My Work: no site list for people without site access; survey approval: the site's PM, then the COO; survey screen: KMZ points + photo distance for the on-phone photo check; survey screen: choice lists from the dropdown masters, survey details read-only for the PM once assigned; My Work sends the ROW approvals / releases / budgets to send; alerts: a daily digest sends its lines and each line's site, so a tap opens something); 2026-12-14  (boot says if the full site opens in the app; home location alerts open the approvals / home page; leave alerts open the leave screens); 2026-12-12  (ROW Application removed from the app lists and map; 2026-12-12: boot sends how often the phone checks new alerts; 2026-12-11: DPR detail sends the photo history; 2026-12-04: alerts / pushes say which screen to open when the site is still hidden)
+# Last edited: 2026-12-24  (survey photo distance check on the phone only with UG Settings -> Refuse Survey Photos Far From the KMZ; 2026-12-19: SLD upload fills the SLD upload date; vendor_home: PO, KMZ and the Project Manager per site; app forms mask money like the desk - UG Settings -> See Money; site detail without po_amount; 2026-12-17  (vendor_home: Work Order per node row; 2026-12-16: vendor_home / work_order_link - the vendor sees only Job ID, Work Order and DPRs; punch point verify roles from UG Settings (PM / FF1 team); my_sites: empty list for people with no site access; survey: Site Feasibility / reason sent from the app; DPR T&D no longer taken from the app - the server counts it; My Work: Material Requests to approve (material team) / to send; site detail sends the KMZ points for the DPR photo check; My Work: no site list for people without site access; survey approval: the site's PM, then the COO; survey screen: KMZ points + photo distance for the on-phone photo check; survey screen: choice lists from the dropdown masters, survey details read-only for the PM once assigned; My Work sends the ROW approvals / releases / budgets to send; alerts: a daily digest sends its lines and each line's site, so a tap opens something); 2026-12-14  (boot says if the full site opens in the app; home location alerts open the approvals / home page; leave alerts open the leave screens); 2026-12-12  (ROW Application removed from the app lists and map; 2026-12-12: boot sends how often the phone checks new alerts; 2026-12-11: DPR detail sends the photo history; 2026-12-04: alerts / pushes say which screen to open when the site is still hidden)
 # Copyright (c) 2026, huda and contributors
 """2026-11-28: read helpers and a few thin write wrappers for the UG Field mobile app (React Native / Expo,
 source in the "DPR APP" project; logs in with the Frappe user, session cookie).
@@ -474,18 +474,21 @@ def survey_detail(site):
 		# 2026-12-16: a survey given to someone else - its details are theirs (the PM plans and assigns only)
 		"team_only": doc.survey_owner_only(),
 		# 2026-12-16: the phone checks each new photo against the KMZ (points + route) and the limit, before it is kept
-		"photo_check": photo_check(doc),
+		"photo_check": photo_check(doc, survey=True),  # 2026-12-24: survey screen
 	})
 	return out
 
 
-def photo_check(doc):
+def photo_check(doc, survey=False):
 	"""2026-12-16: KMZ points (lon, lat) and the Photo Max Distance in metres, for the app's on-the-spot photo check."""
 	from underground.utils import site_points
 
 	points = [(flt(doc.get(f"{p}_longitude")), flt(doc.get(f"{p}_latitude"))) for p in ("kmz", "kmz_start")]
 	points = [p for p in points + site_points(doc.name) if p[0] and p[1]]
-	return {"points": points, "max_m": flt(get_setting("photo_max_distance_km")) * 1000}
+	# 2026-12-24: client - survey photos are not checked unless UG Settings -> Refuse Survey Photos Far From the KMZ (max_m 0 =
+	# no check on the phone); DPR photos keep the check
+	check = not survey or cint(get_setting("refuse_far_survey_photos"))
+	return {"points": points, "max_m": flt(get_setting("photo_max_distance_km")) * 1000 if check else 0}
 
 
 @frappe.whitelist(methods=["POST"])

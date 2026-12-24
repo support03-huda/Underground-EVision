@@ -65,6 +65,14 @@
   "cb_rev2",
   "revised_po_date",
   "revised_po_copy",
+  "sec_le_po",
+  "attach_le_po",
+  "cb_le1",
+  "le_po_number",
+  "le_po_date",
+  "cb_le2",
+  "le_po_copy",
+  "le_length_m",
   "sec_po_lines",
   "po_lines",
   "sec_po_totals",
@@ -123,6 +131,20 @@
   "sup_approved_on",
   "sup_closed_on",
   "sup_approval_remarks",
+  "tab_cwip",
+  "sec_cwip",
+  "cwip_id",
+  "cwip_received_date",
+  "cwip_route_id",
+  "cwif_uid",
+  "cb_cwip1",
+  "cwip_mapping_status",
+  "cwip_warehouse_location",
+  "sec_vlc",
+  "vlc_request_date",
+  "vlc_code",
+  "cb_vlc1",
+  "vlc_status",
   "tab_survey",
   "sec_survey",
   "survey_planned_date",
@@ -220,23 +242,10 @@
   "row_airtel_paid",
   "sec_row_money_list",
   "row_money_html",
-  "tab_cwip",
-  "sec_cwip",
-  "cwip_id",
-  "cwip_route_id",
-  "cwif_uid",
-  "cb_cwip1",
-  "cwip_mapping_status",
-  "sec_vlc",
-  "vlc_request_date",
-  "vlc_code",
-  "cb_vlc1",
-  "vlc_status",
   "tab_job",
   "sec_job",
   "job_id",
   "cb_job1",
-  "job_id_mapping_status",
   "cb_job2",
   "job_id_approval_status",
   "tab_material",
@@ -306,7 +315,6 @@
   "ff1_submission_status",
   "ff1_submission_date",
   "cb_ff1",
-  "airtel_compliance_status",
   "sec_final_length",
   "final_civil_length",
   "cb_final1",
@@ -695,9 +703,9 @@
   },
   {
    "fieldname": "node_type",
-   "fieldtype": "Data",
+   "fieldtype": "Select",
    "label": "Airtel Node Type",
-   "description": "As Airtel words it, e.g. TnD, IBD(SP), FTTB-IBD.",
+   "options": "\nLM\nQuality\nTnD\nIBD(SP)\nFTTB-IBD",
    "permlevel": 1
   },
   {
@@ -724,7 +732,7 @@
   {
    "fieldname": "airtel_spoc",
    "fieldtype": "Link",
-   "label": "Airtel SPOC",
+   "label": "Airtel Project Engineer",
    "options": "Airtel SPOC",
    "permlevel": 1
   },
@@ -812,7 +820,6 @@
    "fieldname": "attach_revised_po",
    "fieldtype": "Button",
    "label": "Attach Revised PO",
-   "description": "A Revised PO (same PO number, higher Rev No), Rate Revision or Length Extension PO from Airtel. It becomes the main PO; the first PO and its PDF stay, and every PO is logged in PO History.",
    "permlevel": 1
   },
   {
@@ -855,6 +862,60 @@
    "read_only": 1,
    "no_copy": 1,
    "depends_on": "revised_po_copy",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "sec_le_po",
+   "fieldtype": "Section Break",
+   "label": "Length Extension PO",
+   "depends_on": "eval:!doc.__islocal && doc.po_number"
+  },
+  {
+   "fieldname": "attach_le_po",
+   "fieldtype": "Button",
+   "label": "Attach Length Extension PO",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "cb_le1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "le_po_number",
+   "fieldtype": "Data",
+   "label": "Length Extension PO No",
+   "length": 40,
+   "read_only": 1,
+   "no_copy": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "le_po_date",
+   "fieldtype": "Date",
+   "label": "Length Extension PO Date",
+   "read_only": 1,
+   "no_copy": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "cb_le2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "le_po_copy",
+   "fieldtype": "Attach",
+   "label": "Length Extension PO",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "le_po_copy",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "le_length_m",
+   "fieldtype": "Float",
+   "label": "Civil Length after Extension (m)",
+   "read_only": 1,
+   "no_copy": 1,
    "permlevel": 1
   },
   {
@@ -1308,7 +1369,7 @@
   {
    "fieldname": "survey_spoc",
    "fieldtype": "Data",
-   "label": "Survey SPOC",
+   "label": "Survey SPOC (Airtel)",
    "permlevel": 2
   },
   {
@@ -1811,9 +1872,7 @@
    "fieldname": "length_extension_required",
    "fieldtype": "Check",
    "label": "Length Extension Required",
-   "read_only": 1,
    "no_copy": 1,
-   "description": "Ticked by the system when Survey Length (or, before the survey, the KMZ route) > PO civil length.",
    "permlevel": 2
   },
   {
@@ -1917,6 +1976,13 @@
    "permlevel": 3
   },
   {
+   "fieldname": "cwip_received_date",
+   "fieldtype": "Date",
+   "label": "CWIP Received Date",
+   "no_copy": 1,
+   "permlevel": 3
+  },
+  {
    "fieldname": "cwip_route_id",
    "fieldtype": "Data",
    "label": "CWIP Route UID",
@@ -1940,6 +2006,15 @@
    "label": "CWIP Mapping Status",
    "options": "Pending\nCorrect\nIncorrect\nFollow-up",
    "default": "Pending",
+   "permlevel": 3
+  },
+  {
+   "fieldname": "cwip_warehouse_location",
+   "fieldtype": "Link",
+   "options": "Warehouse",
+   "length": 60,
+   "label": "Warehouse Location",
+   "no_copy": 1,
    "permlevel": 3
   },
   {
@@ -1995,14 +2070,6 @@
   {
    "fieldname": "cb_job1",
    "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "job_id_mapping_status",
-   "fieldtype": "Select",
-   "label": "Job ID Mapping Status",
-   "options": "Pending\nCorrect\nIncorrect",
-   "default": "Pending",
-   "permlevel": 3
   },
   {
    "fieldname": "cb_job2",
@@ -2458,21 +2525,13 @@
   {
    "fieldname": "ff1_submission_date",
    "fieldtype": "Date",
-   "label": "FF1 Submission Date (Handover)",
+   "label": "AT Offer Date",
    "mandatory_depends_on": "eval:doc.ff1_submission_status!='Pending'",
    "permlevel": 7
   },
   {
    "fieldname": "cb_ff1",
    "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "airtel_compliance_status",
-   "fieldtype": "Select",
-   "label": "Airtel Compliance Status",
-   "options": "Pending\nCompliant\nPP Raised",
-   "default": "Pending",
-   "permlevel": 7
   },
   {
    "fieldname": "sec_final_length",
@@ -3401,7 +3460,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-22 14:30:00.000000",
+ "modified": "2026-12-24 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

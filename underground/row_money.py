@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (ROW Budget Approved On - date and time of the CFO's final approval, cleared when sent again; decide: no approving own record, COO and CFO steps by two people; ROW budget from the site's one length x rate; a payment request is sent only with Send for Approval, from the desk or the app's My Work; 2026-12-15: app_work: ROW work for the mobile app; budget made from the ROW tab: send_site_budget, site budget status; new: ROW budget, payment requests and budget extensions - ROW Manager -> COO -> CFO -> Accounts)
+# Last edited: 2026-12-24  (the site's PM is told of every ROW budget / extension / payment step; 2026-12-19: ROW Budget Approved On - date and time of the CFO's final approval, cleared when sent again; decide: no approving own record, COO and CFO steps by two people; ROW budget from the site's one length x rate; a payment request is sent only with Send for Approval, from the desk or the app's My Work; 2026-12-15: app_work: ROW work for the mobile app; budget made from the ROW tab: send_site_budget, site budget status; new: ROW budget, payment requests and budget extensions - ROW Manager -> COO -> CFO -> Accounts)
 # Copyright (c) 2026, huda and contributors
 """2026-12-15: ROW money, per the client's ROW flow (ROW_update.docx, part 2).
 
@@ -141,6 +141,16 @@ def mark_sent(doc):
 	doc.flags.ug_row_sent = True  # 2026-12-15: on_update sends the bell
 
 
+def tell_pm(doc, subject, already=()):
+	"""2026-12-24: user - the site's PM gets a bell for everything that happens in ROW (budget, extension, payment
+	request: sent, COO / CFO decision, payment released). Skipped when the PM was already told in the same step."""
+	from underground.alerts import notify
+
+	pm = frappe.db.get_value("UG Site", doc.ug_site, "pm_user") if doc.get("ug_site") else None  # 2026-12-24: site's PM
+	if pm and pm not in already:
+		notify([pm], _("ROW: {0}").format(subject), doc)
+
+
 def after_sent(doc):
 	"""2026-12-15: bell to the COO list once a record is sent."""
 	if doc.flags.ug_row_sent:
@@ -148,6 +158,14 @@ def after_sent(doc):
 
 		notify(users_of(COO), _("{0} {1} for {2} waiting for your approval").format(_(doc.doctype), doc.name,
 		                                                                            doc.node_id or doc.ug_site), doc)
+		# 2026-12-24: the PM too - what was sent and its amount
+		tell_pm(doc, _("{0} {1} ({2}) sent for COO approval{3}").format(_(doc.doctype), doc.name, doc.node_id or doc.ug_site,
+		        ": " + _fmt(row_amount(doc)) if row_amount(doc) else ""))
+
+
+def row_amount(doc):
+	"""2026-12-24: the money of a ROW record, for the PM's bell (payment amount / budget / extra budget)."""
+	return flt(doc.get("amount") or doc.get("projected_cost") or doc.get("additional_budget"))
 
 
 @frappe.whitelist(methods=["POST"])
@@ -225,6 +243,9 @@ def _tell(doc, level, decision, remarks):
 	from underground.alerts import notify
 
 	what = f"{_(doc.doctype)} {doc.name} ({doc.node_id or doc.ug_site})"
+	# 2026-12-24: the site's PM is told of every decision (not twice if the PM sent it)
+	tell_pm(doc, _("{0}: {1} by the {2}{3}").format(what, _(decision), level.upper(), (" - " + remarks) if remarks else ""),
+	        already=[doc.sent_by or doc.owner] if decision != "Approved" or level == "cfo" else [])
 	if decision != "Approved":
 		notify([doc.sent_by or doc.owner], _("{0}: {1} by {2} - {3}").format(what, _(decision), level.upper(), remarks), doc)
 	elif level == "coo":
@@ -258,6 +279,8 @@ def release_payment(name, payment_date, payment_mode, reference_no, released_amo
 
 	notify([doc.sent_by or doc.owner], _("ROW payment {0} ({1}) released: {2}").format(doc.name, doc.node_id or doc.ug_site,
 	                                                                                   _fmt(amount)), doc)
+	tell_pm(doc, _("payment {0} ({1}) released: {2}, {3} {4}").format(doc.name, doc.node_id or doc.ug_site, _fmt(amount),
+	        payment_mode, reference_no.strip()), already=[doc.sent_by or doc.owner])  # 2026-12-24: PM told of the payment
 	return "ok"
 
 

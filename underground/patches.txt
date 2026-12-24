@@ -3,6 +3,8 @@
 # Read docs to understand patches: https://frappeframework.com/docs/v14/user/en/database-migrations
 # 2026-12-01: UG roles -> the 10 roles of the client's role sheet (before the doctypes sync)
 underground.patches.roles_from_sheet
+# 2026-12-24: UG Site row size full - old removed fields' varchar columns -> TEXT (before the sync adds new fields)
+underground.patches.site_old_columns_to_text
 
 [post_model_sync]
 # Patches added in this section will be executed after doctypes are migrated

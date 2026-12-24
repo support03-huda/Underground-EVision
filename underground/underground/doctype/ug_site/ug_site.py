@@ -1,4 +1,4 @@
-# Last edited: 2026-12-22  (ROW Required set to Yes when the survey lists ROW authorities; KMZ Received read-only: ticked when a KMZ is attached, unticked when it is removed; 2026-12-21: release / FF1 refused while the stage is on hold; execution start date from the first approved DPR; Admin sees every survey's PM step in Pending Approvals; PO / Mobilization PO / revised PO only as the UG Settings -> PO File Types (PDF / Word); 2026-12-19: Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-24  (survey photos far from the KMZ no longer refused / hold the survey unless UG Settings says so; Survey SPOC (Airtel), Airtel Project Engineer, Airtel Node Type dropdown; Job ID Mapping Status and Airtel Compliance Status removed; Add Punch Points takes the Sub-Category; Length Extension PO attached on its own (PO tab), it resets the T&D scope to the new PO length; Revised PO button no longer takes a length change; Length Extension Required editable: the system ticks it when the route goes over the PO, a hand tick / untick is kept; 2026-12-22: ROW Required set to Yes when the survey lists ROW authorities; KMZ Received read-only: ticked when a KMZ is attached, unticked when it is removed; 2026-12-21: release / FF1 refused while the stage is on hold; execution start date from the first approved DPR; Admin sees every survey's PM step in Pending Approvals; PO / Mobilization PO / revised PO only as the UG Settings -> PO File Types (PDF / Word); 2026-12-19: Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -697,7 +697,7 @@ class UGSite(Document):
 			flag = distance_flag(km) if km is not None else None
 			if flag:
 				checks.append(f"{label}: {flag}")
-				if flag.startswith("🔴") and self.has_value_changed(photo):
+				if flag.startswith("🔴") and self.has_value_changed(photo) and cint(get_setting("refuse_far_survey_photos")):  # 2026-12-24
 					# 2026-12-16: user's rule - refused, not only warned: take it again at the point
 					frappe.throw(_("The {0} Point Photo was taken {1} from the KMZ point. Take the photo within {2} of the point "
 					               "and attach it again.").format(label, distance_text(km), distance_text(get_setting("photo_max_distance_km"))),
@@ -706,6 +706,8 @@ class UGSite(Document):
 
 	def far_survey_photos(self):
 		"""2026-12-16: the survey photos flagged too far from the KMZ (rows and the Start / End point photos)."""
+		if not cint(get_setting("refuse_far_survey_photos")):  # 2026-12-24: client - a far photo does not stop the survey
+			return []
 		far = [_("photo row {0} ({1})").format(r.idx, r.location_flag) for r in self.get("survey_photos") or []
 		       if (r.location_flag or "").startswith("🔴")]
 		far += [part.strip() for part in (self.survey_photo_check or "").split("·") if "🔴" in part]
@@ -804,7 +806,13 @@ class UGSite(Document):
 
 	def set_survey_flags(self):
 		route_length = flt(self.survey_length) or flt(self.kmz_route_length)
-		self.length_extension_required = int(route_length > flt(self.po_civil_length) > 0)
+		# 2026-12-24: user - editable: ticked by the system when a changed length puts the route over the PO civil length;
+		# otherwise the tick (or untick) made by hand stays
+		# 2026-12-24: only on a real save (refresh_site has no before-copy, and would re-tick a hand untick)
+		lengths_changed = (self.is_new() or bool(self.get_doc_before_save())) and \
+			any(self.changed(f) for f in ("survey_length", "kmz_route_length", "po_civil_length"))
+		if lengths_changed and route_length > flt(self.po_civil_length) > 0:
+			self.length_extension_required = 1  # 2026-12-24: auto tick - never auto untick
 		self.truncation_required = int(self.site_feasibility == "Not Feasible")
 		if self.truncation_required and self.truncation_status in (None, "", "Not Required"):
 			self.truncation_status = "Requested"
@@ -1123,7 +1131,7 @@ class UGSite(Document):
 			reasons.append(_("Route length is more than the PO civil length: length extension not approved"))
 		if self.final_length_status == "Over PO":
 			reasons.append(_("Optical length {0} m over the PO civil length").format(round(flt(self.final_optical_vs_po))))
-		if "🔴" in (self.survey_photo_check or ""):
+		if "🔴" in (self.survey_photo_check or "") and cint(get_setting("refuse_far_survey_photos")):  # 2026-12-24
 			reasons.append(_("Survey photo far from the KMZ point"))
 		return reasons
 
@@ -1277,8 +1285,8 @@ class UGSite(Document):
 		missing = []
 		if self.row_overall_status not in ("All Received", "Not Required"):
 			missing.append(_("ROW permissions all received (or ROW not required)"))
-		if not self.job_id or self.job_id_mapping_status != "Correct":
-			missing.append(_("Job ID mapped (mapping status Correct)"))
+		if not self.job_id:  # 2026-12-24: user - Job ID Mapping Status removed; the Job ID itself is needed
+			missing.append(_("Job ID"))
 		# 2026-12-04: test run 2 - with Material Dispatched now meaning "everything sent", a site with part of its
 		# material (24F 649 of 918 m) could not be released. Release needs some material at the site, not all of it.
 		if not (self.material_dispatched or flt(self.material_received_qty) > 0):
@@ -1399,7 +1407,7 @@ REVISED_PO_TYPES = ("Revised PO", "Length Amendment", "Rate Revision", "Other")
 
 
 @frappe.whitelist()
-def attach_revised_po(site, file_url, received_on=None, po_type=None):
+def attach_revised_po(site, file_url, received_on=None, po_type=None, via=None):
 	"""A later PO on a running site, which is its main PO from now on:
 	- Revised PO: the same PO number with a higher Rev No (Airtel revised the PO itself);
 	- Rate Revision: a new PO number with the revised rate, after the survey;
@@ -1429,6 +1437,13 @@ def attach_revised_po(site, file_url, received_on=None, po_type=None):
 		frappe.throw(_("PO {0} is already on this site (see PO History).").format(number))
 	elif po_type not in REVISED_PO_TYPES or po_type == "Revised PO":
 		po_type = data["po_type"] if data["po_type"] in REVISED_PO_TYPES else revision_kind(doc, data["po_lines"])
+	# 2026-12-24: user - Length Extension PO and Revised PO are different: each has its own button (via = "le" / "revised")
+	if via == "le":
+		po_type = "Length Amendment"  # 2026-12-24: Attach Length Extension PO - always a length extension
+	elif via == "revised" and po_type == "Length Amendment":
+		# 2026-12-24: user - a Revised PO comes when nodes of a 2-3 node PO are dropped after the survey: the node left gets
+		# its own rate / metres, so a changed quantity on this button is still a Revised PO, never a length extension
+		po_type = "Revised PO"
 	if po_type == "Rate Revision" and doc.survey_status != "Done":
 		frappe.msgprint(_("A rate revision normally comes after the survey; this site's survey is {0}.").format(
 			_(doc.survey_status or "Pending")), indicator="orange", alert=True)
@@ -1460,9 +1475,13 @@ def attach_revised_po(site, file_url, received_on=None, po_type=None):
 	for line in lines:
 		doc.append("po_lines", line)
 	doc.log_po(po_type, number, file_url, received_on, lines, rev_no=rev_no, po_date=data["po_start_date"])
-	doc.revised_po_received = 1
-	doc.revised_po_copy = file_url
-	doc.revised_po_count = cint(doc.revised_po_count) + 1
+	if po_type == "Length Amendment":  # 2026-12-24: kept in the Length Extension PO section, not as a revised PO
+		doc.update({"le_po_number": number, "le_po_date": received_on, "le_po_copy": file_url})
+		doc.length_extension_required = 1  # 2026-12-24: an LE PO means the extension was needed
+	else:
+		doc.revised_po_received = 1
+		doc.revised_po_copy = file_url
+		doc.revised_po_count = cint(doc.revised_po_count) + 1
 	if po_type == "Length Amendment":
 		doc.length_extension_status = "Approved"
 		doc.length_extension_revised_po = number
@@ -1470,6 +1489,13 @@ def attach_revised_po(site, file_url, received_on=None, po_type=None):
 		doc.rate_revision_status = "Approved"
 	doc.flags.revised_po = frappe._dict(file_url=file_url, po_type=po_type, received_on=received_on, replaces=replaces)
 	doc.save()
+	if po_type == "Length Amendment":  # 2026-12-24: the civil length the extension brought the site to
+		doc.db_set("le_length_m", flt(doc.po_civil_length), update_modified=False)
+	# 2026-12-24: LE PO and Revised PO - the T&D scope follows the new PO civil length. Written after the save: the Back
+	# Office user who attaches POs cannot write the T&D scope's permission level, so a value set before save() was put
+	# back (e2e test run 2); then the rollups (T&D balance) are worked out again
+	doc.db_set("td_scope_km", flt(doc.po_civil_length) / 1000, update_modified=False)
+	refresh_site(doc.name)
 	return {"po_number": number, "rev_no": rev_no, "po_type": po_type, "lines": len(lines), "replaces": replaces,
 	        **other_nodes(data["nodes"], doc, number, rev_no)}
 
@@ -2243,7 +2269,8 @@ def kmz_warnings(data):
 
 @frappe.whitelist()
 # 2026-12-16: user - the punch point has no FF1 status any more (ff1_status is still taken from old callers, unused)
-def add_punch_points(site, lines, pp_category, responsible_party=None, ff1_status=None, pe_name=None, pp_round=None):
+def add_punch_points(site, lines, pp_category, responsible_party=None, ff1_status=None, pe_name=None, pp_round=None,
+                     sub_category=None):  # 2026-12-24: + sub_category (user - "in PP, add sub PP category")
 	"""Turn Airtel's notepad list into Punch Point records, one per non-empty line, all in one round
 	(Airtel raises punch points in rounds after FF1)."""
 	frappe.has_permission("UG Punch Point", "create", throw=True)
@@ -2261,6 +2288,7 @@ def add_punch_points(site, lines, pp_category, responsible_party=None, ff1_statu
 				"doctype": "UG Punch Point",
 				"ug_site": site,
 				"pp_category": pp_category,
+				"sub_category": sub_category or None,  # 2026-12-24: the PP Sub Category picked in the dialog
 				"issue_description": issue,
 				"responsible_party": responsible_party or "RKBG",
 				"pe_name": pe_name,

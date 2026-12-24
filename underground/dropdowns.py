@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (new: every dropdown of the app comes from the UG Dropdown master)
+# Last edited: 2026-12-24  (sync drops the master of a dropdown field that was removed from its form; 2026-12-16: new: every dropdown of the app comes from the UG Dropdown master)
 # Copyright (c) 2026, huda and contributors
 """2026-12-16: user's rule - no dropdown list hard-coded. Each Select field of the app (its own forms and the custom
 fields it adds to ERPNext forms) has a UG Dropdown record; its options are written to the live form (Property Setter,
@@ -82,6 +82,19 @@ def sync():
 			if o not in have:  # 2026-12-16: a status added to the code later reaches the master
 				doc.append("options", {"option": o})
 		doc.save(ignore_permissions=True)
+	drop_removed()  # 2026-12-24: masters of removed fields go
+
+
+def drop_removed():
+	"""2026-12-24: user removed Job ID Mapping Status / Airtel Compliance Status - a master (and its options override) of
+	a field no longer on its form is deleted, so it does not stay in Setup -> Dropdowns."""
+	for m in frappe.get_all("UG Dropdown", fields=["name", "document_type", "field_name"]):
+		if not frappe.db.exists("DocType", m.document_type):  # 2026-12-24: form itself gone - leave it to its own clean-up
+			continue
+		if frappe.get_meta(m.document_type).has_field(m.field_name):  # 2026-12-24: still on the form - keep
+			continue
+		frappe.db.delete("Property Setter", {"doc_type": m.document_type, "field_name": m.field_name, "property": "options"})
+		frappe.delete_doc("UG Dropdown", m.name, force=1, ignore_permissions=True)  # 2026-12-24: master of the removed field
 
 
 def apply(doc):

@@ -1,4 +1,4 @@
-# Last edited: 2026-11-28
+# Last edited: 2026-12-24  (Job ID Mapping Status / Airtel Compliance Status removed from the site); 2026-11-28
 # Copyright (c) 2026, huda and contributors
 """2026-11-25: one demo site taken through the whole flow (PO -> survey -> Job ID -> VLC -> material ->
 release -> T&D / blowing -> OTDR -> FF1 -> final length -> ATC -> material reco), ready for Vendor Billing.
@@ -81,7 +81,7 @@ def step_po_survey_job_vlc():
 		"sld_upload_date": day(-100), "airtel_works_upload_status": "Accepted",
 		"cwip_id": "CWIP-DEMO-VB01", "cwip_mapping_status": "Correct",
 	}).insert(ignore_permissions=True)
-	update(site.name, job_id="JOB-DEMO-VB01", job_id_mapping_status="Correct", job_id_approval_status="Approved")
+	update(site.name, job_id="JOB-DEMO-VB01", job_id_approval_status="Approved")
 	update(site.name, vlc_request_date=day(-95), vlc_code="61027.TNGQ.DEMOVB01.CONT1252", vlc_status="Received")
 	return f"1: {site.name} PO + survey + Job ID + VLC"
 
@@ -109,7 +109,7 @@ def step_testing_ff1():
 	site = demo_site()
 	update(site, splicing_status="Completed", fdms_status="Completed", otdr_status="Passed",
 	       final_photos_status="Received", execution_documents_status="Complete")
-	update(site, ff1_submission_status="Submitted", ff1_submission_date=day(-40), airtel_compliance_status="Compliant",
+	update(site, ff1_submission_status="Submitted", ff1_submission_date=day(-40),
 	       route_offered_date=day(-40))
 	update(site, final_civil_length=LENGTH, final_optical_length=LENGTH, final_length_date=day(-38))
 	return "4: OTDR Passed + FF1 + final length"

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-12  (ROW Application removed: demo ROW goes on the site's ROW table)
+# Last edited: 2026-12-24  (Job ID Mapping Status / Airtel Compliance Status removed from the site; 2026-12-12: ROW Application removed: demo ROW goes on the site's ROW table)
 # Copyright (c) 2026, huda and contributors
 """Four example UG sites at different stages, with their linked records, for training and testing.
 
@@ -364,7 +364,7 @@ def site_in_execution():
 		payment_mode="Demand Draft", payment_reference="DD-DEMO-001", payment_date=day(-55),
 		permission_status="Received", permission_date=day(-40),
 	)
-	update(site.name, job_id="JOB-DEMO-001", job_id_mapping_status="Correct", job_id_approval_status="Approved")
+	update(site.name, job_id="JOB-DEMO-001", job_id_approval_status="Approved")
 	update(site.name, vlc_request_date=day(-50), vlc_code="61027.TNGC.DEMO01.CONT1252", vlc_status="Received")
 	material(site.name, -45, 800, 800)
 	update(site.name, execution_vendor="Demo Civil Works", execution_release_date=day(-20),
@@ -419,7 +419,7 @@ def site_waiting_on_row():
 		current_blocker="Demand note awaited from NHAI",
 		next_followup_date=today(), responsible_person="Administrator",
 	)
-	update(site.name, job_id="JOB-DEMO-002", job_id_mapping_status="Pending")
+	update(site.name, job_id="JOB-DEMO-002")
 	return site.name
 
 
@@ -438,7 +438,7 @@ def site_ready_for_billing(evidence):
 			cwip_mapping_status="Correct",
 		)
 	).insert(ignore_permissions=True)
-	update(site.name, job_id="JOB-DEMO-003", job_id_mapping_status="Correct", job_id_approval_status="Approved")
+	update(site.name, job_id="JOB-DEMO-003", job_id_approval_status="Approved")
 	update(site.name, vlc_request_date=day(-140), vlc_code="61027.TNGQ.DEMO03.CONT1252", vlc_status="Received")
 	material(site.name, -130, 500, 500)
 	update(site.name, execution_vendor="Demo Civil Works", execution_release_date=day(-105),
@@ -447,8 +447,7 @@ def site_ready_for_billing(evidence):
 	progress(site.name, -90, 0.23, 0.48, chainage="0.250-0.480")
 	update(site.name, splicing_status="Completed", fdms_status="Completed",
 	       otdr_status="Passed", final_photos_status="Received", execution_documents_status="Complete")
-	update(site.name, ff1_submission_status="Submitted", ff1_submission_date=day(-25),
-	       airtel_compliance_status="PP Raised")
+	update(site.name, ff1_submission_status="Submitted", ff1_submission_date=day(-25))
 	for category, issue, action in (
 		("Field", "Route marker missing at chainage 0.300", "Route marker installed, photo attached"),
 		("Document / Photo", "Splicing photographs required in FF1", "Photographs uploaded to Airtel Works"),
@@ -473,7 +472,6 @@ def site_ready_for_billing(evidence):
 		row.consumed_qty = {"Optical Fiber Cable": 490, "Duct": 485}.get(row.item, row.received_qty)
 	doc.update(
 		{
-			"airtel_compliance_status": "Compliant",
 			"atc_status": "Ready",
 			"atc_date": day(-8),
 			"reconciliation_status": "Approved",

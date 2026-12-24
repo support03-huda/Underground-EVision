@@ -1,4 +1,4 @@
-# Last edited: 2026-12-17  (Job ID received -> order material from Airtel, also on a new site; 2026-12-16: no 'raised' bell when the material team approves a Material Request; 2026-12-12: ROW Application removed: its 'all applied' alert now comes from the UG Site)
+# Last edited: 2026-12-24  (Length Extension Required ticked -> told to attach the LA PO; ROW status of the site changes -> PM; 2026-12-17: Job ID received -> order material from Airtel, also on a new site; 2026-12-16: no 'raised' bell when the material team approves a Material Request; 2026-12-12: ROW Application removed: its 'all applied' alert now comes from the UG Site)
 # Copyright (c) 2026, huda and contributors
 """2026-12-01: the "Trigger -> Notify" list of the client's process sheet (Roles_visibility.docx). Each alert is a bell
 notification (and a phone push through underground.push). Alerts made elsewhere are noted, not repeated here:
@@ -35,6 +35,16 @@ def changed_to(doc, field, value):
 
 
 # ------------------------------------------------------------------ UG Site
+def po_users(doc):
+	"""2026-12-24: users whose roles may write the PO part of the site (its permission level), from the role permissions."""
+	level = doc.meta.get_field("po_copy").permlevel if doc.meta.get_field("po_copy") else 0
+	roles = {p.role for p in frappe.get_all("Custom DocPerm", {"parent": "UG Site", "permlevel": level, "write": 1}, ["role"])}
+	if not roles:  # 2026-12-24: no customised permissions - the standard ones
+		roles = {p.role for p in frappe.get_all("DocPerm", {"parent": "UG Site", "permlevel": level, "write": 1}, ["role"])}
+	roles -= {"System Manager", "Administrator"}
+	return get_role_users(*roles) if roles else []
+
+
 def site_on_update(doc, method=None):
 	before = doc.get_doc_before_save()
 	label = doc.node_id or doc.name
@@ -43,6 +53,18 @@ def site_on_update(doc, method=None):
 		notify(get_role_users("UG FF1 ATC"), _("Survey of site {0} approved: start the ROW survey and applications").format(label), doc)
 	if changed_to(doc, "survey_approval_status", "Rejected"):
 		notify([doc.pm_user], _("Survey of site {0} rejected: {1}").format(label, doc.get("survey_rejection_reason") or ""), doc)
+	# 2026-12-24: user - the PM hears of everything in ROW: the site's ROW status (permissions received, rejected ...)
+	if before and doc.get("row_overall_status") and before.get("row_overall_status") != doc.row_overall_status:
+		notify([doc.pm_user], _("ROW of site {0}: {1}").format(label, _(doc.row_overall_status)), doc)
+	if before and doc.get("row_required") and before.get("row_required") != doc.row_required:  # 2026-12-24: Yes / No
+		notify([doc.pm_user], _("ROW of site {0}: ROW Required set to {1}").format(label, _(doc.row_required)), doc)
+	# 2026-12-24: client - Length Extension Required ticked (by hand or by the system) -> attach the LA PO when it comes:
+	# the users who may attach a PO (UG Site permission level of the PO) and the site's PM, plus a note on the form
+	if changed_to(doc, "length_extension_required", 1) and not doc.get("le_po_number"):
+		msg = _("Length extension required on site {0}: attach the LA PO when Airtel sends it (PO tab -> Attach Length "
+		        "Extension PO).").format(label)
+		notify(po_users(doc) + [doc.pm_user], msg, doc)
+		frappe.msgprint(msg, indicator="orange", alert=True)
 	# Survey task assigned -> the Survey Team user picked in "Survey Assigned To"
 	if doc.get("survey_assigned_to") and before and before.get("survey_assigned_to") != doc.survey_assigned_to:
 		notify([doc.survey_assigned_to], _("Survey of site {0} assigned to you").format(label), doc)
