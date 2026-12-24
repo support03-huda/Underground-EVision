@@ -1,4 +1,4 @@
-// Last edited: 2026-12-24  (Add Punch Points: PP Sub-Category, filtered by the category; Attach Length Extension PO on its own; Revised PO dialog without Length Amendment; Stage Journey and tabs: CWIP / VLC right after KMZ, before Survey; 2026-12-22: KMZ tab split into KMZ and Team Assignment sub-tabs; 2026-12-21: Stage Journey: ROW before CWIP / VLC; clearing the PO / Mobilization PO no longer saves the site - it empties what the PO filled; 2026-12-19: Create -> Material Request opens the site's open request instead of a second one; opens on the tab asked by another form (Go to Site Material Tab / Open Site ROW Tab); ROW Budget card shows Approved On; sub-tabs in their own colour - UG Settings -> Sub-tab Colour; sub-tabs as pills, no line (user: underline looked ugly); FF1 / Punch Points tab in two sub-tabs - FF1 / Punch Points; ROW tab in two sub-tabs - ROW / ROW Budget & Payments, like Survey / SLD; Resend ROW Budget button when rejected / sent back; 2026-12-17: Vendor Work Order removed from the site - own sidebar item; ROW Budget & Payments as record cards with labelled amounts - no wrapping; 2026-12-16: Create -> Vendor Work Order once the execution vendor is assigned; Billing tab: Site Cost and Billing card - material per item, vendor, ROW, margin; punch point FF1 status removed; ROW Length x Rate / m once for the site - ROW Amount live; Material Request / Outward buttons only for who may use them - no permission popup; survey approval buttons for the PM, then the COO; punch point dialog Responsible Party from the dropdown master; survey details read-only except for the assigned survey person; PM / Supervisor / Vendor read-only once sent for approval, until rejected; 2026-12-15: ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-26  (Old Site (data entry): dates not filled with today; 2026-12-24: Add Punch Points: PP Sub-Category, filtered by the category; Attach Length Extension PO on its own; Revised PO dialog without Length Amendment; Stage Journey and tabs: CWIP / VLC right after KMZ, before Survey; 2026-12-22: KMZ tab split into KMZ and Team Assignment sub-tabs; 2026-12-21: Stage Journey: ROW before CWIP / VLC; clearing the PO / Mobilization PO no longer saves the site - it empties what the PO filled; 2026-12-19: Create -> Material Request opens the site's open request instead of a second one; opens on the tab asked by another form (Go to Site Material Tab / Open Site ROW Tab); ROW Budget card shows Approved On; sub-tabs in their own colour - UG Settings -> Sub-tab Colour; sub-tabs as pills, no line (user: underline looked ugly); FF1 / Punch Points tab in two sub-tabs - FF1 / Punch Points; ROW tab in two sub-tabs - ROW / ROW Budget & Payments, like Survey / SLD; Resend ROW Budget button when rejected / sent back; 2026-12-17: Vendor Work Order removed from the site - own sidebar item; ROW Budget & Payments as record cards with labelled amounts - no wrapping; 2026-12-16: Create -> Vendor Work Order once the execution vendor is assigned; Billing tab: Site Cost and Billing card - material per item, vendor, ROW, margin; punch point FF1 status removed; ROW Length x Rate / m once for the site - ROW Amount live; Material Request / Outward buttons only for who may use them - no permission popup; survey approval buttons for the PM, then the COO; punch point dialog Responsible Party from the dropdown master; survey details read-only except for the assigned survey person; PM / Supervisor / Vendor read-only once sent for approval, until rejected; 2026-12-15: ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -246,7 +246,7 @@ frappe.ui.form.on("UG Site", {
 	},
 
 	survey_status(frm) {
-		if (frm.doc.survey_status === "Done" && !frm.doc.survey_actual_date)
+		if (frm.doc.survey_status === "Done" && !frm.doc.survey_actual_date && !cint(frm.doc.old_site))  // 2026-12-26: old site - by hand
 			frm.set_value("survey_actual_date", frappe.datetime.get_today());
 	},
 });
@@ -459,7 +459,7 @@ function fill_from_po(frm) {
 		};
 		// A Mobilization PO on a running site only adds its MO line; the site keeps its PO Number.
 		if (frm.is_new() || po.po_type !== "Mobilization") set.po_number = po.po_number;
-		fill("po_receipt_date", frappe.datetime.get_today());
+		if (!cint(frm.doc.old_site)) fill("po_receipt_date", frappe.datetime.get_today());  // 2026-12-26: old site - real date by hand
 		fill("po_start_date", po.po_start_date);
 		fill("po_end_date", po.po_end_date);
 		fill("po_rev_no", po.rev_no);
@@ -521,7 +521,7 @@ function fill_from_kmz(frm) {
 			kmz_received: 1,
 		};
 		if (!frm.doc.node_id && kmz.node_id) set.node_id = kmz.node_id;
-		if (!frm.doc.kmz_received_date) set.kmz_received_date = frappe.datetime.get_today();
+		if (!frm.doc.kmz_received_date && !cint(frm.doc.old_site)) set.kmz_received_date = frappe.datetime.get_today();  // 2026-12-26
 		frm.set_value(set).then(() => {
 			render_kmz_map(frm);
 			const po_length = flt(frm.doc.po_civil_length);
@@ -1927,17 +1927,19 @@ frappe.ui.form.on("UG Site ROW Authority", {
 	permission_letter(frm, cdt, cdn) {
 		const row = locals[cdt][cdn];
 		if (row.permission_letter && row.permission_status === "Pending") frappe.model.set_value(cdt, cdn, "permission_status", "Received");
-		if (row.permission_letter && !row.permission_date) frappe.model.set_value(cdt, cdn, "permission_date", frappe.datetime.get_today());
+		if (row.permission_letter && !row.permission_date && !cint(frm.doc.old_site))  // 2026-12-26: old site - real date by hand
+			frappe.model.set_value(cdt, cdn, "permission_date", frappe.datetime.get_today());
 		frappe.model.set_value(cdt, cdn, "permission_received", row.permission_status === "Received" ? 1 : 0);
 	},
 	application_pdf(frm, cdt, cdn) {  // 2026-12-15
 		const row = locals[cdt][cdn];
 		if (row.application_pdf && row.application_status === "Not Applied") frappe.model.set_value(cdt, cdn, "application_status", "Applied");
-		if (row.application_pdf && !row.application_date) frappe.model.set_value(cdt, cdn, "application_date", frappe.datetime.get_today());
+		if (row.application_pdf && !row.application_date && !cint(frm.doc.old_site))  // 2026-12-26: old site - real date by hand
+			frappe.model.set_value(cdt, cdn, "application_date", frappe.datetime.get_today());
 	},
 	demand_note_pdf(frm, cdt, cdn) {
 		const row = locals[cdt][cdn];
-		if (row.demand_note_pdf && !row.demand_note_received_date) {
+		if (row.demand_note_pdf && !row.demand_note_received_date && !cint(frm.doc.old_site)) {  // 2026-12-26: old site - by hand
 			frappe.model.set_value(cdt, cdn, "demand_note_received_date", frappe.datetime.get_today());
 		}
 	},

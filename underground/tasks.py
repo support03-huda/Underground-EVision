@@ -1,4 +1,4 @@
-# Last edited: 2026-12-12  (ROW Application removed: its daily ageing / follow-up / work window / BG alerts gone)
+# Last edited: 2026-12-26  (no overdue / punch point alerts for Old Site (data entry); 2026-12-12: ROW Application removed: its daily ageing / follow-up / work window / BG alerts gone)
 # Copyright (c) 2026, huda and contributors
 """Nightly job: recalculate ageing (it changes every day without anyone saving) and send the
 UG alerts — one digest per person by email plus an in-app notification."""
@@ -86,7 +86,7 @@ def site_alerts(digest):
 	limit_day = cint(get_setting("site_limit_day"))
 	sites = frappe.get_all(
 		"UG Site",
-		filters={"final_ug_status": "Active", "is_mobilization": 0},
+		filters={"final_ug_status": "Active", "is_mobilization": 0, "old_site": 0},  # 2026-12-26: old sites - no alerts
 		fields=[
 			"name",
 			"node_id",
@@ -191,7 +191,10 @@ def punch_point_alerts(digest):
 		filters={"status": ("!=", "Closed"), "date_assigned": ("<", add_days(today(), -limit))},
 		fields=["name", "ug_site", "node_id", "pp_category", "current_ageing"],
 	)
+	old = set(frappe.get_all("UG Site", {"old_site": 1}, pluck="name"))  # 2026-12-26: old sites - no ageing alerts
 	for pp in pps:
+		if pp.ug_site in old:
+			continue
 		link = f'<a href="{get_url_to_form("UG Punch Point", pp.name)}">{pp.name}</a> ({pp.pp_category}, {pp.node_id or pp.ug_site})'
 		digest.add(atc, "Punch point ageing", f"{link}: open {pp.current_ageing} days")
 

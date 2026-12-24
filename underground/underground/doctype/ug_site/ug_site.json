@@ -10,6 +10,7 @@
   "tab_po",
   "locked_sections",
   "section_lock_request",
+  "old_site",
   "po_copy",
   "sec_status",
   "current_stage",
@@ -465,6 +466,12 @@
    "label": "Lock Request",
    "hidden": 1,
    "no_copy": 1
+  },
+  {
+   "fieldname": "old_site",
+   "fieldtype": "Check",
+   "label": "Old Site (data entry)",
+   "permlevel": 1
   },
   {
    "fieldname": "po_copy",
@@ -3460,7 +3467,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-24 16:00:00.000000",
+ "modified": "2026-12-26 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

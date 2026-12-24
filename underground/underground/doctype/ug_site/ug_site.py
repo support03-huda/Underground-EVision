@@ -1,4 +1,4 @@
-# Last edited: 2026-12-24  (survey photos far from the KMZ no longer refused / hold the survey unless UG Settings says so; Survey SPOC (Airtel), Airtel Project Engineer, Airtel Node Type dropdown; Job ID Mapping Status and Airtel Compliance Status removed; Add Punch Points takes the Sub-Category; Length Extension PO attached on its own (PO tab), it resets the T&D scope to the new PO length; Revised PO button no longer takes a length change; Length Extension Required editable: the system ticks it when the route goes over the PO, a hand tick / untick is kept; 2026-12-22: ROW Required set to Yes when the survey lists ROW authorities; KMZ Received read-only: ticked when a KMZ is attached, unticked when it is removed; 2026-12-21: release / FF1 refused while the stage is on hold; execution start date from the first approved DPR; Admin sees every survey's PM step in Pending Approvals; PO / Mobilization PO / revised PO only as the UG Settings -> PO File Types (PDF / Word); 2026-12-19: Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-26  (Old Site (data entry): no date filled with today - the real dates are typed, so the ageing is the real one; 2026-12-24: survey photos far from the KMZ no longer refused / hold the survey unless UG Settings says so; Survey SPOC (Airtel), Airtel Project Engineer, Airtel Node Type dropdown; Job ID Mapping Status and Airtel Compliance Status removed; Add Punch Points takes the Sub-Category; Length Extension PO attached on its own (PO tab), it resets the T&D scope to the new PO length; Revised PO button no longer takes a length change; Length Extension Required editable: the system ticks it when the route goes over the PO, a hand tick / untick is kept; 2026-12-22: ROW Required set to Yes when the survey lists ROW authorities; KMZ Received read-only: ticked when a KMZ is attached, unticked when it is removed; 2026-12-21: release / FF1 refused while the stage is on hold; execution start date from the first approved DPR; Admin sees every survey's PM step in Pending Approvals; PO / Mobilization PO / revised PO only as the UG Settings -> PO File Types (PDF / Word); 2026-12-19: Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -201,7 +201,7 @@ class UGSite(Document):
 			"kmz_existing_route_length": data["existing_length"],
 			"kmz_map": data["map"],
 			"kmz_received": 1,
-			"kmz_received_date": self.kmz_received_date or today(),
+			"kmz_received_date": self.kmz_received_date or self.auto_today(),  # 2026-12-26: old site - typed by hand
 		})
 		notes = list(data["warnings"])
 		if data["node_id"] and not self.node_id:
@@ -731,10 +731,18 @@ class UGSite(Document):
 		if not (flt(self.survey_length) and flt(self.survey_latitude) and flt(self.survey_longitude)
 		        and any(row.photo for row in self.get("survey_photos") or [])):
 			return
+		if self.old_site and not self.survey_actual_date:  # 2026-12-26: old site - Done only with its real survey date
+			return
 		self.survey_status = "Done"
 		self.survey_actual_date = self.survey_actual_date or today()
 		self.site_feasibility = self.site_feasibility or "Feasible"
 		frappe.msgprint(_("Survey marked Done (length, end point and photos are in)."), indicator="green", alert=True)
+
+	def auto_today(self):
+		"""2026-12-26: user - old data entered now got today's dates, so the site's ageing went wrong (PATAS Day 534). On an
+		Old Site (data entry) no date is filled with today: the real one is typed, and the ageing stays PO date -> real
+		AT Offer date."""
+		return None if self.old_site else today()
 
 	def set_ageing(self):
 		# FF1 submission is the handover: the site's clock stops there.
@@ -795,7 +803,7 @@ class UGSite(Document):
 		if entered and self.ff1_submission_status == "Pending" and (
 				self.changed("final_civil_length") or self.changed("final_optical_length")):
 			frappe.throw(_("Record the final civil and optical lengths after FF1 is submitted."))
-		if entered and not self.final_length_date:
+		if entered and not self.final_length_date and not self.old_site:  # 2026-12-26: old site - typed by hand
 			self.final_length_date = today()
 		if flt(self.final_optical_length) and flt(self.po_civil_length):
 			self.final_optical_vs_po = flt(self.final_optical_length) - flt(self.po_civil_length)
@@ -816,12 +824,12 @@ class UGSite(Document):
 		self.truncation_required = int(self.site_feasibility == "Not Feasible")
 		if self.truncation_required and self.truncation_status in (None, "", "Not Required"):
 			self.truncation_status = "Requested"
-			self.truncation_request_date = self.truncation_request_date or today()
+			self.truncation_request_date = self.truncation_request_date or self.auto_today()  # 2026-12-26
 		for status, date in (
 			("length_extension_status", "length_extension_request_date"),
 			("rate_revision_status", "rate_revision_request_date"),
 		):
-			if self.get(status) == "Requested" and not self.get(date):
+			if self.get(status) == "Requested" and not self.get(date) and not self.old_site:  # 2026-12-26: old site - by hand
 				self.set(date, today())
 
 	def set_row_rollup(self):

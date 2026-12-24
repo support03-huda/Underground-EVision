@@ -1,4 +1,4 @@
-# Last edited: 2026-12-24  (Length Extension Required ticked -> told to attach the LA PO; ROW status of the site changes -> PM; 2026-12-17: Job ID received -> order material from Airtel, also on a new site; 2026-12-16: no 'raised' bell when the material team approves a Material Request; 2026-12-12: ROW Application removed: its 'all applied' alert now comes from the UG Site)
+# Last edited: 2026-12-26  (no bells while an Old Site (data entry) is being filled; 2026-12-24: Length Extension Required ticked -> told to attach the LA PO; ROW status of the site changes -> PM; 2026-12-17: Job ID received -> order material from Airtel, also on a new site; 2026-12-16: no 'raised' bell when the material team approves a Material Request; 2026-12-12: ROW Application removed: its 'all applied' alert now comes from the UG Site)
 # Copyright (c) 2026, huda and contributors
 """2026-12-01: the "Trigger -> Notify" list of the client's process sheet (Roles_visibility.docx). Each alert is a bell
 notification (and a phone push through underground.push). Alerts made elsewhere are noted, not repeated here:
@@ -46,6 +46,8 @@ def po_users(doc):
 
 
 def site_on_update(doc, method=None):
+	if doc.get("old_site"):  # 2026-12-26: user - old data typed in now sends no bells
+		return
 	before = doc.get_doc_before_save()
 	label = doc.node_id or doc.name
 	# Survey approved -> ROW Team (FF1 ATC); Survey rejected -> PM (the surveyor is told by set_survey_approval)

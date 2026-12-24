@@ -1,4 +1,4 @@
-# Last edited: 2026-12-24  (the site's PM is told of every ROW budget / extension / payment step; 2026-12-19: ROW Budget Approved On - date and time of the CFO's final approval, cleared when sent again; decide: no approving own record, COO and CFO steps by two people; ROW budget from the site's one length x rate; a payment request is sent only with Send for Approval, from the desk or the app's My Work; 2026-12-15: app_work: ROW work for the mobile app; budget made from the ROW tab: send_site_budget, site budget status; new: ROW budget, payment requests and budget extensions - ROW Manager -> COO -> CFO -> Accounts)
+# Last edited: 2026-12-26  (no PM bell for an Old Site (data entry); 2026-12-24: the site's PM is told of every ROW budget / extension / payment step; 2026-12-19: ROW Budget Approved On - date and time of the CFO's final approval, cleared when sent again; decide: no approving own record, COO and CFO steps by two people; ROW budget from the site's one length x rate; a payment request is sent only with Send for Approval, from the desk or the app's My Work; 2026-12-15: app_work: ROW work for the mobile app; budget made from the ROW tab: send_site_budget, site budget status; new: ROW budget, payment requests and budget extensions - ROW Manager -> COO -> CFO -> Accounts)
 # Copyright (c) 2026, huda and contributors
 """2026-12-15: ROW money, per the client's ROW flow (ROW_update.docx, part 2).
 
@@ -146,8 +146,8 @@ def tell_pm(doc, subject, already=()):
 	request: sent, COO / CFO decision, payment released). Skipped when the PM was already told in the same step."""
 	from underground.alerts import notify
 
-	pm = frappe.db.get_value("UG Site", doc.ug_site, "pm_user") if doc.get("ug_site") else None  # 2026-12-24: site's PM
-	if pm and pm not in already:
+	pm, old = frappe.db.get_value("UG Site", doc.ug_site, ["pm_user", "old_site"]) if doc.get("ug_site") else (None, 0)
+	if pm and pm not in already and not old:  # 2026-12-26: old site - no bell
 		notify([pm], _("ROW: {0}").format(subject), doc)
 
 
