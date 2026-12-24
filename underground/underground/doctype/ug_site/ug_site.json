@@ -267,8 +267,6 @@
   "material_dispatched",
   "sec_site_material",
   "site_materials",
-  "sec_cable_log",
-  "cable_logs",
   "tab_execution",
   "sec_release",
   "execution_vendor",
@@ -1013,7 +1011,6 @@
    "fieldname": "kmz_received_date",
    "fieldtype": "Date",
    "label": "KMZ Received Date",
-   "depends_on": "kmz_received",
    "mandatory_depends_on": "kmz_received",
    "permlevel": 1
   },
@@ -2210,19 +2207,6 @@
    "fieldtype": "Table",
    "label": "Materials",
    "options": "UG Site Material",
-   "permlevel": 5
-  },
-  {
-   "fieldname": "sec_cable_log",
-   "fieldtype": "Section Break",
-   "label": "Fibre Cable Laid (Cable ID and Meter Readings)",
-   "description": "One row per cable drum used on the site: the meter marking printed on the cable at the start and at the end of the stretch laid. The length laid becomes the Consumed quantity of that cable."
-  },
-  {
-   "fieldname": "cable_logs",
-   "fieldtype": "Table",
-   "label": "Cable Laid",
-   "options": "UG Site Cable",
    "permlevel": 5
   },
   {
@@ -3471,7 +3455,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-26 10:30:00.000000",
+ "modified": "2026-12-26 11:30:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

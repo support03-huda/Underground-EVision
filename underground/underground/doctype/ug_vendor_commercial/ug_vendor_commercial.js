@@ -1,4 +1,4 @@
-// Last edited: 2026-12-02
+// Last edited: 2026-12-24  (PO Length from the site's LA PO / PO civil length; 2026-12-02)
 // 2026-11-25: Site Commercial - quick button to raise a payment request.
 // 2026-11-25: PM sends the rate to Finance; Finance approves / rejects; approved rate locked (Revise Rate reopens).
 const ug_can = (key, fallback) => frappe.user.has_role(((frappe.boot.ug_roles || {})[key]) || fallback);  // 2026-11-28: UG Settings -> Who Can Do What
@@ -56,10 +56,10 @@ frappe.ui.form.on("UG Vendor Commercial", {
 	},
 	site(frm) {
 		if (!frm.doc.site) return;
-		frappe.db.get_value("UG Site", frm.doc.site, ["execution_vendor", "survey_length"]).then((r) => {
+		frappe.db.get_value("UG Site", frm.doc.site, ["execution_vendor", "le_length_m", "po_civil_length"]).then((r) => {
 			const v = r.message || {};
 			if (v.execution_vendor) frm.set_value("vendor", v.execution_vendor);
-			frm.set_value("survey_length", v.survey_length || 0);  // 2026-11-28: always the site's survey length
+			frm.set_value("survey_length", flt(v.le_length_m) || flt(v.po_civil_length));  // 2026-12-24: LA PO length, else PO length
 		});
 	},
 	survey_length: calc,

@@ -137,3 +137,7 @@ underground.patches.drop_stale_auto_mr
 underground.patches.field_checks_defaults
 # 2026-12-22: ROW Required Yes on sites whose survey lists ROW authorities
 underground.patches.row_required_from_survey
+# 2026-12-24: vendor rate length = PO / LA PO length (was the survey length)
+underground.patches.vendor_rate_po_length
+# 2026-12-24: Cable Laid section removed from the Material tab - old rows deleted, Material tab refreshed
+underground.patches.remove_cable_laid

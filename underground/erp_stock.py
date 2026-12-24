@@ -1,4 +1,4 @@
-# Last edited: 2026-12-21  (no system draft Material Request once the PM has made one by hand; Material Approved By on a transfer filled from the approver of its Material Request; boot: E-Invoice Document Type for the invoice form; 2026-12-19: one open Material Request per site - the system's draft is replaced by a hand-made one, dropped when no longer needed, the site's button opens the open draft; ug_site_material_from - forms with the Go to Site Material Tab button (UG Settings); Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
+# Last edited: 2026-12-24  (Cable Laid table removed from the site - no cable issues posted from it; 2026-12-21: no system draft Material Request once the PM has made one by hand; Material Approved By on a transfer filled from the approver of its Material Request; boot: E-Invoice Document Type for the invoice form; 2026-12-19: one open Material Request per site - the system's draft is replaced by a hand-made one, dropped when no longer needed, the site's button opens the open draft; ug_site_material_from - forms with the Go to Site Material Tab button (UG Settings); Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -521,7 +521,7 @@ def stock_entry_on_change(doc, method=None):
 	if method == "on_submit" and doc.purpose == "Material Transfer" and not doc.get("ug_site_cable"):
 		for site in {sites.get(row.t_warehouse) for row in doc.items if sites.get(row.t_warehouse)}:
 			site_doc = frappe.get_doc("UG Site", site)
-			if site_doc.cable_logs:
+			if site_doc.get("cable_logs"):  # 2026-12-24: Cable Laid removed - always empty now
 				sync_cable_issues(site_doc)
 	for site in {sites.get(w) for row in doc.items for w in (row.s_warehouse, row.t_warehouse) if sites.get(w)}:
 		refresh_site(site)
@@ -549,7 +549,7 @@ def site_on_update(doc, method=None):
 	"""doc_events UG Site on_update: the site's warehouse, and each Cable Laid row as a Material Issue."""
 	if not stock_enabled() or doc.flags.ug_cable_sync:
 		return
-	if doc.get("vlc_code") or doc.cable_logs:
+	if doc.get("vlc_code") or doc.get("cable_logs"):  # 2026-12-24: Cable Laid removed
 		site_warehouse(doc)
 	sync_cable_issues(doc)
 
@@ -562,7 +562,7 @@ def sync_cable_issues(site):
 		"Stock Entry", filters={"ug_site": site.name, "ug_site_cable": ["is", "set"], "docstatus": 1},
 		fields=["name", "ug_site_cable", "posting_date"])}
 	problems = []
-	for row in site.cable_logs:
+	for row in site.get("cable_logs") or []:  # 2026-12-24: Cable Laid removed - nothing to post
 		length = abs(flt(row.end_reading) - flt(row.start_reading)) if flt(row.end_reading) else 0
 		if not row.item or not length:
 			continue
@@ -862,7 +862,7 @@ def setup_stock(migrate=1):
 	posted = 0
 	for site in frappe.get_all("UG Site", pluck="name"):
 		doc = frappe.get_doc("UG Site", site)
-		if doc.cable_logs:
+		if doc.get("cable_logs"):  # 2026-12-24: Cable Laid removed
 			sync_cable_issues(doc)
 			refresh_site(site)
 			posted += 1

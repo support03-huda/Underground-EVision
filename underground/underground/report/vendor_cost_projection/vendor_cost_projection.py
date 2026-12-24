@@ -1,4 +1,4 @@
-# Last edited: 2026-11-25
+# Last edited: 2026-12-24  (PO Length column - the PO / LA PO length, was Survey Length; 2026-11-25)
 # Copyright (c) 2026, huda and contributors
 # 2026-11-25: Vendor Cost Projection - the client's cost projection sheet, one row per site commercial.
 
@@ -28,7 +28,7 @@ def execute(filters=None):
 		{"fieldname": "job_id", "label": _("JOB ID"), "fieldtype": "Data", "width": 110},
 		{"fieldname": "vendor", "label": _("Vendor"), "fieldtype": "Link", "options": "UG Vendor", "width": 120},
 		{"fieldname": "approval_status", "label": _("Rate Approval"), "fieldtype": "Data", "width": 120},  # 2026-11-25
-		num("survey_length", _("Survey Length")), num("extn_length", _("Extn Length")), num("total_length", _("Total Length")),
+		num("survey_length", _("PO Length")), num("extn_length", _("Extn Length")), num("total_length", _("Total Length")),  # 2026-12-24: PO / LA PO length
 		cur("vendor_rate", _("Vendor Rate"), 100), cur("projected_cost", _("Projection for completion"), 140),
 		cur("row_rate", _("ROW Rate"), 90), cur("row_cost", _("ROW Cost")), cur("row_paid", _("ROW Paid")),
 		cur("row_balance", _("Balance ROW Amount")),

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (slab_to_request_first - slabs requested in order, Mobilisation first, none skipped; approve_rate: not by the one who sent the rate; main_po_line read straight from the table - not masked for vendors; 2026-12-12: ROW cost from the ROW rate only - ROW Application removed)
+# Last edited: 2026-12-24  (vendor rate length = PO length, the Length Extension (LA) PO length when there is one - not the survey length; 2026-12-19: slab_to_request_first - slabs requested in order, Mobilisation first, none skipped; approve_rate: not by the one who sent the rate; main_po_line read straight from the table - not masked for vendors; 2026-12-12: ROW cost from the ROW rate only - ROW Application removed)
 # Copyright (c) 2026, huda and contributors
 """Vendor billing (2026-11-25): the vendor cost of a site (Vendor Rate x Total Length) is paid in slabs,
 each a percent of the whole cost (percents in UG Settings):
@@ -95,6 +95,7 @@ def eligibility(site, slab, amount, total_length, vendor):
 
 SITE_FIELDS = ["name", "job_id", "node_name", "work_type", "zone", "district", "project_manager", "pm_user",
                "execution_vendor", "po_number", "po_amount", "survey_length", "recommended_length",
+               "po_civil_length", "le_length_m",  # 2026-12-24: the vendor rate's length (PO / LA PO)
                "td_scope_km", "td_cumulative_km",
                "cable_blowing_cumulative_km", "otdr_status", "ff1_submission_status", "route_offered_date",
                "atc_status", "reconciliation_status", "final_civil_length"]
@@ -129,6 +130,11 @@ def requested(commercial, exclude=None):
 	return out
 
 
+def po_length(site):
+	"""2026-12-24: the length the vendor is paid on - the LA PO length when one is attached, else the PO civil length."""
+	return flt(site.get("le_length_m")) or flt(site.get("po_civil_length"))
+
+
 def fill_commercial(doc, exclude_payment=None):
 	"""2026-11-25: refresh a UG Vendor Commercial from its site and its payment requests (called on validate)."""
 	s = site_data(doc.site)
@@ -139,12 +145,10 @@ def fill_commercial(doc, exclude_payment=None):
 	line = main_po_line(doc.site)
 	doc.po_unit, doc.po_qty, doc.po_rate = line.get("uom"), flt(line.get("qty")), flt(line.get("rate"))
 	doc.po_amount = flt(s.po_amount)
-	# 2026-11-28: Survey Length always from the site until Finance approves the rate (then the approved one stays)
-	if doc.approval_status not in ("Pending Approval", "Approved"):
-		doc.survey_length = flt(s.survey_length)
-	if doc.is_new() and not flt(doc.extn_length) and flt(s.recommended_length) > flt(s.survey_length):
-		doc.extn_length = flt(s.recommended_length) - flt(s.survey_length)
-	doc.total_length = flt(doc.survey_length) + flt(doc.extn_length)
+	# 2026-12-24: user - "use PO length, LA PO length if there": the field survey_length (label PO Length) holds the
+	# Length Extension PO length, else the PO civil length; always from the site, so a later LA PO updates it
+	doc.survey_length = po_length(s)
+	doc.total_length = flt(doc.survey_length) + flt(doc.extn_length)  # 2026-12-24: + any Extn Length typed by hand
 	# 2026-11-25: once Finance approves, the approved rate is the rate
 	rate = flt(doc.approved_rate) if doc.approval_status == "Approved" else flt(doc.vendor_rate)
 	doc.projected_cost = rate * flt(doc.total_length)
@@ -347,7 +351,7 @@ def check_status_change(doc):
 	if doc.approval_status != before.approval_status:
 		frappe.throw(_("Use the Send for Approval / Approve / Reject buttons."))
 	if doc.approval_status in ("Pending Approval", "Approved"):
-		for f in ("vendor_rate", "extn_length", "survey_length", "row_rate", "vendor"):
+		for f in ("vendor_rate", "extn_length", "row_rate", "vendor"):  # 2026-12-24: PO length left out - it follows the site's PO / LA PO
 			changed = (doc.get(f) or "") != (before.get(f) or "") if f == "vendor" else flt(doc.get(f)) != flt(before.get(f))
 			if changed:
 				frappe.throw(_("{0} is locked while the rate is {1}. Use Revise Rate.").format(
@@ -358,7 +362,7 @@ def check_status_change(doc):
 
 # 2026-11-25: the client's "templets for cost projection details.xlsx" columns, in the same order.
 EXCEL_HEAD = ["Sr. No.", "PO No", "Unit", "Qty ", "Rate", "PO Amount", "Work Type", "Area", "Location", "JOB ID",
-              "Survey Length", "Extn Length", "Total Length", "Vendor Rate", "Projection for completion", "ROW Rate",
+              "PO Length", "Extn Length", "Total Length",  # 2026-12-24: was Survey Length - now the PO / LA PO length "Vendor Rate", "Projection for completion", "ROW Rate",
               "ROW Cost", "Paid Amount", "Balance ROW Amount", "Payable Amount From Projection Cost",
               "Mobilisation 20%", " Eligibility 55% Slab (Execution)", " Eligibility 15% Slab (Route Offer)",
               " Eligibility 10% Slab (ATC & MRS)", "Paid Amount", "Balance Amount", "FF1 Capturing Status",

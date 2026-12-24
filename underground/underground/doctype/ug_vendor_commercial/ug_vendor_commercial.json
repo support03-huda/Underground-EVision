@@ -176,10 +176,8 @@
   {
    "fieldname": "survey_length",
    "fieldtype": "Float",
-   "label": "Survey Length (m)",
-   "read_only": 1,
-   "fetch_from": "site.survey_length",
-   "fetch_if_empty": 0
+   "label": "PO Length (m)",
+   "read_only": 1
   },
   {
    "fieldname": "extn_length",
@@ -477,7 +475,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-16 16:00:00.000000",
+ "modified": "2026-12-24 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Vendor Commercial",
