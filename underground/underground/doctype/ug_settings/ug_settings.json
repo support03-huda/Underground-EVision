@@ -19,7 +19,11 @@
   "sec_depth",
   "standard_trench_depth",
   "photo_max_distance_km",
-  "refuse_far_survey_photos",
+  "mail_far_survey_photos",
+  "final_amount_colour",
+  "slab_colour_mobilisation",
+  "slab_colour_route_offer",
+  "slab_colour_atc",
   "approval_overdue_days",
   "approve_each_level_separately",
   "sec_alerts",
@@ -59,6 +63,11 @@
   "cb_pid1",
   "service_code",
   "po_file_types",
+  "bb_min_nodes",
+  "bb_work_type",
+  "le_hold_from_stage",
+  "po_end_days",
+  "ring_tap_distance_m",
   "sec_access",
   "restrict_downloads",
   "sec_invoice",
@@ -232,9 +241,33 @@
   },
   {
    "default": "0",
-   "fieldname": "refuse_far_survey_photos",
+   "fieldname": "mail_far_survey_photos",
    "fieldtype": "Check",
-   "label": "Refuse Survey Photos Far From the KMZ"
+   "label": "Mail the PM About Far Survey Photos"
+  },
+  {
+   "default": "#FFF4CC",
+   "fieldname": "final_amount_colour",
+   "fieldtype": "Color",
+   "label": "Highlight Colour (LA Final Amount, Execution Slabs)"
+  },
+  {
+   "default": "#E3F2FD",
+   "fieldname": "slab_colour_mobilisation",
+   "fieldtype": "Color",
+   "label": "Mobilisation Slab Colour"
+  },
+  {
+   "default": "#E8F5E9",
+   "fieldname": "slab_colour_route_offer",
+   "fieldtype": "Color",
+   "label": "Route Offer (FF1) Slab Colour"
+  },
+  {
+   "default": "#F3E5F5",
+   "fieldname": "slab_colour_atc",
+   "fieldtype": "Color",
+   "label": "ATC (MRS) Slab Colour"
   },
   {
    "fieldname": "approval_overdue_days",
@@ -494,6 +527,38 @@
    "fieldtype": "Data",
    "label": "PO File Types",
    "default": ".pdf, .doc, .docx"
+  },
+  {
+   "fieldname": "bb_min_nodes",
+   "fieldtype": "Int",
+   "label": "BB PO: Nodes in One Line",
+   "default": "2"
+  },
+  {
+   "fieldname": "bb_work_type",
+   "fieldtype": "Link",
+   "label": "BB PO: Work Type",
+   "options": "UG Work Type",
+   "default": "BB"
+  },
+  {
+   "fieldname": "le_hold_from_stage",
+   "fieldtype": "Select",
+   "label": "Length Extension Holds From",
+   "options": "\n1 - PO Receipt\n2 - KMZ and Team\n3 - Survey and Feasibility\n4 - SLD and Exceptions\n5 - CWIP, ROW, Job ID, VLC\n6 - Material\n7 - Execution\n8 - FF1, PP, ATC\n9 - Closure and Billing",
+   "default": "7 - Execution"
+  },
+  {
+   "fieldname": "po_end_days",
+   "fieldtype": "Int",
+   "label": "PO End Date: Days After PO Date",
+   "default": "180"
+  },
+  {
+   "fieldname": "ring_tap_distance_m",
+   "fieldtype": "Float",
+   "label": "Ring: Same Tapping Point Within (m)",
+   "default": "10"
   },
   {
    "fieldname": "einvoice_document_type",
@@ -1347,7 +1412,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-24 16:00:00.000000",
+ "modified": "2026-12-26 20:30:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

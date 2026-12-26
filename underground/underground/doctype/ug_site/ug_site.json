@@ -41,9 +41,7 @@
   "district",
   "ibd_included",
   "sam_id",
-  "node_type",
   "nfa_no",
-  "responsibility",
   "cb_po2",
   "airtel_spoc",
   "sec_mo_po",
@@ -74,6 +72,10 @@
   "cb_le2",
   "le_po_copy",
   "le_length_m",
+  "cb_le3",
+  "le_old_po_amount",
+  "le_po_amount",
+  "le_final_amount",
   "sec_po_lines",
   "po_lines",
   "sec_po_totals",
@@ -108,6 +110,8 @@
   "kmz_existing_route_length",
   "cb_kmz3",
   "kmz_tapping_distance",
+  "topology",
+  "ring_with",
   "sec_kmz_map",
   "kmz_map_html",
   "kmz_map",
@@ -140,12 +144,12 @@
   "cwif_uid",
   "cb_cwip1",
   "cwip_mapping_status",
-  "cwip_warehouse_location",
   "sec_vlc",
   "vlc_request_date",
   "vlc_code",
   "cb_vlc1",
   "vlc_status",
+  "cwip_warehouse_location",
   "tab_survey",
   "sec_survey",
   "survey_planned_date",
@@ -248,7 +252,6 @@
   "job_id",
   "cb_job1",
   "cb_job2",
-  "job_id_approval_status",
   "tab_material",
   "sec_airtel_booking",
   "airtel_booking_status",
@@ -675,6 +678,7 @@
    "fieldname": "po_end_date",
    "fieldtype": "Date",
    "label": "PO End Date",
+   "read_only": 1,
    "permlevel": 1
   },
   {
@@ -695,7 +699,7 @@
    "fieldname": "ibd_included",
    "fieldtype": "Check",
    "label": "IBD Included",
-   "depends_on": "eval:doc.work_type=='LM'",
+   "depends_on": "eval:doc.work_type=='LM' || doc.ibd_included",
    "permlevel": 1
   },
   {
@@ -707,27 +711,11 @@
    "permlevel": 1
   },
   {
-   "fieldname": "node_type",
-   "fieldtype": "Select",
-   "label": "Airtel Node Type",
-   "options": "\nLM\nQuality\nTnD\nIBD(SP)\nFTTB-IBD",
-   "permlevel": 1
-  },
-  {
    "fieldname": "nfa_no",
    "fieldtype": "Data",
    "label": "NFA No",
    "in_global_search": 1,
    "description": "Airtel NFA, e.g. Business/6031/164236.",
-   "permlevel": 1
-  },
-  {
-   "fieldname": "responsibility",
-   "fieldtype": "Select",
-   "label": "Responsibility",
-   "options": "RKBG\nAirtel\nBoth",
-   "in_standard_filter": 0,
-   "default": "RKBG",
    "permlevel": 1
   },
   {
@@ -924,6 +912,40 @@
    "permlevel": 1
   },
   {
+   "fieldname": "cb_le3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "le_old_po_amount",
+   "fieldtype": "Currency",
+   "label": "Old PO Amount",
+   "options": "INR",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "le_po_number",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "le_po_amount",
+   "fieldtype": "Currency",
+   "label": "LA PO Amount",
+   "options": "INR",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "le_po_number",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "le_final_amount",
+   "fieldtype": "Currency",
+   "label": "Final Amount (Old PO + LA)",
+   "options": "INR",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "le_po_number",
+   "permlevel": 1
+  },
+  {
    "fieldname": "sec_po_lines",
    "fieldtype": "Section Break",
    "label": "PO Lines"
@@ -958,6 +980,7 @@
    "fieldname": "po_civil_length",
    "fieldtype": "Float",
    "label": "PO Civil Length (m)",
+   "in_list_view": 1,
    "read_only": 1,
    "no_copy": 1,
    "permlevel": 1
@@ -1163,6 +1186,24 @@
    "label": "Site to Tapping Point, straight line (m)",
    "precision": "1",
    "read_only": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "topology",
+   "fieldtype": "Select",
+   "label": "Topology",
+   "options": "\nLinear\nRing",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "depends_on": "eval:doc.topology",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "ring_with",
+   "fieldtype": "Data",
+   "label": "Ring With",
+   "read_only": 1,
+   "depends_on": "eval:doc.ring_with",
    "permlevel": 1
   },
   {
@@ -2078,14 +2119,6 @@
   {
    "fieldname": "cb_job2",
    "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "job_id_approval_status",
-   "fieldtype": "Select",
-   "label": "Job ID Approval Status",
-   "options": "Pending\nApproved",
-   "default": "Pending",
-   "permlevel": 3
   },
   {
    "fieldname": "tab_material",
@@ -3384,11 +3417,11 @@
   },
   {
    "fieldname": "survey_photo_check",
-   "fieldtype": "Data",
+   "fieldtype": "Small Text",
    "label": "Start / End Photo Location",
    "read_only": 1,
    "permlevel": 2,
-   "depends_on": "eval:doc.survey_start_photo || doc.survey_end_photo"
+   "depends_on": "eval:doc.survey_start_photo || doc.survey_end_photo || doc.survey_photo_check"
   },
   {
    "fieldname": "sec_row_cost",
@@ -3455,7 +3488,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-26 11:30:00.000000",
+ "modified": "2026-12-26 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

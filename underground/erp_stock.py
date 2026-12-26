@@ -1,4 +1,4 @@
-# Last edited: 2026-12-24  (Cable Laid table removed from the site - no cable issues posted from it; 2026-12-21: no system draft Material Request once the PM has made one by hand; Material Approved By on a transfer filled from the approver of its Material Request; boot: E-Invoice Document Type for the invoice form; 2026-12-19: one open Material Request per site - the system's draft is replaced by a hand-made one, dropped when no longer needed, the site's button opens the open draft; ug_site_material_from - forms with the Go to Site Material Tab button (UG Settings); Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
+# Last edited: 2026-12-26  (boot: slab colours; highlight colour, the Execution slabs; LA Final Amount colour; 2026-12-24: Cable Laid table removed from the site - no cable issues posted from it; 2026-12-21: no system draft Material Request once the PM has made one by hand; Material Approved By on a transfer filled from the approver of its Material Request; boot: E-Invoice Document Type for the invoice form; 2026-12-19: one open Material Request per site - the system's draft is replaced by a hand-made one, dropped when no longer needed, the site's button opens the open draft; ug_site_material_from - forms with the Go to Site Material Tab button (UG Settings); Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -123,6 +123,13 @@ def boot_session(bootinfo):
 	from underground.utils import get_setting
 
 	bootinfo.ug_einvoice_document_type = get_setting("einvoice_document_type")
+	bootinfo.ug_final_amount_colour = get_setting("final_amount_colour")  # 2026-12-26: highlight (LA Final Amount, Execution slabs)
+	from underground.vendor_billing import EXECUTION
+
+	bootinfo.ug_execution_slabs = [name for name, field, default in EXECUTION]  # 2026-12-26: the parts of the Execution slab
+	from underground.vendor_billing import slab_colours
+
+	bootinfo.ug_slab_colours = slab_colours()  # 2026-12-26: {slab: colour} - each payment part its own colour
 	# 2026-12-21: UG Settings -> PO File Types - the PO upload window offers only these (underground.js ug_po_upload)
 	from underground.utils import file_types
 

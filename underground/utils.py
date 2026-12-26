@@ -1,4 +1,4 @@
-# Last edited: 2026-12-24  (survey photos far from the KMZ refused only with UG Settings -> Refuse Survey Photos Far From the KMZ; 2026-12-21: allow_work_while_stage_on_hold default; roles_reassign - Rejected tab in Pending Approvals; po_file_types default + check_file_type - a PO is attached only as PDF / Word; 2026-12-19: einvoice_document_type default - the tax invoice row read for IRN / Ack; roles_approve_everything - UG Admin approves / rejects every step; check_not_own_entry - nobody approves their own entry; roles_receivable_report; ROW tab without FF1 - user's table; dashboard tabs by role, roles_see_money, roles_erp_view, ROLE_HOME_DEFAULTS; roles_dashboard_money / roles_dashboard_row_money / roles_setup_menu; 2026-12-18: report_fit_columns / report_col_max_width / report_column_search defaults; 2026-12-17: wo_max_nodes default 6; roles_airtel_material_order - told to order material from Airtel; 2026-12-16: roles_punch_point_verify (PM / FF1 team); Approve Material Request role list; DPR photos too far from the site are refused, like survey photos; survey photos farther than Photo Max Distance (now 200 m) from the KMZ route are refused; route measured along the line; UG ROW Manager sees all sites; ROW money role lists: ROW Manager / COO / CFO / Accounts); 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
+# Last edited: 2026-12-26  (vendor payment slab colours; survey photos never refused - Refuse setting removed, PM mail switch; Final Amount colour; Ring tapping point distance; PO End Date days (180); BB PO defaults - nodes in one line, work type; 2026-12-24: survey photos far from the KMZ refused only with UG Settings -> Refuse Survey Photos Far From the KMZ; 2026-12-21: allow_work_while_stage_on_hold default; roles_reassign - Rejected tab in Pending Approvals; po_file_types default + check_file_type - a PO is attached only as PDF / Word; 2026-12-19: einvoice_document_type default - the tax invoice row read for IRN / Ack; roles_approve_everything - UG Admin approves / rejects every step; check_not_own_entry - nobody approves their own entry; roles_receivable_report; ROW tab without FF1 - user's table; dashboard tabs by role, roles_see_money, roles_erp_view, ROLE_HOME_DEFAULTS; roles_dashboard_money / roles_dashboard_row_money / roles_setup_menu; 2026-12-18: report_fit_columns / report_col_max_width / report_column_search defaults; 2026-12-17: wo_max_nodes default 6; roles_airtel_material_order - told to order material from Airtel; 2026-12-16: roles_punch_point_verify (PM / FF1 team); Approve Material Request role list; DPR photos too far from the site are refused, like survey photos; survey photos farther than Photo Max Distance (now 200 m) from the KMZ route are refused; route measured along the line; UG ROW Manager sees all sites; ROW money role lists: ROW Manager / COO / CFO / Accounts); 2026-12-12  (survey approved by the COO by default (user); Stop All Emails: mails held back; 2026-12-10: photo rows show their distance from the KMZ with a red flag when too far; distance helper for the survey start / end photos)
 # Copyright (c) 2026, huda and contributors
 """Shared helpers for the UG Fiber ERP: settings, stage SLA and alert recipients."""
 
@@ -25,8 +25,17 @@ SETTINGS_DEFAULTS = {
 	"row_default_sla_days": 40,
 	"billing_40_after_days": 180,
 	"po_file_types": ".pdf, .doc, .docx",
+	"bb_min_nodes": 2,  # 2026-12-26: a PO line naming this many nodes or more is a BB (route) PO - one site, nodes picked
+	"bb_work_type": "BB",  # 2026-12-26: work type given to a BB PO's site
+	"po_end_days": 180,  # 2026-12-26: user - PO End Date = PO Date + 180 days
+	"ring_tap_distance_m": 10,  # 2026-12-26: BB sites whose tapping points are this close are a Ring
+	"le_hold_from_stage": "7 - Execution",  # 2026-12-26: an unapproved length extension holds the stage only from here
 	"allow_work_while_stage_on_hold": 0,  # 2026-12-21
-	"refuse_far_survey_photos": 0,  # 2026-12-24: client - the site may be found away from the KMZ: survey photos not refused  # 2026-12-21: 0 = release / FF1 refused while the site's stage is on hold
+	"mail_far_survey_photos": 0,  # 2026-12-26: far survey photos - bell alert to the PM; mail off for now (user)
+	"final_amount_colour": "#FFF4CC",  # 2026-12-26: background of the LA Final Amount on the PO tab (+ Execution slabs)
+	"slab_colour_mobilisation": "#E3F2FD",  # 2026-12-26: vendor payment slab colours - each part its own
+	"slab_colour_route_offer": "#E8F5E9",  # 2026-12-26
+	"slab_colour_atc": "#F3E5F5",  # 2026-12-26
 	"approve_each_level_separately": 0,  # 2026-12-21: 0 = one Approve click does every level the same user may approve  # 2026-12-21: user - "PO should only get attached as PDF or Word"
 	"einvoice_document_type": "Final Invoice / E-Invoice",  # 2026-12-19: invoice Documents row whose file gives IRN / Ack No / Ack Date
 	"airtel_vendor_name": "RKBG Infratech",  # 2026-12-01: was Evisions Teleinfra Pvt. Ltd.
@@ -180,8 +189,8 @@ def check_photo_distance(doc, df):
 		# 2026-12-16: user's rule - a survey photo must be taken at the site: a new one too far away is refused
 		# 2026-12-16: same for the Daily Progress photos (user: "same should happen with DPR photos")
 		# 2026-12-24: client - survey photos only when UG Settings -> Refuse Survey Photos Far From the KMZ is ticked
-		refuse = (doc.doctype, df.fieldname) in PHOTOS_AT_SITE and (
-			doc.doctype != "UG Site" or cint(get_setting("refuse_far_survey_photos")))
+		# 2026-12-26: user - survey photos never refused (the PM is told instead); DPR photos still refused
+		refuse = (doc.doctype, df.fieldname) in PHOTOS_AT_SITE and doc.doctype != "UG Site"
 		if km > limit and row.get("__islocal") and refuse:
 			frappe.throw(frappe._("{0} (row {1}) was taken {2} from the KMZ route. Take the photo within {3} of the "
 			                      "route and attach it again.").format(frappe._(df.label), row.idx, distance_text(km),

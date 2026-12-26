@@ -1,10 +1,11 @@
-// Last edited: 2026-11-28
+// Last edited: 2026-12-26  (slab in its part's colour; slab highlighted when it is a part of the Execution slab; 2026-11-28)
 // 2026-11-25: Vendor Payment Request - shows the slab check live; red when the amount is more than allowed.
 // 2026-11-25: one message only (set_intro replaces; set_headline stacked a new line on every change).
 const ug_can = (key, fallback) => frappe.user.has_role(((frappe.boot.ug_roles || {})[key]) || fallback);  // 2026-11-28: UG Settings -> Who Can Do What
 frappe.ui.form.on("UG Vendor Payment", {
 	refresh(frm) {
 		show_check(frm);
+		ug_highlight_slab(frm);  // 2026-12-26: a part of the Execution slab - highlighted
 		const accounts = ug_can("roles_vendor_payment", ["System Manager", "UG Admin", "UG Billing Invoicing"]);
 		if (frm.doc.docstatus === 1 && frm.doc.payment_status !== "Paid" && accounts) {
 			frm.add_custom_button(__("Mark Paid"), () => {
@@ -29,7 +30,10 @@ frappe.ui.form.on("UG Vendor Payment", {
 		}
 	},
 	site: load_check,
-	slab: load_check,
+	slab(frm) {  // 2026-12-26: + highlight
+		load_check(frm);
+		ug_highlight_slab(frm);
+	},
 	amount: show_check,
 });
 
@@ -63,4 +67,15 @@ function show_check(frm) {
 		? `<b>${__("Not allowed")}:</b> ${__("can request only")} ${fmt(frm.doc.can_request)} (${frappe.utils.escape_html(frm.doc.condition || "")})`
 		: `${__("OK")}: ${__("can request up to")} ${fmt(frm.doc.can_request)} (${frappe.utils.escape_html(frm.doc.condition || "")})`,
 		over ? "red" : "green");
+}
+
+// 2026-12-26: user - the parts of the Execution (55%) slab in the same highlight colour as on the Site Commercial
+// (UG Settings -> Highlight Colour; the parts from UG Settings, sent in boot)
+function ug_highlight_slab(frm) {
+	const f = frm.get_field("slab");
+	if (!f) return;
+	const on = (frappe.boot.ug_execution_slabs || []).includes(frm.doc.slab);
+	const colour = (frappe.boot.ug_slab_colours || {})[frm.doc.slab] || "";  // 2026-12-26: each part its own colour
+	$(f.wrapper).find("input, select, .control-value, .like-disabled-input")
+		.css({ background: colour, "font-weight": on ? 600 : "" });
 }

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-24  (Job ID Mapping Status removed from the site; 2026-12-14: Project Manager links to Employee; 2026-11-27: Node Name column dropped - Node ID is the name)
+# Last edited: 2026-12-26  (Job ID Approval Status removed; 2026-12-24: Job ID Mapping Status removed from the site; 2026-12-14: Project Manager links to Employee; 2026-11-27: Node Name column dropped - Node ID is the name)
 # Copyright (c) 2026, huda and contributors
 """Weekly Issue List — open issues per active site for the weekly call with senior management:
 length extension, rate revision, ROW, CWIP, Job ID and punch points."""
@@ -29,7 +29,6 @@ def execute(filters=None):
 			"cwip_id",
 			"cwip_mapping_status",
 			"job_id",
-			"job_id_approval_status",
 			"open_pp",
 			"current_blocker",
 			"next_action",
@@ -57,8 +56,6 @@ def get_issues(site):
 			issues.append(_("CWIP ID missing"))
 		elif site.cwip_mapping_status in ("Incorrect", "Follow-up"):
 			issues.append(_("CWIP mapping {0}").format(site.cwip_mapping_status.lower()))
-		if site.job_id and site.job_id_approval_status != "Approved":  # 2026-12-24: mapping status removed
-			issues.append(_("Job ID approval pending"))
 	if site.open_pp:
 		issues.append(_("{0} open punch points").format(site.open_pp))
 	if site.current_blocker:

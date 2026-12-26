@@ -141,3 +141,7 @@ underground.patches.row_required_from_survey
 underground.patches.vendor_rate_po_length
 # 2026-12-24: Cable Laid section removed from the Material tab - old rows deleted, Material tab refreshed
 underground.patches.remove_cable_laid
+# 2026-12-26: PO End Date = PO Date + UG Settings -> PO End Date: Days After PO Date (180)
+underground.patches.po_end_date_from_days
+# 2026-12-26: Job ID Approval Status removed - its Field Checks rule deleted
+underground.patches.remove_job_id_approval

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-24  (Post-Survey KMZ longer than the PO: saved, then Length Extension asked on the form - the form could not show it before; Cable Laid section removed from the Material tab - consumed comes from the Material Reco / stock entries only; vendor assignment needs no approval: not locked, not on the Assignments board, its status fields hidden; 2026-12-26: Old Site (data entry): no date filled with today - the real dates are typed, so the ageing is the real one; 2026-12-24: survey photos far from the KMZ no longer refused / hold the survey unless UG Settings says so; Survey SPOC (Airtel), Airtel Project Engineer, Airtel Node Type dropdown; Job ID Mapping Status and Airtel Compliance Status removed; Add Punch Points takes the Sub-Category; Length Extension PO attached on its own (PO tab), it resets the T&D scope to the new PO length; Revised PO button no longer takes a length change; Length Extension Required editable: the system ticks it when the route goes over the PO, a hand tick / untick is kept; 2026-12-22: ROW Required set to Yes when the survey lists ROW authorities; KMZ Received read-only: ticked when a KMZ is attached, unticked when it is removed; 2026-12-21: release / FF1 refused while the stage is on hold; execution start date from the first approved DPR; Admin sees every survey's PM step in Pending Approvals; PO / Mobilization PO / revised PO only as the UG Settings -> PO File Types (PDF / Word); 2026-12-19: Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-26  (Job ID Approval Status removed - a Job ID entered is done; survey photos far from the KMZ never stop the survey (setting removed): the PM gets a bell alert and sees them in Pending Approvals; LA: Old PO + LA PO = Final Amount on the PO tab; BB IBD line naming the nodes = their IBD: shared out between the node sites like T&D, IBD Included ticked; BB = one UG Site per node like LM: same PO and same KMZ - a KMZ attached on one BB site goes to all the sites of that PO, each takes its node's LM Path + an equal share of the main route (PO metres too), same tapping point = Ring; single-site Node Points removed; PO End Date = PO Date + UG Settings -> PO End Date: Days After PO Date (180); BB Post-Survey KMZ: the route survey length from its main route, each node's survey length from its LM Path; BB Node Points: one survey row per node of a BB route site - KMZ tapping / tower points, tapping and tower photos with GPS, node survey length; site survey length = route + nodes; Survey Done needs every node; a node's survey length becomes its PO line metres, the Route line takes the rest; length extension holds the stage only from UG Settings -> Length Extension Holds From (default Execution) - the LA PO comes after the survey; BB route PO: one site named after the route, the nodes of its lines picked with metres - one PO line per node, the rest of each PO line on a Route line; node metres from the KMZ LM Paths; 2026-12-24: Post-Survey KMZ longer than the PO: saved, then Length Extension asked on the form - the form could not show it before; Cable Laid section removed from the Material tab - consumed comes from the Material Reco / stock entries only; vendor assignment needs no approval: not locked, not on the Assignments board, its status fields hidden; 2026-12-26: Old Site (data entry): no date filled with today - the real dates are typed, so the ageing is the real one; 2026-12-24: survey photos far from the KMZ no longer refused / hold the survey unless UG Settings says so; Survey SPOC (Airtel), Airtel Project Engineer, Airtel Node Type dropdown; Job ID Mapping Status and Airtel Compliance Status removed; Add Punch Points takes the Sub-Category; Length Extension PO attached on its own (PO tab), it resets the T&D scope to the new PO length; Revised PO button no longer takes a length change; Length Extension Required editable: the system ticks it when the route goes over the PO, a hand tick / untick is kept; 2026-12-22: ROW Required set to Yes when the survey lists ROW authorities; KMZ Received read-only: ticked when a KMZ is attached, unticked when it is removed; 2026-12-21: release / FF1 refused while the stage is on hold; execution start date from the first approved DPR; Admin sees every survey's PM step in Pending Approvals; PO / Mobilization PO / revised PO only as the UG Settings -> PO File Types (PDF / Word); 2026-12-19: Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -46,7 +46,7 @@ SURVEY_WORK_FIELDS = ("survey_status", "survey_actual_date", "survey_length", "s
                       "length_extension_recommendation", "length_extension_reason", "recommended_length")
 # 2026-12-16: user's rule - the PM only plans the survey and picks who does it; these are filled by the assigned person
 SURVEY_TEAM_FIELDS = SURVEY_WORK_FIELDS + ("site_feasibility", "non_feasibility_reason")
-SURVEY_TEAM_TABLES = {"survey_photos": "photo", "survey_authorities": "authority_type"}  # table: the column compared
+SURVEY_TEAM_TABLES = {"survey_photos": "photo", "survey_authorities": "authority_type"}  # table: the column(s) compared
 SURVEY_APPROVAL_FIELDS = ("survey_approval_status", "survey_done_by", "survey_approved_by", "survey_approved_on",
                           "survey_rejection_reason")
 # People assigned to a site who must approve it: site field, approval field prefix, their master
@@ -146,6 +146,8 @@ class UGSite(Document):
 			self.add_comment("Info", text)
 		self.make_material_request()
 		self.register_airtel_po()
+		self.share_bb_kmz()  # 2026-12-26: BB - one KMZ for all the sites of the PO
+		self.notify_far_survey_photos()  # 2026-12-26: far survey photos told to the PM, not refused
 		for kind in self.flags.approval_requests or []:
 			send_assignment_request(self, kind)
 		for kind in self.flags.coo_requests or []:  # 2026-12-01: PM assignment waits for the COO
@@ -192,6 +194,7 @@ class UGSite(Document):
 		except frappe.ValidationError as e:
 			frappe.msgprint(str(e), title=_("KMZ not read"), indicator="orange")
 			return
+		self.bb_kmz_length(data)  # 2026-12-26: BB site - the main route + its nodes' LM Paths, not one node's spur
 		self.update({
 			"kmz_type": data["kmz_type"],
 			"kmz_start_latitude": data["start_latitude"],
@@ -231,6 +234,63 @@ class UGSite(Document):
 		except Exception:
 			frappe.log_error(title=f"Route name from KMZ failed for {self.name}")
 
+	def is_bb_site(self):
+		"""2026-12-26: a BB site - its Work Type is UG Settings -> BB PO: Work Type."""
+		return bool(self.work_type) and self.work_type == get_setting("bb_work_type")
+
+	def bb_kmz_length(self, data, kmz_file=None):
+		"""2026-12-26: user - "BB: same PO and same KMZ for all its sites". On a BB site the length read from the shared
+		route KMZ is the node's own LM Path + an equal share of the main route (main route / the PO's BB sites); the
+		tapping / tower points are the ends of the node's LM Path."""
+		if not self.is_bb_site():
+			return
+		parts = bb_route_parts(kmz_file or self.kmz_file)
+		if not parts or not (parts["route_length"] or parts["nodes"].get(self.node_id)):
+			return  # 2026-12-26: not a route KMZ - the reader's own length stays
+		count = max(len(bb_group(self)), 1)  # 2026-12-26: the BB sites of this PO (this one counted when new)
+		data["proposed_length"] = round(flt(parts["nodes"].get(self.node_id)) + flt(parts["route_length"]) / count, 1)
+		point = parts["points"].get(self.node_id) or {}
+		if point.get("tap"):
+			data["start_longitude"], data["start_latitude"] = point["tap"]  # 2026-12-26: where the node leaves the route
+		if point.get("tower"):
+			data["longitude"], data["latitude"] = point["tower"]
+
+	def share_bb_kmz(self):
+		"""2026-12-26: user - "if we attach the KMZ for one BB site, that KMZ should be attached to all the sites of that BB
+		PO". The Pre / Post-Survey KMZ newly attached here goes on every other BB site of the PO (each reads its own node
+		from it); then the PO metres are shared out again and the Rings marked."""
+		if self.flags.from_bb_group or not self.is_bb_site() or not self.po_number:
+			return
+		fields = [f for f in ("kmz_file", "post_survey_kmz") if self.get(f) and self.has_value_changed(f)]
+		if not fields:
+			return
+		done, failed = [], []
+		for name in bb_group(self):
+			if name == self.name:
+				continue
+			doc = frappe.get_doc("UG Site", name)
+			todo = [f for f in fields if doc.get(f) != self.get(f)]
+			if not todo:
+				continue
+			try:
+				for f in todo:
+					doc.set(f, self.get(f))
+					attach_file_copy(self.get(f), doc.name)  # 2026-12-26: the file opens from that site too
+				doc.flags.from_bb_group = True  # 2026-12-26: no sharing back from it
+				doc.flags.ignore_mandatory = True
+				doc.save(ignore_permissions=True)
+				done.append(doc.node_id or doc.name)
+			except Exception as e:
+				frappe.clear_last_message()
+				failed.append(f"{doc.node_id or doc.name} ({e})")
+		if "kmz_file" in fields:
+			bb_share_metres(self)  # 2026-12-26: PO metres = LM Path + equal share of the rest
+		bb_mark_rings(self)
+		if done or failed:
+			frappe.msgprint(_("KMZ attached to the other BB sites of PO {0}: {1}.").format(self.po_number, ", ".join(done) or "-")
+			                + (" " + _("Not attached: {0}").format("; ".join(failed)) if failed else ""),
+			                indicator="orange" if failed else "green", alert=True)
+
 	def fill_from_post_survey_kmz(self):
 		"""The revised KMZ after the survey: START (tapping) and END (tower) points, and the survey
 		length when a route is drawn. The END is the point nearest the tower of the pre-survey KMZ."""
@@ -259,6 +319,7 @@ class UGSite(Document):
 		if not flt(self.kmz_start_latitude) and data["start_latitude"]:
 			# A Single Point pre-survey KMZ had no start: the survey found it.
 			self.kmz_start_latitude, self.kmz_start_longitude = data["start_latitude"], data["start_longitude"]
+		self.bb_kmz_length(data, self.post_survey_kmz)  # 2026-12-26: BB site - its LM Path + its share of the main route
 		notes = []
 		if data["proposed_length"]:
 			self.survey_length = data["proposed_length"]
@@ -358,7 +419,7 @@ class UGSite(Document):
 		before = self.get_doc_before_save()
 		if self.is_new() or not before or not self.survey_owner_only():
 			return
-		col = lambda doc, table: [r.get(SURVEY_TEAM_TABLES[table]) for r in doc.get(table) or []]
+		col = lambda doc, table: [[r.get(c) for c in SURVEY_TEAM_TABLES[table].split()] for r in doc.get(table) or []]  # 2026-12-26: several columns
 		if any(self.changed(f) for f in SURVEY_TEAM_FIELDS) or any(col(self, t) != col(before, t) for t in SURVEY_TEAM_TABLES):
 			name = frappe.db.get_value("User", self.survey_assigned_to, "full_name") or self.survey_assigned_to
 			frappe.throw(_("The survey details are filled by {0}, who is assigned the survey. You can change the planned date "
@@ -610,6 +671,13 @@ class UGSite(Document):
 			self.mo_po_amount = sum(flt(line.amount) for line in mobilization)
 		if not flt(self.td_scope_km) and self.po_civil_length:
 			self.td_scope_km = self.po_civil_length / 1000
+		# 2026-12-26: user - "when LA comes, LA + old PO = final amount": shown on the PO tab (Length Extension PO section)
+		la = sum(flt(line.amount) for line in work if line.po_type == "Length Amendment")
+		self.le_po_amount = la if self.le_po_number else 0
+		self.le_old_po_amount = flt(self.po_amount) - la if self.le_po_number else 0
+		self.le_final_amount = flt(self.po_amount) if self.le_po_number else 0
+		# 2026-12-26: user - "PO end date should be 180 days" from the PO date (the PO lines keep their own Need By dates)
+		self.po_end_date = add_days(self.po_start_date, cint(get_setting("po_end_days"))) if self.po_start_date else None
 
 	def check_survey_approval(self):
 		"""2026-12-01: a survey marked Done goes to the PM for approval (Pending). The approval fields change only through
@@ -703,36 +771,43 @@ class UGSite(Document):
 			flag = distance_flag(km) if km is not None else None
 			if flag:
 				checks.append(f"{label}: {flag}")
-				if flag.startswith("🔴") and self.has_value_changed(photo) and cint(get_setting("refuse_far_survey_photos")):  # 2026-12-24
-					# 2026-12-16: user's rule - refused, not only warned: take it again at the point
-					frappe.throw(_("The {0} Point Photo was taken {1} from the KMZ point. Take the photo within {2} of the point "
-					               "and attach it again.").format(label, distance_text(km), distance_text(get_setting("photo_max_distance_km"))),
-					             title=_("Photo Too Far From Site"))
 		self.survey_photo_check = " · ".join(checks) or None
 
-	def far_survey_photos(self):
-		"""2026-12-16: the survey photos flagged too far from the KMZ (rows and the Start / End point photos)."""
-		if not cint(get_setting("refuse_far_survey_photos")):  # 2026-12-24: client - a far photo does not stop the survey
-			return []
+	def far_survey_photos(self, only_new=False):
+		"""2026-12-16: the survey photos flagged too far from the KMZ (rows and the Start / End point photos).
+		2026-12-26: user - "remove the restriction for going forward": they never stop the survey now, they are only told
+		to the PM (notify_far_survey_photos) and shown in Pending Approvals. only_new: just the ones this save added."""
+		before = self.get_doc_before_save() if only_new else None
+		old_rows = {r.name for r in (before.get("survey_photos") or [] if before else [])}
+		old_check = (before.survey_photo_check or "") if before else ""
 		far = [_("photo row {0} ({1})").format(r.idx, r.location_flag) for r in self.get("survey_photos") or []
-		       if (r.location_flag or "").startswith("🔴")]
-		far += [part.strip() for part in (self.survey_photo_check or "").split("·") if "🔴" in part]
+		       if (r.location_flag or "").startswith("🔴") and not (only_new and r.name in old_rows)]
+		far += [part.strip() for part in (self.survey_photo_check or "").split("·")
+		        if "🔴" in part and not (only_new and part.strip() in old_check)]
 		return far
 
-	def before_save(self):
-		# 2026-12-16: user's rule - a survey with a photo too far from the site does not go further (Done -> approval)
-		if self.survey_status == "Done" and self.changed("survey_status"):
-			far = self.far_survey_photos()
-			if far:
-				frappe.throw(_("The survey cannot be marked Done: these photos are too far from the KMZ - {0}. Delete them and "
-				               "attach photos taken at the site.").format(", ".join(far)), title=_("Photo Too Far From Site"))
+	def notify_far_survey_photos(self):
+		"""2026-12-26: user - "the PM should be notified that the survey photos were not taken at the survey location, so
+		many km away". A bell alert to the site's PM for the far photos this save added (mail only when UG Settings ->
+		Mail the PM About Far Survey Photos is ticked - off for now: user "don't open any mail")."""
+		far = self.far_survey_photos(only_new=True)
+		if not far or not self.pm_user:
+			return
+		from underground.vendor_billing import notify
+
+		label = " ".join(filter(None, [self.node_id, self.node_name])) or self.name
+		subject = _("Survey photos of site {0} not taken at the survey location: {1}").format(label, ", ".join(far))[:140]
+		muted = frappe.flags.mute_emails
+		frappe.flags.mute_emails = muted or not cint(get_setting("mail_far_survey_photos"))  # 2026-12-26: no mail for now
+		try:
+			notify([self.pm_user], subject, self)
+		finally:
+			frappe.flags.mute_emails = muted
 
 	def auto_survey_done(self):
 		"""2026-12-10: a survey with its length, end point and a photo entered but the status left on Pending (the app's
 		Pending / Done chip not tapped) is marked Done, dated today; feasibility Feasible when not chosen."""
 		if (self.survey_status or "Pending") != "Pending" or self.is_mobilization:
-			return
-		if self.far_survey_photos():  # 2026-12-16: never Done by itself while a photo is too far from the site
 			return
 		if not (flt(self.survey_length) and flt(self.survey_latitude) and flt(self.survey_longitude)
 		        and any(row.photo for row in self.get("survey_photos") or [])):
@@ -1130,11 +1205,16 @@ class UGSite(Document):
 		self.stage_overdue = int(bool(end_day) and self.site_ageing > cint(end_day))
 		self.current_execution_stage = self.get_execution_stage()
 
-	def stage_hold_list(self):
+	def stage_hold_list(self, stage=None):
 		"""2026-12-12: user's ask - what keeps the site from moving forward: approvals still waiting (statuses listed
-		in UG Settings -> Stage Hold) and the alerts shown on the form (length over the PO, photo far from the KMZ)."""
+		in UG Settings -> Stage Hold) and the alerts shown on the form (length over the PO, photo far from the KMZ).
+		2026-12-26: `stage` = the stage the site is moving to; the length extension holds only from UG Settings ->
+		Length Extension Holds From (client: the LA PO comes after the survey). No stage = the release / FF1 check."""
 		if not cint(get_setting("stage_hold_on_alerts")):
 			return []
+		le_from = get_setting("le_hold_from_stage")  # 2026-12-26: e.g. "7 - Execution"
+		le_holds = stage is None or le_from not in STAGES or stage not in STAGES \
+			or STAGES.index(stage) >= STAGES.index(le_from)  # 2026-12-26: earlier stages move on without the LA PO
 		waiting = {v.strip() for v in (get_setting("stage_hold_waiting_statuses") or "").splitlines() if v.strip()}
 		reasons = []
 		for kind, a in ASSIGNMENTS.items():
@@ -1143,23 +1223,20 @@ class UGSite(Document):
 				reasons.append(_("{0} approval: {1}").format(_(kind), _(status)))
 		for label, field, needed in (
 			(_("Survey approval"), "survey_approval_status", self.survey_status == "Done"),
-			(_("Job ID approval"), "job_id_approval_status", bool(self.job_id)),
-			(_("Length extension"), "length_extension_status", bool(self.length_extension_required)),
+			(_("Length extension"), "length_extension_status", bool(self.length_extension_required) and le_holds),  # 2026-12-26
 		):
 			if needed and self.get(field) in waiting:
 				reasons.append(_("{0}: {1}").format(label, _(self.get(field))))
-		if self.length_extension_required and self.length_extension_status != "Approved" \
-				and self.length_extension_status not in waiting:
+		if le_holds and self.length_extension_required and self.length_extension_status != "Approved" \
+				and self.length_extension_status not in waiting:  # 2026-12-26: only from the stage set in UG Settings
 			reasons.append(_("Route length is more than the PO civil length: length extension not approved"))
 		if self.final_length_status == "Over PO":
 			reasons.append(_("Optical length {0} m over the PO civil length").format(round(flt(self.final_optical_vs_po))))
-		if "🔴" in (self.survey_photo_check or "") and cint(get_setting("refuse_far_survey_photos")):  # 2026-12-24
-			reasons.append(_("Survey photo far from the KMZ point"))
 		return reasons
 
 	def hold_stage(self, stage):
 		"""2026-12-12: the stage does not move forward while stage_hold_list has anything; the reasons show on the form."""
-		reasons = self.stage_hold_list()
+		reasons = self.stage_hold_list(stage)  # 2026-12-26: the stage it would move to decides the length extension hold
 		before = self.get_doc_before_save()
 		# refresh_site recalculates without a save: the stage still in the database is the one to hold
 		old = before.current_stage if before else (None if self.is_new() else
@@ -1191,8 +1268,8 @@ class UGSite(Document):
 		# 2026-12-12: user's ask - and until the survey is approved (COO); a rejected survey is done again
 		if self.site_feasibility != "Feasible" or self.survey_approval_status != "Approved":
 			return STAGES[2] if self.kmz_received else STAGES[1] if self.po_lines else STAGES[0]
-		# VLC comes early (with CWIP, before the survey); material starts once Airtel approves the Job ID.
-		if self.material_dispatched or (self.job_id and self.job_id_approval_status == "Approved"):
+		# VLC comes early (with CWIP, before the survey); material starts once the Job ID is in (2026-12-26: no approval)
+		if self.material_dispatched or self.job_id:
 			return STAGES[5]
 		# 2026-12-04: test run 2 - the CWIP ID comes with the PO, so a feasible site jumped from Survey straight to
 		# stage 5 and "4 - SLD and Exceptions" never showed. It stays at SLD until the SLD is prepared (or uploaded).
@@ -1403,8 +1480,19 @@ def read_po_copy(file_url, site=None, node_id=None):
 	lines = [line for line in data["lines"] if line.get("node_id") == node_id] or data["lines"]
 	work_type = guess_work_type(lines, file_name(file_url))
 	need_by = [line["need_by"] for line in lines if line.get("need_by")]
-	existing_site = find_site(node_id)
+	bb = bb_po(data)  # 2026-12-26: a line naming several nodes - BB PO: one UG Site per ticked node (pop-up)
+	if bb:
+		nodes, lines = bb["nodes"], data["lines"]
+		node_id = node_id if node_id in nodes else None  # 2026-12-26: an existing BB site keeps its node
+		need_by = [line["need_by"] for line in lines if line.get("need_by")]
+		work_type = get_setting("bb_work_type")  # 2026-12-26: UG Settings -> BB PO: Work Type
+		bb["sites"] = {node: find_site(node) for node in nodes}  # 2026-12-26: nodes that have a site already
+		shared = {line["line_no"] for line in bb["lines"]}  # 2026-12-26: lines naming the nodes
+		whole_lines = [f'{line.get("line_no")} {line.get("scope") or ""} {flt(line.get("qty")):g} {line.get("uom") or ""}'.strip()
+		               for line in data["lines"] if str(line.get("line_no") or "") not in shared]  # 2026-12-26: naming no node
+	existing_site = find_site(node_id) if node_id else None
 	return {
+		"bb": bb,  # 2026-12-26: {route, nodes, lines} - the form asks which nodes and how many metres each
 		"po_number": data["po_no"],
 		"nodes": nodes,
 		"po_start_date": data.get("po_date"),
@@ -1422,7 +1510,233 @@ def read_po_copy(file_url, site=None, node_id=None):
 		"total_value": data.get("total_value"),
 		"existing_site": existing_site if existing_site != site else None,
 		"free_nodes": [node for node in nodes if not find_site(node)],
+		"whole_lines": whole_lines if bb else [],  # 2026-12-26: BB - lines naming no node (go whole to one node site)
 	}
+
+
+def bb_po(data):
+	"""2026-12-26: user - "BB: the nodes are given in the description; each node a separate UG Site, managed like LM".
+	{route, nodes, lines: [{line_no, scope, qty, uom, nodes, metre}]}; None unless a line names at least UG Settings ->
+	BB PO: Nodes in One Line nodes. A metre line (T&D in metres) is shared out between the sites by metres."""
+	from underground.po_reader import all_node_ids, route_name
+	from underground.underground.doctype.airtel_po.airtel_po import site_line
+
+	least = cint(get_setting("bb_min_nodes"))  # 2026-12-26: from UG Settings (default 2)
+	lines = []
+	for line in data["lines"]:
+		nodes = all_node_ids(line.get("description"))  # 2026-12-26: every node the line names
+		if len(nodes) >= least:
+			lines.append({"line_no": str(line.get("line_no") or ""), "scope": line.get("scope"), "qty": flt(line.get("qty")),
+			              "uom": line.get("uom"), "nodes": nodes,
+			              "metre": int(bool(flt(site_line(None, None, line)["civil_length"])))})  # 2026-12-26: split by metres
+	if not lines:
+		return None
+	nodes = list(dict.fromkeys(n for line in lines for n in line["nodes"]))  # 2026-12-26: all of them, in PO order
+	route = next((route_name(line.get("description")) for line in data["lines"] if route_name(line.get("description"))), None)
+	return {"route": route or "/".join(nodes), "nodes": nodes, "lines": lines}  # 2026-12-26: no route named - the nodes
+
+
+@frappe.whitelist()
+def create_bb_sites(file_url, picks, extra_node=None, lm=None, po_receipt_date=None, district=None):
+	"""2026-12-26: user - "BB: each node a separate UG Site, like LM; IBD may come together". One UG Site per ticked node of
+	a BB PO. Every line naming the nodes (T&D, and IBD - user: "the 2nd line has the same nodes, it is the IBD of that
+	node") is shared out between the ticked nodes it names: a node with a qty typed takes it; the others take their KMZ
+	LM Path (lm, metre lines only) + an equal share of what is left, so the sites add up to the PO. Lines naming no node
+	go whole to extra_node (picked in the pop-up). All sites are made together, or none."""
+	from underground.underground.doctype.airtel_po.airtel_po import find_site, parse_file, site_line
+
+	frappe.has_permission("UG Site", "create", throw=True)
+	picks = frappe.parse_json(picks) or []  # 2026-12-26: [{line_no, node, qty}] - BB lines, ticked nodes only
+	lm = {k: flt(v) for k, v in (frappe.parse_json(lm) or {}).items()}  # 2026-12-26: node -> KMZ LM Path metres
+	data = parse_file(file_url)
+	bb = bb_po(data) or frappe.throw(_("This PO names no several nodes in one line - it is not a BB PO."))
+	base = {str(line.get("line_no") or ""): line for line in data["lines"]}  # 2026-12-26: PO line by its number
+	named = {line["line_no"]: line for line in bb["lines"]}  # 2026-12-26: lines naming the nodes - shared out
+	nodes = [n for n in dict.fromkeys(p.get("node") for p in picks) if n]  # 2026-12-26: ticked nodes, pop-up order
+	if not nodes:
+		frappe.throw(_("Tick at least one node."))
+	for node in nodes:
+		if node not in bb["nodes"]:
+			frappe.throw(_("Node {0} is not named in this PO.").format(node))
+	extra_node = extra_node if extra_node in nodes else nodes[0]
+	by_node = {node: [] for node in nodes}
+
+	def cut(line_no, qty, node):
+		"""2026-12-26: the PO line cut to qty for one node; money (and a metre line's length) follows the qty."""
+		row = site_line(None, data["po_type"], base[line_no])
+		part = qty / flt(base[line_no].get("qty")) if flt(base[line_no].get("qty")) else 0  # 2026-12-26: share of the line
+		for f in ("tax_amount", "line_total", "cgst", "sgst", "igst"):
+			row[f] = flt(flt(row.get(f)) * part, 2)
+		length = qty if named[line_no]["metre"] else 0  # 2026-12-26: IBD has no route length
+		row.update({"qty": qty, "civil_length": length, "optical_length": length, "node_id": node})
+		return row
+
+	for line_no, line in named.items():
+		mine = [p for p in picks if str(p.get("line_no") or "") == line_no and p.get("node") in by_node
+		        and p.get("node") in line["nodes"]]  # 2026-12-26: ticked nodes this line names
+		if not mine:
+			continue
+		typed = {p["node"]: flt(p.get("qty")) for p in mine if flt(p.get("qty")) > 0}  # 2026-12-26: qty typed
+		auto = [p["node"] for p in mine if p["node"] not in typed]  # 2026-12-26: shared out
+		km = lm if line["metre"] else {}  # 2026-12-26: KMZ LM Path only for the route (metre) line
+		left = flt(line["qty"]) - sum(typed.values()) - sum(km.get(n, 0) for n in auto)
+		if left < -0.001:
+			frappe.throw(_("PO line {0}: the nodes' metres add up to more than the PO quantity {1}.").format(line_no, line["qty"]))
+		share = left / len(auto) if auto else 0
+		qty = {**typed, **{n: km.get(n, 0) + share for n in auto}}
+		qty = {n: flt(v, 2) for n, v in qty.items()}
+		if auto:  # 2026-12-26: rounding left on the last shared node, so the sites add up to the PO
+			qty[auto[-1]] = flt(flt(line["qty"]) - sum(v for n, v in qty.items() if n != auto[-1]), 2)
+		for node, value in qty.items():
+			by_node[node].append(cut(line_no, value, node))
+	for line_no, line in base.items():  # 2026-12-26: lines naming no node - whole, on the picked site
+		if line_no not in named:
+			by_node[extra_node].append({**site_line(None, data["po_type"], line), "node_id": extra_node})
+	need_by = [line["need_by"] for line in data["lines"] if line.get("need_by")]
+	work_type = get_setting("bb_work_type")
+	created, existing = [], []
+	for node in nodes:
+		if find_site(node):
+			existing.append(node)
+			continue
+		site = frappe.get_doc({
+			"doctype": "UG Site",
+			"po_copy": file_url,
+			"po_number": data["po_no"],
+			"po_rev_no": data.get("rev_no"),
+			"po_rev_date": data.get("rev_date"),
+			"po_receipt_date": po_receipt_date or today(),
+			"po_start_date": data.get("po_date"),
+			"po_end_date": max(need_by) if need_by else None,
+			"nfa_no": data.get("internal_ref"),
+			"node_id": node,
+			"cwip_id": next((line["cwip_id"] for line in data["lines"] if line.get("cwip_id")), None),
+			"work_type": work_type,
+			"district": district,
+			"ibd_included": int(any(l.get("scope") == "IBD" for l in by_node[node])),  # 2026-12-26: as for LM sites
+			"po_lines": by_node[node],
+		}).insert()
+		created.append({"name": site.name, "node_id": node})
+	return {"po_number": data["po_no"], "created": created, "existing": existing}
+
+
+def bb_group(site):
+	"""2026-12-26: the BB sites of the site's PO (same PO number and BB work type), the site itself included."""
+	if not site.po_number:
+		return [site.name] if site.name else []
+	names = frappe.get_all("UG Site", filters={"po_number": site.po_number, "work_type": site.work_type}, pluck="name",
+	                       order_by="creation asc")
+	return names if site.name in names else names + [site.name]  # 2026-12-26: a new site counts itself
+
+
+def bb_route_parts(kmz_file):
+	"""2026-12-26: route_parts of a KMZ file ({nodes, route_length, points}), None when it cannot be read as a route."""
+	from underground.kmz_reader import route_parts
+
+	if not kmz_file:
+		return None
+	try:
+		file_doc = frappe.get_doc("File", {"file_url": kmz_file})
+		return route_parts(file_doc.get_content(), file_doc.file_name or kmz_file)
+	except Exception:
+		frappe.clear_last_message()
+		return None
+
+
+def attach_file_copy(file_url, site):
+	"""2026-12-26: the shared KMZ also listed on (and readable from) another BB site - a File record pointing to it."""
+	if frappe.db.exists("File", {"file_url": file_url, "attached_to_doctype": "UG Site", "attached_to_name": site}):
+		return
+	src = frappe.db.get_value("File", {"file_url": file_url}, ["file_name", "is_private"], as_dict=True) or {}
+	frappe.get_doc({"doctype": "File", "file_url": file_url, "file_name": src.get("file_name"), "is_private": src.get("is_private", 1),
+	                "attached_to_doctype": "UG Site", "attached_to_name": site}).insert(ignore_permissions=True)
+
+
+def bb_share_metres(site):
+	"""2026-12-26: user's choice - "KMZ + pop-up": once the KMZ is on the BB sites, each site's metre PO line = its node's
+	LM Path + an equal share of the rest of the PO line, so the sites still add up to the PO. Not after a revised PO;
+	not when the LM Paths alone are more than the PO (length extension)."""
+	parts = bb_route_parts(site.kmz_file)
+	if not parts or not parts["nodes"]:
+		return
+	docs = [site if name == site.name else frappe.get_doc("UG Site", name) for name in bb_group(site)]
+	if any(cint(d.revised_po_count) for d in docs):
+		return  # 2026-12-26: a revised PO decides the lines
+	groups = {}
+	for d in docs:  # 2026-12-26: each metre PO line, across the sites
+		for line in d.po_lines:
+			if not line.superseded and flt(line.civil_length) and line.scope != "Mobilization":
+				groups.setdefault(line.line_item, []).append((d, line))
+	changed = set()
+	for line_item, rows in groups.items():
+		total = sum(flt(line.qty) for d, line in rows)
+		lm = {d.name: flt(parts["nodes"].get(d.node_id)) for d, line in rows}
+		left = total - sum(lm.values())
+		if left < -0.001:
+			frappe.msgprint(_("PO line {0}: the LM Paths in the KMZ add up to more than the PO {1} m - PO metres not changed, "
+			                  "a length extension is needed.").format(line_item, total), indicator="orange", alert=True)
+			continue
+		money = {f: sum(flt(line.get(f)) for d, line in rows) for f in ("tax_amount", "line_total", "cgst", "sgst", "igst")}
+		share = left / len(rows)
+		for i, (d, line) in enumerate(rows):
+			qty = flt(lm[d.name] + share, 2) if i < len(rows) - 1 else \
+				flt(total - sum(flt(lm[x.name] + share, 2) for x, y in rows[:-1]), 2)  # 2026-12-26: rounding on the last
+			if abs(qty - flt(line.qty)) < 0.005:
+				continue
+			part = qty / total if total else 0
+			for f, value in money.items():
+				line.set(f, flt(value * part, 2))
+			line.update({"qty": qty, "civil_length": qty, "optical_length": qty if flt(line.optical_length) else 0})
+			changed.add(d.name)
+	for d in docs:
+		if d.name in changed and d.name != site.name:
+			d.flags.from_bb_group = True
+			d.flags.ignore_mandatory = True
+			d.save(ignore_permissions=True)
+	if site.name in changed:  # 2026-12-26: this site is in on_update - totals (and line amounts) first, then written straight
+		site.set_po_totals()
+		for line in site.po_lines:
+			line.db_update()
+		site.db_update()
+
+
+def bb_mark_rings(site):
+	"""2026-12-26: user - "if the tapping point is the same lat long, it is a ring". BB sites of the PO whose KMZ tapping
+	points are within UG Settings -> Ring: Same Tapping Point Within (m) of each other are Ring (Ring With: the others);
+	the rest Linear."""
+	from underground.kmz_reader import haversine
+
+	limit = flt(get_setting("ring_tap_distance_m"))
+	rows = frappe.get_all("UG Site", filters={"name": ["in", bb_group(site)]},
+	                      fields=["name", "node_id", "kmz_start_latitude", "kmz_start_longitude"])
+	taps = [r for r in rows if flt(r.kmz_start_latitude) and flt(r.kmz_start_longitude)]
+	for r in rows:
+		if r not in taps:
+			frappe.db.set_value("UG Site", r.name, {"topology": None, "ring_with": None}, update_modified=False)
+			continue
+		mates = [o.node_id or o.name for o in taps if o.name != r.name and haversine(
+			flt(r.kmz_start_longitude), flt(r.kmz_start_latitude), flt(o.kmz_start_longitude), flt(o.kmz_start_latitude)) <= limit]
+		frappe.db.set_value("UG Site", r.name, {"topology": "Ring" if mates else "Linear",
+		                                        "ring_with": ", ".join(mates) or None}, update_modified=False)
+		if r.name == site.name:
+			site.topology, site.ring_with = ("Ring" if mates else "Linear"), (", ".join(mates) or None)
+
+
+@frappe.whitelist()
+def bb_kmz_metres(kmz_file):
+	"""2026-12-26: user - "can we recognize meters from the KMZ": each node's LM Path length and the main route length
+	from a BB route KMZ, to fill the BB PO pop-up."""
+	from underground.kmz_reader import route_parts
+
+	frappe.has_permission("UG Site", "read", throw=True)
+	file_doc = frappe.get_doc("File", {"file_url": kmz_file})
+	if not frappe.has_permission("File", "read", doc=file_doc):
+		frappe.throw(_("Not permitted to read this file."), frappe.PermissionError)
+	try:
+		return route_parts(file_doc.get_content(), file_doc.file_name or kmz_file)
+	except Exception:
+		frappe.clear_last_message()
+		return {"nodes": {}, "route_length": 0}  # 2026-12-26: unreadable KMZ - metres typed by hand
 
 
 REVISED_PO_TYPES = ("Revised PO", "Length Amendment", "Rate Revision", "Other")

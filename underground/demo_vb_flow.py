@@ -1,4 +1,4 @@
-# Last edited: 2026-12-24  (Job ID Mapping Status / Airtel Compliance Status removed from the site); 2026-11-28
+# Last edited: 2026-12-26  (Job ID Approval Status removed; Responsibility removed from the PO; 2026-12-24: Job ID Mapping Status / Airtel Compliance Status removed from the site); 2026-11-28
 # Copyright (c) 2026, huda and contributors
 """2026-11-25: one demo site taken through the whole flow (PO -> survey -> Job ID -> VLC -> material ->
 release -> T&D / blowing -> OTDR -> FF1 -> final length -> ATC -> material reco), ready for Vendor Billing.
@@ -67,7 +67,7 @@ def step_po_survey_job_vlc():
 		"doctype": "UG Site",
 		"po_number": "DEMO-VB-PO-0001",
 		"po_receipt_date": day(-120), "po_start_date": day(-120), "po_end_date": day(60),
-		"work_type": work_type, "zone": zone, "responsibility": "RKBG",
+		"work_type": work_type, "zone": zone,  # 2026-12-26: Responsibility removed from the PO
 		"po_lines": [{"item_code": "ICW000004", "scope": "T&D", "qty": LENGTH, "uom": "Meter", "rate": 485,
 		              "description": "OFC laying, Trenching & Digging work - Vendor Billing demo",
 		              "civil_length": LENGTH, "optical_length": LENGTH}],
@@ -81,7 +81,7 @@ def step_po_survey_job_vlc():
 		"sld_upload_date": day(-100), "airtel_works_upload_status": "Accepted",
 		"cwip_id": "CWIP-DEMO-VB01", "cwip_mapping_status": "Correct",
 	}).insert(ignore_permissions=True)
-	update(site.name, job_id="JOB-DEMO-VB01", job_id_approval_status="Approved")
+	update(site.name, job_id="JOB-DEMO-VB01")
 	update(site.name, vlc_request_date=day(-95), vlc_code="61027.TNGQ.DEMOVB01.CONT1252", vlc_status="Received")
 	return f"1: {site.name} PO + survey + Job ID + VLC"
 

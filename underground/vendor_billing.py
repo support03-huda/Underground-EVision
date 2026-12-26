@@ -1,4 +1,4 @@
-# Last edited: 2026-12-24  (vendor rate length = PO length, the Length Extension (LA) PO length when there is one - not the survey length; 2026-12-19: slab_to_request_first - slabs requested in order, Mobilisation first, none skipped; approve_rate: not by the one who sent the rate; main_po_line read straight from the table - not masked for vendors; 2026-12-12: ROW cost from the ROW rate only - ROW Application removed)
+# Last edited: 2026-12-26  (slab colours from UG Settings; 2026-12-24: vendor rate length = PO length, the Length Extension (LA) PO length when there is one - not the survey length; 2026-12-19: slab_to_request_first - slabs requested in order, Mobilisation first, none skipped; approve_rate: not by the one who sent the rate; main_po_line read straight from the table - not masked for vendors; 2026-12-12: ROW cost from the ROW rate only - ROW Application removed)
 # Copyright (c) 2026, huda and contributors
 """Vendor billing (2026-11-25): the vendor cost of a site (Vendor Rate x Total Length) is paid in slabs,
 each a percent of the whole cost (percents in UG Settings):
@@ -23,6 +23,18 @@ TOP = [("Mobilisation", "vb_mobilisation", 20), ("Execution", "vb_execution", 55
        ("Route Offer (FF1)", "vb_route_offer", 15), ("ATC (MRS)", "vb_atc", 10)]
 EXECUTION = [("T&D + Chamber", "vb_td", 80), ("Cable Blowing", "vb_blowing", 10), ("OTDR & Termination", "vb_otdr", 10)]
 SLABS = ["Mobilisation", "T&D + Chamber", "Cable Blowing", "OTDR & Termination", "Route Offer (FF1)", "ATC (MRS)"]
+# 2026-12-26: user - each payment part in its own colour (the Execution parts share one): the UG Settings colour field
+SLAB_COLOUR_FIELDS = {"Mobilisation": "slab_colour_mobilisation", "Execution": "final_amount_colour",
+                      "Route Offer (FF1)": "slab_colour_route_offer", "ATC (MRS)": "slab_colour_atc"}
+
+
+def slab_colours():
+	"""2026-12-26: {slab: colour} for every slab row - an Execution part takes the Execution colour."""
+	from underground.utils import get_setting
+
+	top = {name: get_setting(field) for name, field in SLAB_COLOUR_FIELDS.items()}
+	return {**{name: top.get(name) for name, field, default in TOP if name != "Execution"},
+	        **{name: top.get("Execution") for name, field, default in EXECUTION}}
 
 
 def stored(field):

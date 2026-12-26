@@ -1,4 +1,4 @@
-# Last edited: 2026-12-24  (vendor assignment needs no acceptance - not counted; 2026-12-21: Rejected tab only for Can Reassign Rejected roles; one Approve click finishes every level the same user may approve - ROW money COO + CFO, survey PM + COO; UG Settings switch to keep one level per click; 2026-12-17: sites to order material from Airtel once the Job ID comes; 2026-12-16: Vendor Work Orders to send / approve; punch points to verify for the PM / FF1 team (UG Settings -> Verify Punch Point); Material Requests: the material team approves / rejects (not submitted by the PM); surveys: PM step on own sites, then the COO; ROW money in Pending Approvals and the Approval Inbox; 2026-12-10: Approval Inbox: Rejected section - assignments rejected by the COO / PM with the reason; PM not sent to the COO as a To Do)
+# Last edited: 2026-12-26  (survey card shows the survey photos taken far from the KMZ - the PM sees them before approving; 2026-12-24: vendor assignment needs no acceptance - not counted; 2026-12-21: Rejected tab only for Can Reassign Rejected roles; one Approve click finishes every level the same user may approve - ROW money COO + CFO, survey PM + COO; UG Settings switch to keep one level per click; 2026-12-17: sites to order material from Airtel once the Job ID comes; 2026-12-16: Vendor Work Orders to send / approve; punch points to verify for the PM / FF1 team (UG Settings -> Verify Punch Point); Material Requests: the material team approves / rejects (not submitted by the PM); surveys: PM step on own sites, then the COO; ROW money in Pending Approvals and the Approval Inbox; 2026-12-10: Approval Inbox: Rejected section - assignments rejected by the COO / PM with the reason; PM not sent to the COO as a To Do)
 # Copyright (c) 2026, huda and contributors
 """2026-12-03: "Pending for my approval" on the Underground home page (Custom HTML Block "UG Pending Approvals").
 
@@ -205,11 +205,18 @@ def inbox_items():
 			                   "", site_info(s), ["approve", "reject"]))
 	# 2026-12-16: the surveys whose turn is this user's (PM step on own sites, COO step)
 	for s in ug_site_mod.surveys_waiting(site_fields + ["survey_done_by", "survey_actual_date", "survey_length",
-	                                                    "site_feasibility"]):
+	                                                    "site_feasibility", "survey_photo_check"]):
+		# 2026-12-26: user - far survey photos "should be in the pending approval dashboard": shown on the survey card
+		far = [p.strip() for p in (s.survey_photo_check or "").split("·") if "🔴" in p]
+		far += [f"{_('Photo')} {r.idx}: {r.location_flag}" for r in frappe.get_all("UG Photo", filters={
+			"parenttype": "UG Site", "parent": s.name, "parentfield": "survey_photos", "location_flag": ["like", "🔴%"]},
+			fields=["idx", "location_flag"], order_by="idx asc")]
 		items.append(_item("survey", "UG Site", s.name, s.node_id, s.survey_actual_date, _full_name(s.survey_done_by),
-		                   s.node_name, f"{flt(s.survey_length):.0f} m" if s.survey_length else "",
+		                   " · ".join(filter(None, [s.node_name, _("🔴 Photos far from the KMZ") if far else None])),
+		                   f"{flt(s.survey_length):.0f} m" if s.survey_length else "",
 		                   [(_("Feasibility"), s.site_feasibility), (_("Survey Length"),
-		                    f"{flt(s.survey_length):.0f} m" if s.survey_length else None), *site_info(s)],
+		                    f"{flt(s.survey_length):.0f} m" if s.survey_length else None),
+		                    (_("Photos Far From KMZ"), ", ".join(far) or None), *site_info(s)],
 		                   ["approve", "reject"]))
 	if can("roles_dpr_approve"):
 		for d in frappe.get_list("UG Daily Progress", filters={"approval_status": "Pending"},

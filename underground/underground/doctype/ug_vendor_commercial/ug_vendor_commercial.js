@@ -1,11 +1,26 @@
-// Last edited: 2026-12-24  (PO Length from the site's LA PO / PO civil length; 2026-12-02)
+// Last edited: 2026-12-26  (every slab row in its part's colour - Execution parts share one; the Execution slab's parts highlighted in the slab table; 2026-12-24: PO Length from the site's LA PO / PO civil length; 2026-12-02)
 // 2026-11-25: Site Commercial - quick button to raise a payment request.
 // 2026-11-25: PM sends the rate to Finance; Finance approves / rejects; approved rate locked (Revise Rate reopens).
 const ug_can = (key, fallback) => frappe.user.has_role(((frappe.boot.ug_roles || {})[key]) || fallback);  // 2026-11-28: UG Settings -> Who Can Do What
 const VB = "underground.vendor_billing.";
 
+// 2026-12-26: user - "highlight which parts are divided in the 55% (Execution), with the same colour": the slab rows that
+// are parts of the Execution slab (UG Settings) get the highlight colour (UG Settings -> Highlight Colour)
+function ug_highlight_execution_slabs(frm) {
+	const grid = frm.fields_dict.slabs && frm.fields_dict.slabs.grid;
+	const parts = frappe.boot.ug_execution_slabs || [];
+	const colours = frappe.boot.ug_slab_colours || {};  // 2026-12-26: user - "highlight the rest also, with different colours"
+	if (!grid) return;
+	(grid.grid_rows || []).forEach((row) => {
+		// 2026-12-26: on the row and its cells - each cell paints its own background over the row's; Execution parts bold
+		$(row.wrapper).find(".data-row, .data-row .col, .data-row .static-area, .data-row .row-index")
+			.css({ background: colours[row.doc.slab] || "", "font-weight": parts.includes(row.doc.slab) ? 600 : "" });
+	});
+}
+
 frappe.ui.form.on("UG Vendor Commercial", {
 	refresh(frm) {
+		setTimeout(() => ug_highlight_execution_slabs(frm), 300);  // 2026-12-26: after the slab table has drawn its rows
 		frm.set_query("site", () => ({ filters: { execution_vendor: ["is", "set"] } }));
 		if (frm.is_new()) return;
 		const status = frm.doc.approval_status || "Draft";

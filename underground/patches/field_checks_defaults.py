@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (new: starting rules for UG Settings -> Field Checks)
+# Last edited: 2026-12-26  (Job ID Approval Status rule removed - field gone; 2026-12-19: new: starting rules for UG Settings -> Field Checks)
 """2026-12-19: user - "add validations on fields". Starting rules for UG Settings -> Field Checks (Field Formats, Date
 Rules, Required Before Next Step); changed on the settings screen afterwards. Each table is filled only when empty."""
 
@@ -41,7 +41,6 @@ REQUIRED = [  # 2026-12-19: (form, when field, is, then fill)
 	("UG Site", "kmz_received", "*", "kmz_received_date"),
 	("UG Site", "sld_prepared", "*", "sld_upload_date"),
 	("UG Site", "vlc_status", "Received", "vlc_code"),
-	("UG Site", "job_id_approval_status", "Approved", "job_id"),
 	("UG Site", "ff1_submission_status", "Submitted, Accepted", "ff1_submission_date"),
 	("UG Site", "atc_status", "Approved", "atc_date"),
 	("UG Site ROW Authority", "application_status", "Applied, Reapplied", "application_no, application_date"),

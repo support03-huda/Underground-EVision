@@ -1,4 +1,4 @@
-# Last edited: 2026-12-24  (Job ID Mapping Status / Airtel Compliance Status removed from the site; 2026-12-12: ROW Application removed: demo ROW goes on the site's ROW table)
+# Last edited: 2026-12-26  (Job ID Approval Status removed; 2026-12-24: Job ID Mapping Status / Airtel Compliance Status removed from the site; 2026-12-12: ROW Application removed: demo ROW goes on the site's ROW table)
 # Copyright (c) 2026, huda and contributors
 """Four example UG sites at different stages, with their linked records, for training and testing.
 
@@ -364,7 +364,7 @@ def site_in_execution():
 		payment_mode="Demand Draft", payment_reference="DD-DEMO-001", payment_date=day(-55),
 		permission_status="Received", permission_date=day(-40),
 	)
-	update(site.name, job_id="JOB-DEMO-001", job_id_approval_status="Approved")
+	update(site.name, job_id="JOB-DEMO-001")
 	update(site.name, vlc_request_date=day(-50), vlc_code="61027.TNGC.DEMO01.CONT1252", vlc_status="Received")
 	material(site.name, -45, 800, 800)
 	update(site.name, execution_vendor="Demo Civil Works", execution_release_date=day(-20),
@@ -438,7 +438,7 @@ def site_ready_for_billing(evidence):
 			cwip_mapping_status="Correct",
 		)
 	).insert(ignore_permissions=True)
-	update(site.name, job_id="JOB-DEMO-003", job_id_approval_status="Approved")
+	update(site.name, job_id="JOB-DEMO-003")
 	update(site.name, vlc_request_date=day(-140), vlc_code="61027.TNGQ.DEMO03.CONT1252", vlc_status="Received")
 	material(site.name, -130, 500, 500)
 	update(site.name, execution_vendor="Demo Civil Works", execution_release_date=day(-105),

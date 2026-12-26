@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (Every Step roles count every waiting leave; survey approval step: PM → COO; My Work / Approvals tile counts include ROW work; 2026-12-14: Team attendance tile for the Team Dashboard roles; full site in the app from the designation's Full Site in App; approvals tile counts home locations too; designation from the Employee (no UG Employee); full site details: in the app only for Field Work designations, others get the desk link; leave approver gets a Leave Approvals tile first; phase 2: work lists per tile with one action each, step board for COO / coordinator; new: the mobile app's home tiles per designation and the simple site journey for everyone)
+# Last edited: 2026-12-26  (Job ID done once entered - approval status removed; 2026-12-19: Every Step roles count every waiting leave; survey approval step: PM → COO; My Work / Approvals tile counts include ROW work; 2026-12-14: Team attendance tile for the Team Dashboard roles; full site in the app from the designation's Full Site in App; approvals tile counts home locations too; designation from the Employee (no UG Employee); full site details: in the app only for Field Work designations, others get the desk link; leave approver gets a Leave Approvals tile first; phase 2: work lists per tile with one action each, step board for COO / coordinator; new: the mobile app's home tiles per designation and the simple site journey for everyone)
 # Copyright (c) 2026, huda and contributors
 """2026-12-14: user's ask (Roles_visibility.docx) - every employee gets attendance and a simple view-only site page;
 designations marked "Field Work" in UG Designation also get their own home tiles. The site journey is the 13-step
@@ -16,7 +16,7 @@ SIMPLE_FIELDS = ["name", "node_id", "node_name", "job_id", "zone", "district", "
                  "td_scope_km", "td_cumulative_km", "po_number", "po_start_date", "kmz_received", "kmz_received_date",
                  "pm_approval_status", "survey_status", "survey_photos_received", "survey_actual_date",
                  "survey_approval_status", "sld_prepared", "sld_upload_date", "cwip_id", "vlc_code", "vlc_request_date",
-                 "row_required", "row_overall_status", "job_id_approval_status", "material_dispatched",
+                 "row_required", "row_overall_status", "job_id", "material_dispatched",  # 2026-12-26: Job ID approval removed
                  "execution_release_date", "airtel_booking_date", "otdr_status", "execution_start_date",
                  "ff1_submission_status", "ff1_submission_date", "pp_closure_status", "atc_status", "atc_date",
                  "billing_status", "invoice_date", "handover_date"]
@@ -41,7 +41,7 @@ STEPS = [
 	("sld", "SLD", "PM", lambda d: bool(cint(d.sld_prepared)), "sld_upload_date", "survey"),
 	("cwip", "CWIP ID & VLC", "MIS", lambda d: bool(d.cwip_id and d.vlc_code), "vlc_request_date", None),
 	("row", "ROW Permissions", "ROW Team", lambda d: d.row_required == "No" or d.row_overall_status in ROW_DONE, None, "row_sites"),
-	("job", "Job ID", "MIS", lambda d: bool(d.job_id) and d.job_id_approval_status == "Approved", None, None),
+	("job", "Job ID", "MIS", lambda d: bool(d.job_id), None, None),  # 2026-12-26: done once entered
 	("material", "Material", "Material Team", lambda d: bool(cint(d.material_dispatched) or d.execution_release_date),
 	 "airtel_booking_date", "material_request"),
 	("execution", "Site Work", "PM / Site Team", lambda d: d.otdr_status == "Passed" or not _pending(d.ff1_submission_status),

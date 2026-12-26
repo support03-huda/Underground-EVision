@@ -1,4 +1,4 @@
-# Last edited: 2026-11-23
+# Last edited: 2026-12-26  (BB route POs: every node of a line and the route name; 2026-11-23)
 # Copyright (c) 2026, huda and contributors
 """Reads an Airtel purchase order PDF (Oracle iSupplier layout) into a dict that fills an
 Airtel PO: header, payment terms and one entry per line with qty, rate, GST and node ID.
@@ -213,6 +213,23 @@ def po_type_hint(po_type, file_name):
 def old_po_hint(file_name):
 	"""'MG120 Old PO-10008354=...' in a file name."""
 	return find(r"OLD[ _-]*PO[ _-]*(?:NO\.?)?[ _=:-]*(\d{8})", (file_name or "").upper())
+
+
+# 2026-12-26: user - a BB (route) PO names several nodes in one line, e.g. "ALIBAG-Route-600 MH-ROM1759 MH-MA5203
+# MH-ALI4435 MH-M G1266 MH-ALI4140" (the PDF text may break a node, "MH-M G1266" = MG1266)
+LINE_NODE = re.compile(r"\bMH-\s*([A-Z](?:\s?[A-Z]){1,3}\s?\d{2,5})\b")
+ROUTE_NAME = re.compile(r"\b([A-Za-z][A-Za-z0-9&._]*-Route-\d+)\b", re.I)
+
+
+def all_node_ids(description):
+	"""2026-12-26: every node named in a PO line (site part only), in order, no repeats."""
+	text = re.split(r"HSN Number", description or "")[0]  # 2026-12-26: the tax lines below name no node
+	return list(dict.fromkeys(re.sub(r"\s+", "", m) for m in LINE_NODE.findall(text)))  # 2026-12-26: "M G1266" -> MG1266
+
+
+def route_name(description):
+	"""2026-12-26: the route a BB PO line names, e.g. "ALIBAG-Route-600"; None when it names none."""
+	return find(ROUTE_NAME.pattern, description or "", re.I)
 
 
 def guess_node_id(description):

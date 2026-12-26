@@ -1,4 +1,4 @@
-// Last edited: 2026-12-24  (Old Site: attaching a KMZ asks the KMZ Received Date; KMZ Received Date always shown; Cable Laid table removed; 2026-12-26: Old Site (data entry): dates not filled with today; 2026-12-24: Add Punch Points: PP Sub-Category, filtered by the category; Attach Length Extension PO on its own; Revised PO dialog without Length Amendment; Stage Journey and tabs: CWIP / VLC right after KMZ, before Survey; 2026-12-22: KMZ tab split into KMZ and Team Assignment sub-tabs; 2026-12-21: Stage Journey: ROW before CWIP / VLC; clearing the PO / Mobilization PO no longer saves the site - it empties what the PO filled; 2026-12-19: Create -> Material Request opens the site's open request instead of a second one; opens on the tab asked by another form (Go to Site Material Tab / Open Site ROW Tab); ROW Budget card shows Approved On; sub-tabs in their own colour - UG Settings -> Sub-tab Colour; sub-tabs as pills, no line (user: underline looked ugly); FF1 / Punch Points tab in two sub-tabs - FF1 / Punch Points; ROW tab in two sub-tabs - ROW / ROW Budget & Payments, like Survey / SLD; Resend ROW Budget button when rejected / sent back; 2026-12-17: Vendor Work Order removed from the site - own sidebar item; ROW Budget & Payments as record cards with labelled amounts - no wrapping; 2026-12-16: Create -> Vendor Work Order once the execution vendor is assigned; Billing tab: Site Cost and Billing card - material per item, vendor, ROW, margin; punch point FF1 status removed; ROW Length x Rate / m once for the site - ROW Amount live; Material Request / Outward buttons only for who may use them - no permission popup; survey approval buttons for the PM, then the COO; punch point dialog Responsible Party from the dropdown master; survey details read-only except for the assigned survey person; PM / Supervisor / Vendor read-only once sent for approval, until rejected; 2026-12-15: ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-26  (Job ID done once entered - approval status removed; LA Final Amount highlighted - colour from UG Settings; BB PO pop-up: nodes ticked once, every line naming the nodes (T&D, IBD) shared out per node; lines naming no node to the node picked; BB PO: one UG Site per ticked node (pop-up Make Sites); Add Row back on the PO lines; BB PO: pop-up to tick its nodes and type each one's metres - node metres from the KMZ LM Paths (KMZ attached in the 2nd step re-opens it), the rest on a Route line; 2026-12-24: Old Site: attaching a KMZ asks the KMZ Received Date; KMZ Received Date always shown; Cable Laid table removed; 2026-12-26: Old Site (data entry): dates not filled with today; 2026-12-24: Add Punch Points: PP Sub-Category, filtered by the category; Attach Length Extension PO on its own; Revised PO dialog without Length Amendment; Stage Journey and tabs: CWIP / VLC right after KMZ, before Survey; 2026-12-22: KMZ tab split into KMZ and Team Assignment sub-tabs; 2026-12-21: Stage Journey: ROW before CWIP / VLC; clearing the PO / Mobilization PO no longer saves the site - it empties what the PO filled; 2026-12-19: Create -> Material Request opens the site's open request instead of a second one; opens on the tab asked by another form (Go to Site Material Tab / Open Site ROW Tab); ROW Budget card shows Approved On; sub-tabs in their own colour - UG Settings -> Sub-tab Colour; sub-tabs as pills, no line (user: underline looked ugly); FF1 / Punch Points tab in two sub-tabs - FF1 / Punch Points; ROW tab in two sub-tabs - ROW / ROW Budget & Payments, like Survey / SLD; Resend ROW Budget button when rejected / sent back; 2026-12-17: Vendor Work Order removed from the site - own sidebar item; ROW Budget & Payments as record cards with labelled amounts - no wrapping; 2026-12-16: Create -> Vendor Work Order once the execution vendor is assigned; Billing tab: Site Cost and Billing card - material per item, vendor, ROW, margin; punch point FF1 status removed; ROW Length x Rate / m once for the site - ROW Amount live; Material Request / Outward buttons only for who may use them - no permission popup; survey approval buttons for the PM, then the COO; punch point dialog Responsible Party from the dropdown master; survey details read-only except for the assigned survey person; PM / Supervisor / Vendor read-only once sent for approval, until rejected; 2026-12-15: ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -22,7 +22,8 @@ frappe.ui.form.on("UG Site", {
 
 	refresh(frm) {
 		ug_po_upload(frm, ["po_copy", "mo_po_copy", "revised_po_copy"]);  // 2026-12-21: PO upload - PDF / Word only (UG Settings)
-		frm.set_df_property("po_lines", "cannot_add_rows", 1);  // 2026-12-21: user - no Add Row in the PO tab (lines come from the PO)
+		// 2026-12-26: user - "give the Add Row option again in the PO lines" (was hidden 2026-12-21)
+		ug_highlight_final_amount(frm);  // 2026-12-26: LA - Old PO + LA PO = Final Amount, highlighted
 		// 2026-11-27: Route Name again from the KMZ (nearest named places along the route)
 		if (!frm.is_new() && frm.doc.kmz_map && frm.perm[0] && frm.perm[0].write) {
 			frm.add_custom_button(__("Fetch Route Name from KMZ"), () =>
@@ -424,6 +425,14 @@ function fill_from_po(frm) {
 		freeze_message: __("Reading PO..."),
 	}).then(({ message: po }) => {
 		if (!po) return;
+		// 2026-12-26: BB PO on a new form - the pop-up makes one UG Site per ticked node
+		if (po.bb && frm.is_new()) return ug_pick_bb_nodes(frm, po);
+		ug_apply_po(frm, po);
+	});
+}
+
+// 2026-12-26: the PO's values into the form (the body of fill_from_po before; a BB PO comes here after the pop-up)
+function ug_apply_po(frm, po) {
 		if (frm.is_new() && po.nodes.length > 1 && po.free_nodes.length && !frm._bulk_declined) {
 			frappe.confirm(
 				__("This PO covers {0} nodes: {1}. {2} of them have no UG Site yet: {3}. Make a UG Site for each of them now?", [
@@ -488,7 +497,89 @@ function fill_from_po(frm) {
 				indicator: missing.length ? "orange" : "green",
 			}, 10);
 		});
+}
+
+// 2026-12-26: user - "BB: the nodes are in the description; each node a separate UG Site, managed like LM; IBD may come
+// together". Pop-up: tick the nodes once (a node with a site already stays unticked); every line naming the nodes (T&D,
+// and IBD - "the IBD of those nodes") is shared out: a qty left blank = the node's KMZ LM Path (T&D only) + an equal share
+// of the rest, so the sites add up to the PO; lines naming no node go whole to the node picked. Make Sites makes one UG
+// Site per ticked node (server: create_bb_sites).
+function ug_pick_bb_nodes(frm, po) {
+	if (frm.doc.kmz_file && !po._kmz) {  // 2026-12-26: a KMZ already on the form gives the LM Path metres
+		return frappe.call({ method: "underground.underground.doctype.ug_site.ug_site.bb_kmz_metres", args: { kmz_file: frm.doc.kmz_file } })
+			.then(({ message }) => ug_pick_bb_nodes(frm, Object.assign(po, { _kmz: message || {} })));
+	}
+	const lm = (po._kmz || {}).nodes || {};
+	const sites = po.bb.sites || {};
+	// 2026-12-26: one tick per node; one qty row per PO line and node it names
+	const node_rows = po.bb.nodes.map((node) => ({ node, site: sites[node] || "", take: sites[node] ? 0 : 1, kmz_m: flt(lm[node]) || null }));
+	const rows = [];
+	po.bb.lines.forEach((l) => l.nodes.forEach((node) => rows.push({
+		line_no: l.line_no, scope: l.scope, po_qty: l.qty, uom: l.uom, node, qty: null,
+	})));
+	const whole = po.whole_lines || [];  // 2026-12-26: lines naming no node (server: read_po_copy)
+	const d = new frappe.ui.Dialog({
+		title: __("BB PO {0}: {1}", [po.po_number, po.bb.route]),
+		size: "extra-large",
+		fields: [
+			{ fieldtype: "HTML", options: `<p>${__("Each ticked node becomes its own UG Site. Every PO line naming the nodes (T&D, IBD) is shared out between them: a qty left blank = the node's KMZ LM Path (T&D) + an equal share of the rest, so the sites add up to the PO (the KMZ attached later shares the T&D out again).")}</p>` },
+			{
+				fieldname: "nodes", fieldtype: "Table", label: __("Nodes"), cannot_add_rows: 1, cannot_delete_rows: 1, in_place_edit: 1, data: node_rows,
+				fields: [
+					{ fieldname: "node", fieldtype: "Data", label: __("Node"), in_list_view: 1, read_only: 1, columns: 3 },
+					{ fieldname: "site", fieldtype: "Data", label: __("Site Already"), in_list_view: 1, read_only: 1, columns: 3 },
+					{ fieldname: "kmz_m", fieldtype: "Float", label: __("KMZ LM (m)"), in_list_view: 1, read_only: 1, columns: 2 },
+					{ fieldname: "take", fieldtype: "Check", label: __("Make Site"), in_list_view: 1, columns: 2 },
+				],
+			},
+			{
+				fieldname: "picks", fieldtype: "Table", label: __("PO Lines per Node"), cannot_add_rows: 1, cannot_delete_rows: 1, in_place_edit: 1, data: rows,
+				fields: [
+					{ fieldname: "line_no", fieldtype: "Data", label: __("PO Line"), in_list_view: 1, read_only: 1, columns: 1 },
+					{ fieldname: "scope", fieldtype: "Data", label: __("Scope"), in_list_view: 1, read_only: 1, columns: 1 },
+					{ fieldname: "po_qty", fieldtype: "Float", label: __("PO Qty"), in_list_view: 1, read_only: 1, columns: 2 },
+					{ fieldname: "uom", fieldtype: "Data", label: __("Unit"), in_list_view: 1, read_only: 1, columns: 1 },
+					{ fieldname: "node", fieldtype: "Data", label: __("Node"), in_list_view: 1, read_only: 1, columns: 2 },
+					{ fieldname: "qty", fieldtype: "Float", label: __("Qty (blank = shared)"), in_list_view: 1, columns: 3 },
+				],
+			},
+			{ fieldname: "extra_node", fieldtype: "Select", label: __("Lines Naming No Node Go To"), options: po.bb.nodes, default: po.bb.nodes[0],
+				hidden: whole.length ? 0 : 1 },
+			{ fieldtype: "HTML", options: whole.length ? `<p class="text-muted">${__("Lines naming no node: {0}", [whole.join(" · ")])}</p>` : "" },
+		],
+		primary_action_label: __("Make Sites"),
+		primary_action(v) {
+			const take = (v.nodes || []).filter((r) => cint(r.take) && !r.site).map((r) => r.node);  // 2026-12-26: ticked nodes
+			if (!take.length) return frappe.msgprint(__("Tick at least one node without a site."));
+			const picks = (v.picks || []).filter((r) => take.includes(r.node));
+			frappe.call({
+				method: "underground.underground.doctype.ug_site.ug_site.create_bb_sites",
+				args: {
+					file_url: frm.doc.po_copy, extra_node: v.extra_node, lm: lm,
+					picks: picks.map((r) => ({ line_no: r.line_no, node: r.node, qty: flt(r.qty) })),
+					po_receipt_date: frm.doc.po_receipt_date || frappe.datetime.get_today(), district: frm.doc.district,
+				},
+				freeze: true, freeze_message: __("Making UG Sites..."),
+			}).then(({ message: r }) => {
+				d.hide();
+				const links = r.created.map((s) => `<a href="/app/ug-site/${s.name}">${s.name}</a> · ${s.node_id}`).join("<br>");
+				frappe.msgprint({ title: __("{0} BB UG Site(s) made from PO {1}", [r.created.length, r.po_number]), indicator: "green",
+					message: links + (r.existing.length ? "<br><br>" + __("Already had a site: {0}", [r.existing.join(", ")]) : "") });
+				frappe.set_route("List", "UG Site", { po_number: r.po_number });
+			});
+		},
 	});
+	d.show();
+}
+
+// 2026-12-26: user - "LA + old PO = final amount: show the final amount highlighted". Background from UG Settings ->
+// LA Final Amount Colour.
+function ug_highlight_final_amount(frm) {
+	const f = frm.get_field("le_final_amount");
+	if (!f || !frm.doc.le_po_number) return;
+	const colour = frappe.boot.ug_final_amount_colour || "";  // 2026-12-26: from boot (UG Settings), readable by every user
+	$(f.wrapper).find(".control-value, .like-disabled-input, input").css({ background: colour, "font-weight": 700 });
+	$(f.wrapper).find(".control-label").css("font-weight", 700);
 }
 
 function fill_from_kmz(frm) {
@@ -935,7 +1026,7 @@ const UG_STEPS = [
 	{ short: __("ROW"), tab: "tab_row", stage: "5 - CWIP, ROW, Job ID, VLC",
 		done: (d) => d.row_required === "No" || UG_ROW_DONE.includes(d.row_overall_status) },
 	{ short: __("Job ID"), tab: "tab_job", stage: "5 - CWIP, ROW, Job ID, VLC",
-		done: (d) => !!d.job_id && d.job_id_approval_status === "Approved" },
+		done: (d) => !!d.job_id },  // 2026-12-26: Job ID Approval Status removed
 	// 2026-12-04: test run 3 - part of the cable never came, so Material stayed open on a Completed site; a site
 	// released for execution (it needs material at the site) has its Material step done
 	{ short: __("Material"), tab: "tab_material", stage: "6 - Material",
@@ -976,8 +1067,7 @@ const UG_STEP_EXTRA = [
 	{ date: (d) => d.sld_upload_date, left: (d) => ug_left([[!cint(d.sld_prepared), __("Tick SLD Prepared")], [!d.sld_file, __("Attach the SLD")]]) },
 	{ date: () => null, left: (d) => ug_left([[!d.row_required, __("Set ROW Required")],  // 2026-12-21: ROW before CWIP, as UG_STEPS
 		[d.row_required === "Yes" && !UG_ROW_DONE.includes(d.row_overall_status), ug_is(d.row_overall_status, __("ROW permissions"))]]) },
-	{ date: () => null, left: (d) => ug_left([[!d.job_id, __("Enter the Job ID")],
-		[d.job_id_approval_status !== "Approved", ug_is(d.job_id_approval_status, __("Job ID approval"))]]) },
+	{ date: () => null, left: (d) => ug_left([[!d.job_id, __("Enter the Job ID")]]) },  // 2026-12-26: no Job ID approval
 	{ date: (d) => d.airtel_booking_date, left: (d) => ug_left([[!cint(d.material_dispatched) && !d.execution_release_date,
 		__("Send material to the site")]]) },
 	{ date: (d) => d.final_length_date || d.execution_start_date, left: (d) => ug_left([[d.otdr_status !== "Passed", ug_is(d.otdr_status, __("OTDR test"))]]) },

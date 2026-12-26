@@ -1,4 +1,4 @@
-# Last edited: 2026-11-19
+# Last edited: 2026-12-26  (route_parts: each node's LM Path length and the main route length, for BB POs; its tapping / tower points for the Node Points survey; 2026-11-19)
 # Copyright (c) 2026, huda and contributors
 """Reads an Airtel site KMZ: site location, tapping point and route lengths.
 
@@ -129,6 +129,49 @@ def point_in_rings(lat, lon, rings):
 		if inside:
 			return True
 	return False
+
+
+def route_parts(content, file_name=""):
+	"""2026-12-26: a BB route KMZ (e.g. ALIBAG_Route_600): every node's own spur ("LM Path" line named after the node,
+	"M&G1266" = MG1266) and the main route (new lines that name no node). Existing fibre is left out.
+	{"nodes": {"MG1266": 36.0, ...}, "route_length": 8653.0,
+	 "points": {"MG1266": {"tap": [lon, lat], "tower": [lon, lat]}, ...}}  (2026-12-26: Node Points survey)"""
+	kml = read_kml(content, file_name)
+	nodes, route = {}, 0.0
+	towers, spurs = {}, {}  # 2026-12-26: each node's LM Sites point and its spur line's two ends
+	node_of = lambda name: NODE_RE.search(re.sub(r"[^A-Za-z0-9_\s/-]", "", name).upper())  # 2026-12-26: "M&G1266" -> MG1266
+	for placemark in ET.fromstring(kml).iter():
+		if tag(placemark) != "Placemark":
+			continue
+		name = child_text(placemark, "name") or ""
+		if re.search(r"exist", name, re.I):
+			continue  # 2026-12-26: route already in the ground - not new work
+		for geom in placemark.iter():
+			if tag(geom) == "Point" and node_of(name):  # 2026-12-26: the node's tower point (LM Sites)
+				point = parse_coords(next((c.text for c in geom.iter() if tag(c) == "coordinates"), ""))
+				if point:
+					towers.setdefault(node_of(name).group(1), point[0][:2])
+				continue
+			if tag(geom) != "LineString":
+				continue
+			coords = parse_coords(next((c.text for c in geom.iter() if tag(c) == "coordinates"), ""))
+			if len(coords) < 2:
+				continue
+			found = node_of(name)  # 2026-12-26: "M&G1266" -> MG1266
+			if found:
+				nodes[found.group(1)] = nodes.get(found.group(1), 0) + line_length(coords)  # 2026-12-26: the node's spur
+				spurs.setdefault(found.group(1), (coords[0][:2], coords[-1][:2]))  # 2026-12-26: its two ends
+			else:
+				route += line_length(coords)  # 2026-12-26: the shared main route
+	points = {}
+	for node, (first, last) in spurs.items():  # 2026-12-26: the end nearest the node point is the tower, the other the tap
+		tower = towers.get(node)
+		if tower and haversine(*first, *tower) < haversine(*last, *tower):
+			first, last = last, first
+		points[node] = {"tap": list(first), "tower": list(tower or last)}
+	for node, tower in towers.items():  # 2026-12-26: a node point with no spur drawn - its tower only
+		points.setdefault(node, {"tap": None, "tower": list(tower)})
+	return {"nodes": {k: round(v, 1) for k, v in nodes.items()}, "route_length": round(route, 1), "points": points}
 
 
 def read_kml(content, file_name):
