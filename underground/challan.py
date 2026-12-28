@@ -1,4 +1,4 @@
-# Last edited: 2026-12-28  (Material Approved By filled by the system - read-only; 2026-12-14: PM warehouse links to Employee; Stock Entry: item list above the challan fields; 2026-12-10: D.C. No renamed Delivery Challan No.; Stock Entry challan fields grouped: Challan, Airtel Reference, Transport, Contractor, Checked / Signed By)
+# Last edited: 2026-12-28  (Contractor Name / Number hidden - the PM receives the material; Material Approved By filled by the system - read-only; 2026-12-14: PM warehouse links to Employee; Stock Entry: item list above the challan fields; 2026-12-10: D.C. No renamed Delivery Challan No.; Stock Entry challan fields grouped: Challan, Airtel Reference, Transport, Contractor, Checked / Signed By)
 # Copyright (c) 2026, huda and contributors
 """2026-11-24: material paperwork on ERPNext Stock Entries, as the client gets / gives it.
 
@@ -99,10 +99,11 @@ CUSTOM_FIELDS = {
 		 "insert_after": "ug_challan_value", "depends_on": TRANSFER},
 		{"fieldname": "ug_work_category", "fieldtype": "Select", "label": "Work Category", "options": "\n" + "\n".join(WORK_CATEGORIES),
 		 "insert_after": "ug_dc_no", "depends_on": TRANSFER},
+		# 2026-12-28: user - "hide contractor fields": the PM receives the material (Received By) - kept, hidden
 		{"fieldname": "ug_contractor_name", "fieldtype": "Data", "label": "Contractor Name", "insert_after": "ug_work_category",
-		 "depends_on": TRANSFER},
+		 "depends_on": TRANSFER, "hidden": 1},
 		{"fieldname": "ug_contractor_phone", "fieldtype": "Data", "label": "Contractor Number", "options": "Phone",
-		 "insert_after": "ug_contractor_name", "depends_on": TRANSFER},
+		 "insert_after": "ug_contractor_name", "depends_on": TRANSFER, "hidden": 1},
 		{"fieldname": "ug_approved_by", "fieldtype": "Data", "label": "Material Approved By", "insert_after": "ug_received_by",
 		 "depends_on": TRANSFER, "read_only": 1},  # 2026-12-28: filled by the system (erp_stock.material_approver)
 		{"fieldname": "ug_issued_by", "fieldtype": "Data", "label": "Material Issued By", "insert_after": "ug_approved_by",
@@ -138,7 +139,7 @@ CHALLAN_BREAKS = [
 	{"fieldname": "cb_ug_airtel_ref_2", "fieldtype": "Column Break"},
 	{"fieldname": "sec_ug_transport", "fieldtype": "Section Break", "label": "Transport"},
 	{"fieldname": "cb_ug_transport", "fieldtype": "Column Break"},
-	{"fieldname": "sec_ug_contractor", "fieldtype": "Section Break", "label": "Contractor / Team"},
+	{"fieldname": "sec_ug_contractor", "fieldtype": "Section Break", "label": "Work"},  # 2026-12-28: contractor fields hidden - Work Category left
 	{"fieldname": "cb_ug_contractor", "fieldtype": "Column Break"},
 	{"fieldname": "sec_ug_signoff", "fieldtype": "Section Break", "label": "Checked / Signed By"},
 	{"fieldname": "cb_ug_signoff", "fieldtype": "Column Break"},

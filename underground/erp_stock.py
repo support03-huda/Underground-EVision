@@ -1,4 +1,4 @@
-# Last edited: 2026-12-28  (Outward Material Approved By always by the system: the linked request's approver, else the site's latest approved request, else the material person making it; Stock Entry Used For hidden on Inward / Outward - shown on an Issue and on a Return to Store; 2026-12-26: boot: slab colours; highlight colour, the Execution slabs; LA Final Amount colour; 2026-12-24: Cable Laid table removed from the site - no cable issues posted from it; 2026-12-21: no system draft Material Request once the PM has made one by hand; Material Approved By on a transfer filled from the approver of its Material Request; boot: E-Invoice Document Type for the invoice form; 2026-12-19: one open Material Request per site - the system's draft is replaced by a hand-made one, dropped when no longer needed, the site's button opens the open draft; ug_site_material_from - forms with the Go to Site Material Tab button (UG Settings); Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
+# Last edited: 2026-12-28  (Contractor / Team hidden; Outward Received By = the site's Project Manager, filled by the system; Outward Material Approved By always by the system: the linked request's approver, else the site's latest approved request, else the material person making it; Stock Entry Used For hidden on Inward / Outward - shown on an Issue and on a Return to Store; 2026-12-26: boot: slab colours; highlight colour, the Execution slabs; LA Final Amount colour; 2026-12-24: Cable Laid table removed from the site - no cable issues posted from it; 2026-12-21: no system draft Material Request once the PM has made one by hand; Material Approved By on a transfer filled from the approver of its Material Request; boot: E-Invoice Document Type for the invoice form; 2026-12-19: one open Material Request per site - the system's draft is replaced by a hand-made one, dropped when no longer needed, the site's button opens the open draft; ug_site_material_from - forms with the Go to Site Material Tab button (UG Settings); Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -74,10 +74,14 @@ CUSTOM_FIELDS = {
 		 "depends_on": "eval:doc.purpose=='Material Receipt' || doc.stock_entry_type=='Material Receipt'"},
 		{"fieldname": "ug_quantity_checked", "fieldtype": "Check", "label": "Physical Quantity Checked",
 		 "insert_after": "ug_po_challan_verified", "depends_on": "eval:doc.purpose=='Material Receipt' || doc.stock_entry_type=='Material Receipt'"},
-		{"fieldname": "ug_team", "fieldtype": "Link", "options": "UG Vendor", "label": "Contractor / Team", "insert_after": "ug_quantity_checked"},
+		{"fieldname": "ug_team", "fieldtype": "Link", "options": "UG Vendor", "label": "Contractor / Team", "insert_after": "ug_quantity_checked",
+		 "hidden": 1},  # 2026-12-28: user - "hide contractor fields" (the PM receives the material) - kept, hidden
 		# 2026-11-24: vehicle no on the Inward too (Airtel's challan has it)
 		{"fieldname": "ug_vehicle_no", "fieldtype": "Data", "label": "Vehicle No", "insert_after": "ug_team", "depends_on": ""},
-		{"fieldname": "ug_received_by", "fieldtype": "Data", "label": "Received By", "insert_after": "ug_vehicle_no"},
+		{"fieldname": "ug_received_by", "fieldtype": "Data", "label": "Received By", "insert_after": "ug_vehicle_no",
+		 # 2026-12-28: user - "the PM requests the material and only he receives it": on an Outward to a site filled by the
+		 # system (material_receiver) and read-only; typed on an Inward and on a Return to Store
+		 "read_only_depends_on": "eval:doc.purpose=='Material Transfer' && doc.ug_purpose!='Return to Store'"},
 		{"fieldname": "ug_site_cable", "fieldtype": "Data", "label": "Cable Laid Row", "read_only": 1, "hidden": 1, "no_copy": 1,
 		 "insert_after": "ug_received_by"},
 		{"fieldname": "ug_legacy", "fieldtype": "Data", "label": "Moved From", "read_only": 1, "hidden": 1, "no_copy": 1,
@@ -498,10 +502,33 @@ def material_approver(ug_site=None, requests=None):
 	return ", ".join(names) or None
 
 
+def set_material_receiver(doc):
+	"""2026-12-28: an Outward to a site: Received By (empty) = the site's Project Manager (material_receiver)."""
+	if doc.get("ug_received_by") or doc.purpose != "Material Transfer" or doc.get("ug_purpose") == "Return to Store":
+		return  # 2026-12-28: a Return to Store is received by the store - typed
+	requests = [r.material_request for r in doc.items if r.get("material_request")]
+	doc.ug_received_by = material_receiver(doc.get("ug_site"), requests) or None  # 2026-12-28: one rule, form and save
+
+
+@frappe.whitelist()
+def material_receiver(ug_site=None, requests=None):
+	"""2026-12-28: user - "who requested the material is the PM; the material is received by the PM only, so his name should
+	fill automatically". Name of the site's Project Manager (Employee); a site with no PM yet - who made its Material
+	Request(s)."""
+	requests = list(dict.fromkeys(frappe.parse_json(requests) or [] if isinstance(requests, str) else requests or []))
+	pm = frappe.db.get_value("UG Site", ug_site, "project_manager") if ug_site else None  # 2026-12-28: Employee ID
+	if pm:
+		return frappe.db.get_value("Employee", pm, "employee_name") or pm  # 2026-12-28: his name, not the ID
+	owners = [frappe.db.get_value("Material Request", mr, "owner") for mr in requests]  # 2026-12-28: who requested it
+	names = list(dict.fromkeys(frappe.utils.get_fullname(u) for u in owners if u))  # 2026-12-28: one name each
+	return ", ".join(names) or None
+
+
 def stock_entry_validate(doc, method=None):
 	if not stock_enabled() or doc.flags.ug_migration:
 		return
 	set_material_approver(doc)  # 2026-12-21
+	set_material_receiver(doc)  # 2026-12-28: Received By = the site's PM
 	sites = site_of_warehouse()
 	groups = item_groups()
 	# fibre cable used at a site is entered as meter readings on the site (Cable Laid), not here

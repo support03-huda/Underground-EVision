@@ -1,4 +1,4 @@
-// Last edited: 2026-12-28  (Outward: Material Approved By filled as soon as the form opens; 2026-12-19: Outward: Save, then Submit, then the Delivery Challan - print buttons only after Submit; 2026-12-16: default store read through erp_stock.default_store - live ERPNext has no Stock Settings Default Warehouse; 2026-12-10: warehouse lists show only the stores; site warehouse set from the Site ID and read-only; Return to Store; 2026-11-28: outward source defaults to Stock Settings warehouse)
+// Last edited: 2026-12-28  (Outward: Received By = the site's PM, filled at once; Outward: Material Approved By filled as soon as the form opens; 2026-12-19: Outward: Save, then Submit, then the Delivery Challan - print buttons only after Submit; 2026-12-16: default store read through erp_stock.default_store - live ERPNext has no Stock Settings Default Warehouse; 2026-12-10: warehouse lists show only the stores; site warehouse set from the Site ID and read-only; Return to Store; 2026-11-28: outward source defaults to Stock Settings warehouse)
 // Copyright (c) 2026, huda and contributors
 // 2026-11-23: ERPNext Stock Entry used as the UG Inward / Outward / Consumption. On an Outward (Material
 // Transfer) picking the Site ID sets the site's warehouse as the target and fills the rows from the site's
@@ -32,6 +32,7 @@ frappe.ui.form.on("Stock Entry", {
 	refresh(frm) {
 		ug_se_lock_site_side(frm);  // 2026-12-10
 		ug_fill_material_approver(frm);  // 2026-12-28: Material Approved By by the system, before the save
+		ug_fill_material_receiver(frm);  // 2026-12-28: Received By = the site's PM, before the save
 		if (frm.doc.purpose === "Material Transfer" && frm.doc.ug_site && window.ug_show_pm_material) ug_show_pm_material(frm);
 		// 2026-11-24: Inward: fill from Airtel's challan PDF (the fields can always be typed by hand too)
 		if (frm.doc.purpose === "Material Receipt" && frm.doc.docstatus === 0) {
@@ -53,6 +54,7 @@ frappe.ui.form.on("Stock Entry", {
 
 	ug_site(frm) {
 		if (frm.doc.purpose === "Material Transfer" && window.ug_show_pm_material) ug_show_pm_material(frm);  // 2026-11-24
+		ug_fill_material_receiver(frm, true);  // 2026-12-28: another site - its PM
 		if (!frm.doc.ug_site || !frappe.boot.ug_erp_stock) return;
 		frappe.call({ method: `${UG_STOCK}.get_site_warehouse`, args: { site: frm.doc.ug_site } }).then(({ message }) => {
 			if (!message) return;
@@ -188,4 +190,14 @@ function ug_fill_material_approver(frm) {
 	const requests = (frm.doc.items || []).map((r) => r.material_request).filter(Boolean);  // 2026-12-28: linked requests
 	frappe.call({ method: "underground.erp_stock.material_approver", args: { ug_site: frm.doc.ug_site || null, requests } })
 		.then(({ message }) => { if (message && !frm.doc.ug_approved_by) frm.set_value("ug_approved_by", message); });  // 2026-12-28
+}
+
+// 2026-12-28: user - "the PM requests the material and receives it, so his name should fill automatically": an Outward draft
+// to a site shows the site's Project Manager in Received By (server: erp_stock.material_receiver); not on a Return to Store
+function ug_fill_material_receiver(frm, site_changed) {
+	if (frm.doc.docstatus !== 0 || frm.doc.purpose !== "Material Transfer" || frm.doc.ug_purpose === "Return to Store") return;  // 2026-12-28
+	if (frm.doc.ug_received_by && !site_changed) return;  // 2026-12-28: kept once filled, unless the site changes
+	const requests = (frm.doc.items || []).map((r) => r.material_request).filter(Boolean);  // 2026-12-28: linked requests
+	frappe.call({ method: "underground.erp_stock.material_receiver", args: { ug_site: frm.doc.ug_site || null, requests } })
+		.then(({ message }) => { if (message && message !== frm.doc.ug_received_by) frm.set_value("ug_received_by", message); });  // 2026-12-28
 }
