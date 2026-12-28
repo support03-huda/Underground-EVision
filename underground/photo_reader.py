@@ -1,4 +1,4 @@
-# Last edited: 2026-12-03
+# Last edited: 2026-12-28  (ocr_boxes - OCR text with its place on the page, for the challan photo; 2026-12-03)
 # Copyright (c) 2026, huda and contributors
 """Where a geo-tagged site photo was taken.
 
@@ -65,6 +65,27 @@ def ocr_lines(image):
 		_engine = RapidOCR()
 	result = _engine(numpy.array(image.convert("RGB")))
 	return list(result.txts or [])
+
+
+def ocr_boxes(image, width):
+	"""2026-12-28: OCR text with its place [(x0, y_middle, x1, text)], the page scaled to `width` (read at full size)."""
+	try:
+		import numpy
+		from PIL import ImageOps
+		from rapidocr import RapidOCR
+	except ImportError:
+		return []  # 2026-12-28: OCR not installed - nothing read
+	global _engine
+	if _engine is None:
+		_engine = RapidOCR()
+	image = ImageOps.exif_transpose(image).convert("RGB")  # 2026-12-28: phone photos turned upright first
+	scale = width / image.width  # 2026-12-28: same distances for every phone's photo size
+	result = _engine(numpy.array(image))
+	out = []
+	for box, text in zip(result.boxes if result.boxes is not None else [], result.txts or []):
+		xs, ys = [p[0] for p in box], [p[1] for p in box]
+		out.append((min(xs) * scale, sum(ys) / len(ys) * scale, max(xs) * scale, text))
+	return out
 
 
 def parse_stamp(text):

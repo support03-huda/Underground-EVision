@@ -1,4 +1,4 @@
-# Last edited: 2026-12-28  (Contractor Name / Number hidden - the PM receives the material; Material Approved By filled by the system - read-only; 2026-12-14: PM warehouse links to Employee; Stock Entry: item list above the challan fields; 2026-12-10: D.C. No renamed Delivery Challan No.; Stock Entry challan fields grouped: Challan, Airtel Reference, Transport, Contractor, Checked / Signed By)
+# Last edited: 2026-12-28  (Inward: + Transportation Mode, TPT ID, Date of Supply, Consignee (Shipped To), Box Qty; challan photo / scanned PDF read with the offline OCR (challan_ocr); Inward: CWIP ID / PO typed from the paper challan finds the node's UG Site (Site by CWIP ID), node / PO / VLC filled; site_inwards - the site's Airtel inwards for its Material tab; Contractor Name / Number hidden - the PM receives the material; Material Approved By filled by the system - read-only; 2026-12-14: PM warehouse links to Employee; Stock Entry: item list above the challan fields; 2026-12-10: D.C. No renamed Delivery Challan No.; Stock Entry challan fields grouped: Challan, Airtel Reference, Transport, Contractor, Checked / Signed By)
 # Copyright (c) 2026, huda and contributors
 """2026-11-24: material paperwork on ERPNext Stock Entries, as the client gets / gives it.
 
@@ -74,7 +74,7 @@ CUSTOM_FIELDS = {
 		 "depends_on": RECEIPT},
 		{"fieldname": "ug_airtel_node", "fieldtype": "Data", "label": "Node ID (on challan)", "insert_after": "ug_cwip_id",
 		 "depends_on": RECEIPT},
-		{"fieldname": "ug_airtel_site", "fieldtype": "Link", "options": "UG Site", "label": "Airtel Job (reference)",
+		{"fieldname": "ug_airtel_site", "fieldtype": "Link", "options": "UG Site", "label": "Node's Site (by CWIP ID)",  # 2026-12-28: user - material mapped to the node
 		 "insert_after": "ug_airtel_node", "depends_on": RECEIPT},
 		{"fieldname": "ug_lr_no", "fieldtype": "Data", "label": "LR No", "insert_after": "ug_vehicle_no", "depends_on": RECEIPT},
 		{"fieldname": "ug_transporter", "fieldtype": "Data", "label": "Transporter (TPT Name)", "insert_after": "ug_lr_no",
@@ -91,6 +91,15 @@ CUSTOM_FIELDS = {
 		{"fieldname": "ug_sr_no", "fieldtype": "Data", "label": "SR No", "insert_after": "ug_gate_entry_no", "depends_on": RECEIPT},
 		{"fieldname": "ug_shipped_from", "fieldtype": "Data", "label": "Shipped From (Airtel Warehouse)", "insert_after": "ug_sr_no",
 		 "depends_on": RECEIPT},
+		# 2026-12-28: user - everything on the challan captured: these were not on the Inward yet
+		{"fieldname": "ug_ship_to", "fieldtype": "Small Text", "label": "Consignee (Shipped To)", "insert_after": "ug_shipped_from",
+		 "depends_on": RECEIPT},
+		{"fieldname": "ug_transport_mode", "fieldtype": "Data", "label": "Transportation Mode", "insert_after": "ug_transporter",
+		 "depends_on": RECEIPT},
+		{"fieldname": "ug_tpt_id", "fieldtype": "Data", "label": "TPT ID", "insert_after": "ug_transport_mode", "depends_on": RECEIPT},
+		{"fieldname": "ug_supply_date", "fieldtype": "Date", "label": "Date of Supply", "insert_after": "ug_tpt_id",
+		 "depends_on": RECEIPT},
+		{"fieldname": "ug_box_qty", "fieldtype": "Int", "label": "Box Qty", "insert_after": "ug_sr_no", "depends_on": RECEIPT},
 		{"fieldname": "ug_verified_by", "fieldtype": "Data", "label": "Verified By", "insert_after": "ug_shipped_from",
 		 "depends_on": RECEIPT},
 		# Outward: our Delivery Challan For Project Work
@@ -150,9 +159,9 @@ CHALLAN_LAYOUT = [
 	"cb_ug_challan_2", "ug_po_challan_verified", "ug_quantity_checked",
 	"sec_ug_airtel_ref", "ug_move_order_no", "ug_locator", "ug_airtel_po",
 	"cb_ug_airtel_ref_1", "ug_cwip_id", "ug_airtel_node", "ug_airtel_site",
-	"cb_ug_airtel_ref_2", "ug_eway_bill_no", "ug_irn", "ug_shipped_from",
-	"sec_ug_transport", "ug_vehicle_no", "ug_lr_no", "ug_transporter",
-	"cb_ug_transport", "ug_gate_entry_no", "ug_sr_no",
+	"cb_ug_airtel_ref_2", "ug_eway_bill_no", "ug_irn", "ug_shipped_from", "ug_ship_to",  # 2026-12-28: + consignee
+	"sec_ug_transport", "ug_vehicle_no", "ug_lr_no", "ug_transporter", "ug_tpt_id",  # 2026-12-28: + TPT ID
+	"cb_ug_transport", "ug_transport_mode", "ug_supply_date", "ug_gate_entry_no", "ug_sr_no", "ug_box_qty",  # 2026-12-28: + mode, supply date, box qty
 	"sec_ug_contractor", "ug_team", "ug_work_category",
 	"cb_ug_contractor", "ug_contractor_name", "ug_contractor_phone",
 	"sec_ug_signoff", "ug_verified_by", "ug_received_by",
@@ -308,13 +317,16 @@ def read_header(text):
 	out["irn"] = m.group(1) if m else None
 	m = re.search(r"(?:Shipped|Dispatch(?:ed)?)\s*From\s*:?\s*(.{3,80}?)(?:\s{2,}|\s+(?:GSTIN|State|Ship|Bill)\b)", joined, re.I)
 	out["shipped_from"] = m.group(1).strip(" :,") if m else None
+	out["transport_mode"] = label_value(text, r"Transportation Mode", pattern=r"(Road|Rail|Air|Sea|Ship)")  # 2026-12-28
+	out["supply_date"] = label_value(text, r"Date\s*&?\s*Time of Supply", pattern=DATE)  # 2026-12-28
 	m = re.search(r"Invoice Total\s*([\d,]+(?:\.\d+)?)", joined, re.I) or re.search(r"Total Taxable Value\s*([\d,]+(?:\.\d+)?)", joined, re.I)
 	out["value"] = flt(m.group(1).replace(",", "")) if m else 0
-	if out["challan_date"]:
-		try:
-			out["challan_date"] = str(getdate(out["challan_date"]))
-		except Exception:
-			out["challan_date"] = None
+	for key in ("challan_date", "supply_date"):  # 2026-12-28: + supply date
+		if out.get(key):
+			try:
+				out[key] = str(getdate(out[key]))
+			except Exception:
+				out[key] = None
 	return out
 
 
@@ -411,21 +423,26 @@ def read_airtel_challan(file_url):
 	"""Read an Airtel Delivery Challan PDF -> header fields and item rows for an Inward (Material Receipt)."""
 	frappe.has_permission("Stock Entry", "create", throw=True)
 	content, name = file_content(file_url)
-	if not (name or "").lower().endswith(".pdf"):
-		frappe.throw(_("Attach the challan as a PDF. A photo is only kept as the copy; fill the fields by hand."))
-	try:
-		pages = pdf_fragments(content)
-	except Exception:
-		frappe.throw(_("Could not read this PDF."))
-	text = "\n".join(p for p, _parts in pages)
-	if len(text.strip()) < 40:
-		frappe.throw(_("This PDF has no text (a scan / photo). Fill the challan fields by hand."))
-	header = read_header(text)
-	raw = []
-	for _plain, parts in pages:
-		raw += table_rows(parts)
-	if not raw:
-		raw = text_rows(text)
+	low = (name or "").lower()
+	if low.endswith(PHOTO_TYPES):  # 2026-12-28: user - a photo of the paper challan is read with OCR
+		header, raw = ocr_challan(content)
+	elif not low.endswith(".pdf"):
+		frappe.throw(_("Attach the challan as a PDF or a photo ({0}).").format(", ".join(PHOTO_TYPES)))
+	else:
+		try:
+			pages = pdf_fragments(content)
+		except Exception:
+			frappe.throw(_("Could not read this PDF."))
+		text = "\n".join(p for p, _parts in pages)
+		if len(text.strip()) < 40:
+			header, raw = ocr_challan(content, pdf=True)  # 2026-12-28: a scanned PDF - OCR too
+		else:
+			header = read_header(text)
+			raw = []
+			for _plain, parts in pages:
+				raw += table_rows(parts)
+			if not raw:
+				raw = text_rows(text)
 	codes = items_by_code()
 	items, unknown = [], []
 	for r in raw:
@@ -445,19 +462,83 @@ def read_airtel_challan(file_url):
 		items.append(row)
 		if not item:
 			unknown.append(code)
+	found = find_inward_site(header.get("cwip_id"), header.get("po_no"))  # 2026-12-28: same lookup as typing the CWIP ID
+	return dict(header, items=items, unknown=unknown, site=found.get("site"), locator=found.get("vlc_code"))
+
+
+PHOTO_TYPES = (".jpg", ".jpeg", ".png", ".webp")  # 2026-12-28: photo files the challan reader takes
+
+
+def ocr_challan(content, pdf=False):
+	"""2026-12-28: (header, item rows) of a challan photo / scanned PDF, read with the app's offline OCR."""
+	from PIL import Image
+
+	from underground.challan_ocr import OCR_WIDTH, read
+	from underground.photo_reader import ocr_boxes
+
+	if pdf:
+		import pypdfium2
+
+		pages = [p.render(scale=2.5).to_pil() for p in pypdfium2.PdfDocument(content)][:1]  # 2026-12-28: the challan page
+	else:
+		pages = [Image.open(io.BytesIO(content))]
+	boxes = ocr_boxes(pages[0], OCR_WIDTH) if pages else []
+	if not boxes:
+		frappe.throw(_("No text could be read from this challan. Fill the fields by hand."))
+	return read(boxes)
+
+
+def find_inward_site(cwip_id=None, po_no=None):
+	"""2026-12-28: user - Airtel's challan names the CWIP ID of the node the material is for ("CWIP ID:CWIP-94680"):
+	the UG Site with that CWIP ID (typed as "CWIP-94680" or "94680"), else the site of the PO on the challan."""
 	site = None
-	if header.get("cwip_id"):
-		num = re.sub(r"\D", "", header["cwip_id"])
-		site = frappe.db.get_value("UG Site", {"cwip_id": ["like", f"%{num}"]}, "name")
-	if not site and header.get("po_no"):
-		site = frappe.db.get_value("UG Site", {"po_number": header["po_no"]}, "name")
-	locator = frappe.db.get_value("UG Site", site, "vlc_code") if site else None
-	return dict(header, items=items, unknown=unknown, site=site, locator=locator)
+	num = re.sub(r"\D", "", cwip_id or "")  # 2026-12-28: only the digits - "CWIP ID:CWIP- 94680" -> 94680
+	if num:
+		site = (frappe.db.get_value("UG Site", {"cwip_id": ["in", [f"CWIP-{num}", num]]}, "name")  # 2026-12-28: exact
+		        or frappe.db.get_value("UG Site", {"cwip_id": ["like", f"%-{num}"]}, "name"))  # 2026-12-28: "CWIP - 94680" etc.
+	po = re.sub(r"\D", "", po_no or "")  # 2026-12-28: "PO#10009214" -> 10009214
+	if not site and po:
+		site = frappe.db.get_value("UG Site", {"po_number": po}, "name")  # 2026-12-28: no CWIP match - the PO's site
+	if not site:
+		return {}
+	d = frappe.db.get_value("UG Site", site, ["name", "node_id", "cwip_id", "po_number", "vlc_code"], as_dict=True)
+	return {"site": d.name, "node_id": d.node_id, "cwip_id": d.cwip_id, "po_no": d.po_number, "vlc_code": d.vlc_code}
+
+
+@frappe.whitelist()
+def inward_site(cwip_id=None, po_no=None):
+	"""2026-12-28: Inward form - the node's site for the CWIP ID / PO typed from a paper challan."""
+	frappe.has_permission("Stock Entry", "create", throw=True)
+	return find_inward_site(cwip_id, po_no)
+
+
+@frappe.whitelist()
+def site_inwards(site):
+	"""2026-12-28: the Airtel inwards (submitted Material Receipts) mapped to this site by CWIP ID, with their items."""
+	frappe.has_permission("UG Site", "read", doc=site, throw=True)
+	if not frappe.has_permission("Stock Entry", "read"):
+		return []  # 2026-12-28: no stock access - nothing shown
+	rows = frappe.get_all("Stock Entry", filters={"ug_airtel_site": site, "docstatus": 1, "purpose": "Material Receipt"},
+	                      fields=["name", "posting_date", "ug_challan_no", "ug_challan_date", "ug_cwip_id"],
+	                      order_by="posting_date desc")
+	for r in rows:  # 2026-12-28: each inward's items
+		r["items"] = frappe.get_all("Stock Entry Detail", filters={"parent": r.name},
+		                            fields=["item_code", "item_name", "qty", "uom"], order_by="idx")
+	return rows
 
 
 # ------------------------------------------------------------ Stock Entry hooks
 def stock_entry_before_validate(doc, method=None):
 	if doc.purpose == "Material Receipt":
+		# 2026-12-28: user - the material is mapped to the node whose CWIP ID is on the challan
+		if not doc.get("ug_airtel_site") and (doc.get("ug_cwip_id") or doc.get("ug_airtel_po")):
+			found = find_inward_site(doc.get("ug_cwip_id"), doc.get("ug_airtel_po"))
+			doc.ug_airtel_site = found.get("site")  # 2026-12-28: none found - the challan fields are still kept
+			if found and not doc.get("ug_airtel_node"):
+				doc.ug_airtel_node = found.get("node_id")  # 2026-12-28: the site's node
+			if not found and doc.get("ug_cwip_id"):
+				frappe.msgprint(_("No UG Site has CWIP ID {0}: the inward is saved without a node. Enter the CWIP ID on the site, "
+				                  "or pick the site in Node's Site.").format(frappe.bold(doc.ug_cwip_id)), indicator="orange", alert=True)
 		if not doc.get("ug_locator"):
 			wh = doc.to_warehouse or next((r.t_warehouse for r in doc.items if r.t_warehouse), None)
 			site_vlc = frappe.db.get_value("UG Site", doc.ug_airtel_site, "vlc_code") if doc.get("ug_airtel_site") else None

@@ -272,6 +272,8 @@
   "material_dispatched",
   "sec_site_material",
   "site_materials",
+  "sec_airtel_inward",
+  "airtel_inward_html",
   "tab_execution",
   "sec_release",
   "execution_vendor",
@@ -2270,6 +2272,15 @@
    "permlevel": 5
   },
   {
+   "fieldname": "sec_airtel_inward",
+   "fieldtype": "Section Break",
+   "label": "Received from Airtel (by CWIP ID)"
+  },
+  {
+   "fieldname": "airtel_inward_html",
+   "fieldtype": "HTML"
+  },
+  {
    "fieldname": "tab_execution",
    "fieldtype": "Tab Break",
    "label": "Execution",
@@ -3521,7 +3532,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-28 23:50:00.000000",
+ "modified": "2026-12-29 00:10:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

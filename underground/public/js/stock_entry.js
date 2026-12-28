@@ -1,4 +1,4 @@
-// Last edited: 2026-12-28  (Outward: Received By = the site's PM, filled at once; Outward: Material Approved By filled as soon as the form opens; 2026-12-19: Outward: Save, then Submit, then the Delivery Challan - print buttons only after Submit; 2026-12-16: default store read through erp_stock.default_store - live ERPNext has no Stock Settings Default Warehouse; 2026-12-10: warehouse lists show only the stores; site warehouse set from the Site ID and read-only; Return to Store; 2026-11-28: outward source defaults to Stock Settings warehouse)
+// Last edited: 2026-12-28  (Inward: challan photo / scan read with OCR - attaching the challan copy reads it; Inward: CWIP ID / PO typed from the paper challan fills the node's site, node, PO and VLC; Outward: Received By = the site's PM, filled at once; Outward: Material Approved By filled as soon as the form opens; 2026-12-19: Outward: Save, then Submit, then the Delivery Challan - print buttons only after Submit; 2026-12-16: default store read through erp_stock.default_store - live ERPNext has no Stock Settings Default Warehouse; 2026-12-10: warehouse lists show only the stores; site warehouse set from the Site ID and read-only; Return to Store; 2026-11-28: outward source defaults to Stock Settings warehouse)
 // Copyright (c) 2026, huda and contributors
 // 2026-11-23: ERPNext Stock Entry used as the UG Inward / Outward / Consumption. On an Outward (Material
 // Transfer) picking the Site ID sets the site's warehouse as the target and fills the rows from the site's
@@ -36,7 +36,7 @@ frappe.ui.form.on("Stock Entry", {
 		if (frm.doc.purpose === "Material Transfer" && frm.doc.ug_site && window.ug_show_pm_material) ug_show_pm_material(frm);
 		// 2026-11-24: Inward: fill from Airtel's challan PDF (the fields can always be typed by hand too)
 		if (frm.doc.purpose === "Material Receipt" && frm.doc.docstatus === 0) {
-			frm.add_custom_button(__("Read Airtel Challan (PDF)"), () => ug_read_challan(frm)).addClass("btn-primary");
+			frm.add_custom_button(__("Read Airtel Challan (PDF / Photo)"), () => ug_read_challan(frm)).addClass("btn-primary");  // 2026-12-28: + photo (OCR)
 		}
 		// 2026-11-24: Outward: our Delivery Challan For Project Work
 		// 2026-11-28: opens Frappe's print page (Print + PDF buttons there); "Download PDF" saves it straight away
@@ -51,6 +51,16 @@ frappe.ui.form.on("Stock Entry", {
 				__("Print"));
 		}
 	},
+
+	// 2026-12-28: user - "when the challan is attached in Inward can we OCR it": attaching the copy reads it
+	ug_challan_copy(frm) {
+		if (frm._ug_reading || frm.doc.purpose !== "Material Receipt" || frm.doc.docstatus !== 0 || !frm.doc.ug_challan_copy) return;
+		ug_read_challan(frm);
+	},
+
+	// 2026-12-28: user - Inward from a paper challan: the CWIP ID (or PO) on it finds the node's site
+	ug_cwip_id(frm) { ug_inward_site(frm); },
+	ug_airtel_po(frm) { if (!frm.doc.ug_cwip_id) ug_inward_site(frm); },
 
 	ug_site(frm) {
 		if (frm.doc.purpose === "Material Transfer" && window.ug_show_pm_material) ug_show_pm_material(frm);  // 2026-11-24
@@ -137,6 +147,24 @@ function ug_fill_outward(frm) {
 	});
 }
 
+// 2026-12-28: Inward - the node's UG Site for the CWIP ID / PO typed from the challan (underground.challan.inward_site)
+function ug_inward_site(frm) {
+	if (frm.doc.purpose !== "Material Receipt" || frm.doc.docstatus !== 0) return;
+	const cwip = (frm.doc.ug_cwip_id || "").trim(), po = (frm.doc.ug_airtel_po || "").trim();
+	if (!cwip && !po) return;
+	frappe.call({ method: "underground.challan.inward_site", args: { cwip_id: cwip, po_no: po } }).then(({ message: s }) => {
+		if (!s || !s.site) {
+			frappe.show_alert({ message: __("No UG Site found for {0}: pick it in Node's Site", [cwip || po]), indicator: "orange" });
+			return;
+		}
+		frm.set_value("ug_airtel_site", s.site);  // 2026-12-28: material mapped to this node's site
+		if (s.node_id) frm.set_value("ug_airtel_node", s.node_id);
+		if (!frm.doc.ug_airtel_po && s.po_no) frm.set_value("ug_airtel_po", s.po_no);
+		if (!frm.doc.ug_locator && s.vlc_code) frm.set_value("ug_locator", s.vlc_code);
+		frappe.show_alert({ message: __("Mapped to site {0} (node {1})", [s.site, s.node_id || s.cwip_id || ""]), indicator: "green" });
+	});
+}
+
 // 2026-11-24: Airtel challan PDF -> challan fields and item rows (into the store warehouse picked as Target).
 // Airtel sends in bulk to the store: the PO / CWIP / node on the challan are kept only as a reference.
 function ug_read_challan(frm) {
@@ -144,6 +172,8 @@ function ug_read_challan(frm) {
 		method: "underground.challan.read_airtel_challan", args: { file_url }, freeze: true,
 		freeze_message: __("Reading the challan..."),
 	}).then(({ message: c }) => {
+		frm._ug_reading = true;  // 2026-12-28: setting the copy below must not read it again
+		setTimeout(() => { frm._ug_reading = false; }, 1000);
 		const set = {
 			ug_challan_copy: file_url, ug_challan_no: c.challan_no, ug_challan_date: c.challan_date, ug_source_party: "Airtel Warehouse",
 			ug_vehicle_no: c.vehicle_no, ug_lr_no: c.lr_no, ug_transporter: c.transporter, ug_airtel_po: c.po_no,
@@ -151,6 +181,9 @@ function ug_read_challan(frm) {
 			ug_locator: c.locator, ug_inward_status: "Received",
 			// 2026-11-28: e-way bill, IRN, shipped-from when the challan PDF has them
 			ug_eway_bill_no: c.eway_bill_no, ug_irn: c.irn, ug_shipped_from: c.shipped_from,
+			// 2026-12-28: + mode, TPT ID, supply date, consignee, box qty and gate entry no (stamp)
+			ug_transport_mode: c.transport_mode, ug_tpt_id: c.tpt_id, ug_supply_date: c.supply_date, ug_ship_to: c.ship_to,
+			ug_box_qty: c.box_qty, ug_gate_entry_no: c.gate_entry_no,
 		};
 		Object.entries(set).forEach(([k, v]) => { if (v && frm.fields_dict[k]) frm.doc[k] = v; });
 		if (c.challan_date) frm.doc.posting_date = c.challan_date;
@@ -175,9 +208,12 @@ function ug_read_challan(frm) {
 		if (!target) msg.push(__("Pick the Default Target Warehouse (store) before saving."));
 		frappe.msgprint({ title: __("Airtel Challan"), indicator: c.unknown.length || !target ? "orange" : "green", message: msg.join("<br>") });
 	});
-	if (frm.doc.ug_challan_copy && frm.doc.ug_challan_copy.toLowerCase().endsWith(".pdf")) return read(frm.doc.ug_challan_copy);
+	// 2026-12-28: a photo (jpg / png / webp) is read with OCR too
+	const readable = [".pdf", ".jpg", ".jpeg", ".png", ".webp"];
+	const copy = (frm.doc.ug_challan_copy || "").toLowerCase();
+	if (copy && readable.some((ext) => copy.endsWith(ext))) return read(frm.doc.ug_challan_copy);
 	new frappe.ui.FileUploader({
-		allow_multiple: false, restrictions: { allowed_file_types: [".pdf"] },
+		allow_multiple: false, restrictions: { allowed_file_types: readable },
 		on_success: (file) => read(file.file_url),
 	});
 }
