@@ -165,6 +165,7 @@
   "hr_office_location",
   "sec_my_work",
   "hide_later_tabs",
+  "fin_closed_list_colour",
   "phone_layout",
   "sec_form_look",
   "form_look",
@@ -545,8 +546,7 @@
    "fieldname": "bb_work_type",
    "fieldtype": "Link",
    "label": "BB PO: Work Type",
-   "options": "UG Work Type",
-   "default": "BB"
+   "options": "UG Work Type"
   },
   {
    "fieldname": "le_hold_from_stage",
@@ -969,6 +969,13 @@
    "fieldname": "hide_later_tabs",
    "fieldtype": "Check",
    "label": "Site Form: Hide Tabs of Later Stages"
+  },
+  {
+   "fieldname": "fin_closed_list_colour",
+   "fieldtype": "Select",
+   "label": "Site List: Financially Closed Colour",
+   "options": "cyan\ngreen\nblue\npurple\npink\norange\nyellow\nred\ngray\ndarkgrey",
+   "default": "cyan"
   },
   {
    "fieldname": "phone_layout",
@@ -1419,7 +1426,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-28 12:00:00.000000",
+ "modified": "2026-12-28 23:50:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

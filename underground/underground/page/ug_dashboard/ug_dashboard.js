@@ -1,4 +1,4 @@
-// Last edited: 2026-12-19  (tabs by role from the server (show.tabs); ?tab= opens a tab - role home pages; money / ROW money / Finance tab only for the dashboard money roles; Finance chart crash fixed; 2026-12-15: ROW tab money cards: budget / paid / pending / available / approvals; 2026-12-14: PM / supervisor filters by the Employee's UG Designation; Project Manager links to Employee; ROW tab and To do from the sites' ROW tables - ROW Application removed; 2026-12-11: map loads Leaflet first (live fix); "Welcome, <user name>" in the hero (user); built to the user's dashboard design: hero with route line and T&D ring, pill tabs, labelled
+// Last edited: 2026-12-28  (Supervisor filter removed - no supervisor in UG; 2026-12-19: tabs by role from the server (show.tabs); ?tab= opens a tab - role home pages; money / ROW money / Finance tab only for the dashboard money roles; Finance chart crash fixed; 2026-12-15: ROW tab money cards: budget / paid / pending / available / approvals; 2026-12-14: PM / supervisor filters by the Employee's UG Designation; Project Manager links to Employee; ROW tab and To do from the sites' ROW tables - ROW Application removed; 2026-12-11: map loads Leaflet first (live fix); "Welcome, <user name>" in the hero (user); built to the user's dashboard design: hero with route line and T&D ring, pill tabs, labelled
 // filters, tinted KPI / attention cards, empty panels, SVG weekly progress, compact To do; colours from UG Settings ->
 // Dashboard Look; no day limits in code; 2026-12-01: satellite labels from Esri)
 // Copyright (c) 2026, huda and contributors
@@ -61,7 +61,7 @@ class UGDashboard {
 			["zone", __("Area"), "UG Zone", null, __("All areas")],
 			["work_type", __("Work type"), "UG Work Type", null, __("All work types")],
 			["project_manager", __("Project manager"), "Employee", "Project Manager", __("All managers")],
-			["supervisor", __("Supervisor"), "Employee", "Supervisor", __("All supervisors")],
+			// 2026-12-28: user - "there is no supervisor in UG": Supervisor filter removed
 		].forEach(([fieldname, label, options, designation, placeholder]) => {
 			// 2026-12-11: design - the filters sit in the page as labelled fields, not in the toolbar
 			const $cell = $(`<div class="ugd-filter"></div>`).appendTo(this.$body.find(".ugd-filters"));

@@ -1206,7 +1206,6 @@
    "label": "Topology",
    "options": "\nLinear\nRing",
    "read_only": 1,
-   "in_standard_filter": 1,
    "depends_on": "eval:doc.topology",
    "permlevel": 1
   },
@@ -1288,7 +1287,8 @@
    "in_standard_filter": 0,
    "description": "Gets the site to approve or reject (Assignments board).",
    "permlevel": 1,
-   "ignore_user_permissions": 1
+   "ignore_user_permissions": 1,
+   "hidden": 1
   },
   {
    "fieldname": "cb_team1",
@@ -1371,7 +1371,8 @@
    "options": "\nPending\nIn Progress\nRejected\nClosed",
    "in_standard_filter": 0,
    "description": "Pending until the Supervisor approves (In Progress) or rejects; they close it when done. Managed from the Assignments board on the Underground workspace.",
-   "permlevel": 1
+   "permlevel": 1,
+   "hidden": 1
   },
   {
    "fieldname": "sup_request_date",
@@ -1379,7 +1380,8 @@
    "label": "Supervisor Assigned On",
    "read_only": 1,
    "no_copy": 1,
-   "permlevel": 1
+   "permlevel": 1,
+   "hidden": 1
   },
   {
    "fieldname": "sup_approved_on",
@@ -1387,7 +1389,8 @@
    "label": "Supervisor Approved / Rejected On",
    "read_only": 1,
    "no_copy": 1,
-   "permlevel": 1
+   "permlevel": 1,
+   "hidden": 1
   },
   {
    "fieldname": "sup_closed_on",
@@ -1395,7 +1398,8 @@
    "label": "Supervisor Closed On",
    "read_only": 1,
    "no_copy": 1,
-   "permlevel": 1
+   "permlevel": 1,
+   "hidden": 1
   },
   {
    "fieldname": "sup_approval_remarks",
@@ -1403,7 +1407,8 @@
    "label": "Supervisor Remarks",
    "read_only": 1,
    "no_copy": 1,
-   "permlevel": 1
+   "permlevel": 1,
+   "hidden": 1
   },
   {
    "fieldname": "tab_survey",
@@ -3151,7 +3156,7 @@
    "options": "Open\nFinancially Closed",
    "default": "Open",
    "read_only": 1,
-   "in_standard_filter": 0,
+   "in_standard_filter": 1,
    "permlevel": 8
   },
   {
@@ -3516,7 +3521,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-28 22:00:00.000000",
+ "modified": "2026-12-28 23:50:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

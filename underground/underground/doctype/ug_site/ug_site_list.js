@@ -1,10 +1,10 @@
-// Last edited: 2026-12-28  (Upload POs: District hidden - removed from the PO; earlier edit 2026-12-01)
+// Last edited: 2026-12-28  (Financially Closed sites flagged - own pill, colour from UG Settings; Upload POs: District hidden - removed from the PO; earlier edit 2026-12-01)
 // Copyright (c) 2026, huda and contributors
 
 // UG Site list: the current stage as a coloured pill (red when past its SLA) and the 180-day clock
 // as a small bar in the Site Ageing column.
 frappe.listview_settings["UG Site"] = {
-	add_fields: ["current_stage", "stage_overdue", "site_ageing", "final_ug_status"],
+	add_fields: ["current_stage", "stage_overdue", "site_ageing", "final_ug_status", "financial_status"],  // 2026-12-28: + financial status
 
 	onload(list) {
 		if (frappe.model.can_create("UG Site")) {
@@ -14,6 +14,9 @@ frappe.listview_settings["UG Site"] = {
 
 	get_indicator(doc) {
 		const stage = (doc.current_stage || "").replace(/^\d+\s*-\s*/, "");
+		// 2026-12-28: user - financially closed sites flagged in the list (billed, paid, retention released); click = filter
+		if (doc.financial_status === "Financially Closed")
+			return [__("Financially Closed"), (frappe.boot.ug_ui || {}).fin_closed_colour, "financial_status,=,Financially Closed"];
 		if (doc.final_ug_status === "Completed") return [__("Completed"), "green", "final_ug_status,=,Completed"];
 		if (doc.final_ug_status === "Truncated") return [__("Truncated"), "gray", "final_ug_status,=,Truncated"];
 		if (doc.final_ug_status === "Billing Only") return [__("MO - Billing Only"), "purple", "final_ug_status,=,Billing Only"];
