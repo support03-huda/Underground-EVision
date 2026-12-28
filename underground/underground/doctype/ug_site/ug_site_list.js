@@ -1,4 +1,4 @@
-// Last edited: 2026-12-01
+// Last edited: 2026-12-28  (Upload POs: District hidden - removed from the PO; earlier edit 2026-12-01)
 // Copyright (c) 2026, huda and contributors
 
 // UG Site list: the current stage as a coloured pill (red when past its SLA) and the 180-day clock
@@ -43,7 +43,7 @@ function ug_bulk_po_upload(list) {
 			{ fieldname: "cb", fieldtype: "Column Break" },
 			{ fieldname: "work_type", fieldtype: "Link", options: "UG Work Type", label: __("Work Type (when the PO does not show it)") },
 			// 2026-12-01: its Area Code (e.g. MH12) starts the new sites' Project IDs
-			{ fieldname: "district", fieldtype: "Link", options: "UG District", label: __("District") },
+			{ fieldname: "district", fieldtype: "Link", options: "UG District", label: __("District"), hidden: 1 },  // 2026-12-28: user - "remove district from the PO"
 		],
 		primary_action_label: __("Pick PO Files"),
 		primary_action(values) {

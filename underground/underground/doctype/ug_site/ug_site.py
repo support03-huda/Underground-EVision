@@ -1,6 +1,6 @@
-# Last edited: 2026-12-26  (Quality Patch PO with a CWIP ID per line: one UG Site per CWIP (pop-up with the Node ID typed), the site found on revised / Mobilization POs by its Node ID or CWIP ID; Job ID Approval Status removed - a Job ID entered is done; survey photos far from the KMZ never stop the survey (setting removed): the PM gets a bell alert and sees them in Pending Approvals; LA: Old PO + LA PO = Final Amount on the PO tab; BB IBD line naming the nodes = their IBD: shared out between the node sites like T&D, IBD Included ticked; BB = one UG Site per node like LM: same PO and same KMZ - a KMZ attached on one BB site goes to all the sites of that PO, each takes its node's LM Path + an equal share of the main route (PO metres too), same tapping point = Ring; single-site Node Points removed; PO End Date = PO Date + UG Settings -> PO End Date: Days After PO Date (180); BB Post-Survey KMZ: the route survey length from its main route, each node's survey length from its LM Path; BB Node Points: one survey row per node of a BB route site - KMZ tapping / tower points, tapping and tower photos with GPS, node survey length; site survey length = route + nodes; Survey Done needs every node; a node's survey length becomes its PO line metres, the Route line takes the rest; length extension holds the stage only from UG Settings -> Length Extension Holds From (default Execution) - the LA PO comes after the survey; BB route PO: one site named after the route, the nodes of its lines picked with metres - one PO line per node, the rest of each PO line on a Route line; node metres from the KMZ LM Paths; 2026-12-24: Post-Survey KMZ longer than the PO: saved, then Length Extension asked on the form - the form could not show it before; Cable Laid section removed from the Material tab - consumed comes from the Material Reco / stock entries only; vendor assignment needs no approval: not locked, not on the Assignments board, its status fields hidden; 2026-12-26: Old Site (data entry): no date filled with today - the real dates are typed, so the ageing is the real one; 2026-12-24: survey photos far from the KMZ no longer refused / hold the survey unless UG Settings says so; Survey SPOC (Airtel), Airtel Project Engineer, Airtel Node Type dropdown; Job ID Mapping Status and Airtel Compliance Status removed; Add Punch Points takes the Sub-Category; Length Extension PO attached on its own (PO tab), it resets the T&D scope to the new PO length; Revised PO button no longer takes a length change; Length Extension Required editable: the system ticks it when the route goes over the PO, a hand tick / untick is kept; 2026-12-22: ROW Required set to Yes when the survey lists ROW authorities; KMZ Received read-only: ticked when a KMZ is attached, unticked when it is removed; 2026-12-21: release / FF1 refused while the stage is on hold; execution start date from the first approved DPR; Admin sees every survey's PM step in Pending Approvals; PO / Mobilization PO / revised PO only as the UG Settings -> PO File Types (PDF / Word); 2026-12-19: Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-28  (Old Site (data entry) ticked: every step order / lock / approval rule off - data typed anywhere; approval cards name the PM / Supervisor / COO, not the employee ID; length extension: only a warning - nothing refused, no stage hold; auto tick (editable) only once a PO is attached; a new PO attached (Revised / Length Extension) restarts the ageing from Day 0 when the user continues the pop-up; site ageing: Day 0 = KMZ Received Date, 0 until the KMZ comes - the KMZ wait still from the PO date; Job ID Received Date: today when the Job ID is entered (Old Site: typed); 2026-12-26: Quality Patch PO with a CWIP ID per line: one UG Site per CWIP (pop-up with the Node ID typed), the site found on revised / Mobilization POs by its Node ID or CWIP ID; Job ID Approval Status removed - a Job ID entered is done; survey photos far from the KMZ never stop the survey (setting removed): the PM gets a bell alert and sees them in Pending Approvals; LA: Old PO + LA PO = Final Amount on the PO tab; BB IBD line naming the nodes = their IBD: shared out between the node sites like T&D, IBD Included ticked; BB = one UG Site per node like LM: same PO and same KMZ - a KMZ attached on one BB site goes to all the sites of that PO, each takes its node's LM Path + an equal share of the main route (PO metres too), same tapping point = Ring; single-site Node Points removed; PO End Date = PO Date + UG Settings -> PO End Date: Days After PO Date (180); BB Post-Survey KMZ: the route survey length from its main route, each node's survey length from its LM Path; BB Node Points: one survey row per node of a BB route site - KMZ tapping / tower points, tapping and tower photos with GPS, node survey length; site survey length = route + nodes; Survey Done needs every node; a node's survey length becomes its PO line metres, the Route line takes the rest; length extension holds the stage only from UG Settings -> Length Extension Holds From (default Execution) - the LA PO comes after the survey; BB route PO: one site named after the route, the nodes of its lines picked with metres - one PO line per node, the rest of each PO line on a Route line; node metres from the KMZ LM Paths; 2026-12-24: Post-Survey KMZ longer than the PO: saved, then Length Extension asked on the form - the form could not show it before; Cable Laid section removed from the Material tab - consumed comes from the Material Reco / stock entries only; vendor assignment needs no approval: not locked, not on the Assignments board, its status fields hidden; 2026-12-26: Old Site (data entry): no date filled with today - the real dates are typed, so the ageing is the real one; 2026-12-24: survey photos far from the KMZ no longer refused / hold the survey unless UG Settings says so; Survey SPOC (Airtel), Airtel Project Engineer, Airtel Node Type dropdown; Job ID Mapping Status and Airtel Compliance Status removed; Add Punch Points takes the Sub-Category; Length Extension PO attached on its own (PO tab), it resets the T&D scope to the new PO length; Revised PO button no longer takes a length change; Length Extension Required editable: the system ticks it when the route goes over the PO, a hand tick / untick is kept; 2026-12-22: ROW Required set to Yes when the survey lists ROW authorities; KMZ Received read-only: ticked when a KMZ is attached, unticked when it is removed; 2026-12-21: release / FF1 refused while the stage is on hold; execution start date from the first approved DPR; Admin sees every survey's PM step in Pending Approvals; PO / Mobilization PO / revised PO only as the UG Settings -> PO File Types (PDF / Word); 2026-12-19: Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
-"""UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
+"""UG Site — one Airtel underground fiber site (node), from KMZ received (Day 0, 2026-12-28) to handover.
 
 Calculated fields are rebuilt on every save, and by `refresh_site` whenever a linked ROW
 Application, Daily Progress, Material Order / Dispatch or Punch Point changes (and nightly,
@@ -402,16 +402,31 @@ class UGSite(Document):
 
 	def onload(self):
 		# 2026-12-16: the form shows each assignment field read-only while it is locked (check_assignment_locks)
-		self.set_onload("assign_locked", {a["field"]: int(bool(self.get(a["field"])) and self.get(f"{a['prefix']}_approval_status") not in REASSIGN_OPEN)
+		self.set_onload("assign_locked", {a["field"]: int(bool(self.get(a["field"])) and not self.old_site  # 2026-12-28: old site - never locked
+		                                                  and self.get(f"{a['prefix']}_approval_status") not in REASSIGN_OPEN)
 		                                   for a in ASSIGNMENTS.values() if not a.get("no_approval")})  # 2026-12-24: vendor never locked
 		# 2026-12-16: survey details read-only for everyone but the assigned survey person
 		self.set_onload("survey_team_fields", [*SURVEY_TEAM_FIELDS, *SURVEY_TEAM_TABLES] if self.survey_owner_only() else [])
 		self.set_onload("survey_decider", survey_decider(self))  # 2026-12-16: Approve / Reject Survey buttons for this step
+		self.set_onload("people", self.people_names())  # 2026-12-28: names (not employee IDs) for the approval cards
+
+	def people_names(self):
+		"""2026-12-28: employee names of the assigned PM / Supervisor and the COO users' full names, for the form."""
+		names = {f: frappe.db.get_value("Employee", self.get(f), "employee_name") or self.get(f)  # 2026-12-28: ID if no name
+		         for f in ("project_manager", "supervisor") if self.get(f)}  # 2026-12-28: only fields that are filled
+		coo = frappe.get_all("Has Role", filters={"role": COO_ROLE, "parenttype": "User",  # 2026-12-28: users holding the COO role
+		                                          "parent": ["not in", ["Administrator", "Guest"]]}, pluck="parent")
+		coo = [frappe.db.get_value("User", u, "full_name") or u  # 2026-12-28: full name, else the user ID
+		       for u in coo if frappe.db.get_value("User", u, "enabled")]  # 2026-12-28: enabled users only
+		if coo:
+			names["coo"] = " / ".join(sorted(set(coo)))  # 2026-12-28: more than one COO -> all names
+		return names
 
 	def survey_owner_only(self):
 		"""2026-12-16: True when a survey person is assigned and someone else has the form."""
 		owner = self.survey_assigned_to
-		return bool(owner) and frappe.session.user not in (owner, "Administrator") and not self.flags.ignore_survey_owner
+		return (bool(owner) and frappe.session.user not in (owner, "Administrator") and not self.flags.ignore_survey_owner
+		        and not self.old_site)  # 2026-12-28: old site (data entry) - no step / lock rule, anything typed anywhere (user)
 
 	def check_survey_owner(self):
 		"""2026-12-16: test run - the PM gave the survey to the survey team, then was asked for the length, lat / long and
@@ -428,7 +443,7 @@ class UGSite(Document):
 	def check_assignment_locks(self):
 		"""2026-12-16: user's rule - once a PM / Supervisor / Vendor is sent for approval it cannot be changed or removed
 		(waiting, accepted or closed); only after it is rejected may the person who assigns it pick someone else."""
-		if self.is_new() or self.flags.allow_reassign:
+		if self.is_new() or self.flags.allow_reassign or self.old_site:  # 2026-12-28: old site (data entry) - no step / lock rule, anything typed anywhere (user)
 			return
 		before = self.get_doc_before_save()
 		if not before:
@@ -461,6 +476,11 @@ class UGSite(Document):
 				if self.has_value_changed(a["field"]) or self.get(f"{p}_approval_status") == "Pending":
 					self.update({f"{p}_approval_status": "In Progress", f"{p}_request_date": self.get(f"{p}_request_date") or today(),
 					             f"{p}_approved_on": today(), f"{p}_closed_on": None, f"{p}_approval_remarks": None})
+				continue
+			if self.old_site:  # 2026-12-28: old site (data entry) - no step / lock rule, anything typed anywhere (user): no COO / PM approval asked, nothing sent
+				if self.has_value_changed(a["field"]) or self.get(f"{p}_approval_status") in (None, "", "Not Sent", "With COO", "Pending"):
+					self.update({f"{p}_approval_status": "In Progress", f"{p}_request_date": self.get(f"{p}_request_date"),
+					             f"{p}_closed_on": None, f"{p}_approval_remarks": None})  # 2026-12-28: accepted as it stands
 				continue
 			open_ = self.get(f"{p}_approval_status") in ("Pending", "In Progress")
 			new_kmz = self.kmz_file and self.has_value_changed("kmz_file") and open_
@@ -560,7 +580,7 @@ class UGSite(Document):
 			self.locked_sections = before.get("locked_sections")  # set only here and by unlock_section
 		locked = section_list(self.locked_sections)
 		request, self.section_lock_request = section_list(self.section_lock_request), None
-		if not is_user_edit(self):
+		if not is_user_edit(self) or self.old_site:  # 2026-12-28: old site (data entry) - no step / lock rule, anything typed anywhere (user)
 			return
 		changed = changed_sections(self, before)
 		roles = set(frappe.get_roles())
@@ -593,7 +613,7 @@ class UGSite(Document):
 		previous = self.get_doc_before_save()
 		earlier_copy = previous.po_copy if previous else None
 		if cint(self.revised_po_count):
-			if earlier_copy and self.po_copy != earlier_copy:
+			if earlier_copy and self.po_copy != earlier_copy and not self.old_site:  # 2026-12-28: old site (data entry) - no step / lock rule, anything typed anywhere (user)
 				frappe.throw(_("The first PO stays on the site. Attach a revised PO with the Attach Revised PO button."))
 			return
 		# The first row is the one with this PDF. Until a revised PO comes, it follows the PO
@@ -646,6 +666,7 @@ class UGSite(Document):
 
 	# ------------------------------------------------------------ calculated fields
 	def update_rollups(self):
+		self.set_job_id_date()  # 2026-12-28: Job ID Received Date
 		self.set_po_totals()
 		self.set_ageing()
 		self.set_survey_flags()
@@ -685,7 +706,7 @@ class UGSite(Document):
 		rejected survey (fields or photos) asks again. Survey back to Pending clears the approval."""
 		before = self.get_doc_before_save()
 		old = (before and before.survey_approval_status) or ""
-		if (self.survey_approval_status or "") != old and not self.flags.survey_approval_action:
+		if (self.survey_approval_status or "") != old and not self.flags.survey_approval_action and not self.old_site:  # 2026-12-28: old site (data entry) - no step / lock rule, anything typed anywhere (user)
 			frappe.throw(_("Survey Approval changes only with the Approve / Reject buttons."))
 		if self.flags.survey_approval_action:
 			return
@@ -702,6 +723,10 @@ class UGSite(Document):
 			return
 		user = frappe.session.user
 		self.survey_done_by = user
+		if self.old_site:  # 2026-12-28: old site (data entry) - no step / lock rule, anything typed anywhere (user): no PM / COO approval asked - approved at once
+			self.update({"survey_approval_status": "Approved", "survey_approved_by": user,  # 2026-12-28: approved by who typed it
+			             "survey_approved_on": frappe.utils.now_datetime(), "survey_rejection_reason": None})
+			return
 		# 2026-12-16: PM first, then the COO. A survey the site's PM sent himself (or a site with no PM) starts at the COO;
 		# the PM who also holds the COO's approval is approved at once
 		pm_done = user == self.pm_user or not self.pm_user
@@ -819,6 +844,12 @@ class UGSite(Document):
 		self.site_feasibility = self.site_feasibility or "Feasible"
 		frappe.msgprint(_("Survey marked Done (length, end point and photos are in)."), indicator="green", alert=True)
 
+	def set_job_id_date(self):
+		"""2026-12-28: user - "in the Job ID tab add Job ID received date": today when the Job ID is first entered, unless
+		typed (Old Site: typed by hand - auto_today); a date typed by hand is kept."""
+		if self.job_id and not self.job_id_received_date and self.has_value_changed("job_id"):
+			self.job_id_received_date = self.auto_today()  # 2026-12-28: only a newly entered Job ID - older ones typed
+
 	def auto_today(self):
 		"""2026-12-26: user - old data entered now got today's dates, so the site's ageing went wrong (PATAS Day 534). On an
 		Old Site (data entry) no date is filled with today: the real one is typed, and the ageing stays PO date -> real
@@ -830,14 +861,18 @@ class UGSite(Document):
 		handed_over = self.ff1_submission_status not in (None, "", "Pending") and self.ff1_submission_date
 		self.handover_status = "Handed Over" if handed_over else "Pending"
 		self.handover_date = self.ff1_submission_date if handed_over else None
-		# 2026-12-01: Day 0 is the PO Date (on the PO PDF); the receipt date only when the PO date is not known
-		start = self.po_start_date or self.po_receipt_date
+		# 2026-12-28: user - "the site ageing should start from the KMZ receive date" (the PO receipt date is the day the PO
+		# was attached in the system and confused the team): Day 0 is the KMZ Received Date; no KMZ yet - ageing 0
+		start = self.kmz_received_date if self.kmz_received else None
+		if start and self.get("ageing_start_date"):  # 2026-12-28: a new PO attached restarted the ageing (pop-up)
+			start = max(getdate(start), getdate(self.ageing_start_date))  # 2026-12-28: the later one is Day 0
 		end = self.handover_date if self.handover_status == "Handed Over" and self.handover_date else today()
-		self.site_ageing = date_diff(end, start) if start else 0
-		if self.kmz_received and self.kmz_received_date and start:
-			self.kmz_ageing = date_diff(self.kmz_received_date, start)
+		self.site_ageing = max(date_diff(end, start), 0) if start else 0  # 2026-12-28: never negative (future date typed)
+		po_day = self.po_start_date or self.po_receipt_date  # 2026-12-28: the wait for the KMZ still counts from the PO date
+		if self.kmz_received and self.kmz_received_date and po_day:
+			self.kmz_ageing = date_diff(self.kmz_received_date, po_day)  # 2026-12-28: PO date -> KMZ received
 		else:
-			self.kmz_ageing = self.site_ageing
+			self.kmz_ageing = date_diff(end, po_day) if po_day else 0  # 2026-12-28: still waiting - PO date -> today
 		self.kmz_overdue = int(
 			not self.kmz_received and not self.is_mobilization and self.kmz_ageing > cint(get_setting("kmz_due_day"))
 		)
@@ -857,7 +892,7 @@ class UGSite(Document):
 		# 2026-12-16: one ROW length for the whole site (all its authorities), not split per authority row
 		total = flt(self.get("row_length_m"))
 		route = flt(self.survey_length) or flt(self.kmz_route_length) or flt(self.po_civil_length)
-		if total and route and total > route + 0.5:
+		if total and route and total > route + 0.5 and not self.old_site:  # 2026-12-28: old site (data entry) - no step / lock rule, anything typed anywhere (user)
 			frappe.throw(_("The ROW length {0} m is more than the route length {1} m.").format(round(total, 1), round(route, 1)))
 
 	def check_length_extension(self):
@@ -868,28 +903,16 @@ class UGSite(Document):
 		# Checked when the survey length or the answer changes, so older sites still save from jobs.
 		if not (self.changed("survey_length") or self.has_value_changed("length_extension_recommendation")):
 			return
-		if not self.length_extension_recommendation and self.flags.length_from_post_kmz:
-			# 2026-12-24: user (live) - "it says length extension recommended with reason ... there is nothing like that": the
-			# length came from the Post-Survey KMZ in this save, so the form could not show the Length Extension box yet.
-			# Saved now; the box shows after the save and is asked on the next save
-			frappe.msgprint(_("Survey length {0} m (Post-Survey KMZ) is more than the PO civil length {1} m. Survey tab: choose "
-			                  "Length Extension - Recommended (with the reason) or Not Required - and save.").format(
-				flt(self.survey_length), flt(self.po_civil_length)), title=_("Length Extension"), indicator="orange")
-			return
-		if not self.length_extension_recommendation:
-			frappe.throw(_("Survey length {0} m is more than the PO civil length {1} m: choose Length Extension "
-			               "Recommended (with the reason) or Not Required.").format(
-				flt(self.survey_length), flt(self.po_civil_length)))
+		# 2026-12-28: user - "if the system recognises a length extension is required it should just give a warning, nothing
+		# else, no restrictions": nothing asked or refused here - the one warning comes with the auto tick (set_survey_flags)
 		if self.length_extension_recommendation == "Recommended":
-			if not (self.length_extension_reason or "").strip():
-				frappe.throw(_("Enter the reason a length extension is recommended."))
 			self.recommended_length = self.recommended_length or self.survey_length
 
 	def set_final_length(self):
 		"""Final civil and optical lengths come after FF1; the optical length is checked against
 		the PO civil length (Over PO shows red on the form, Within PO green)."""
 		entered = flt(self.final_civil_length) or flt(self.final_optical_length)
-		if entered and self.ff1_submission_status == "Pending" and (
+		if entered and self.ff1_submission_status == "Pending" and not self.old_site and (  # 2026-12-28: old site (data entry) - no step / lock rule, anything typed anywhere (user)
 				self.changed("final_civil_length") or self.changed("final_optical_length")):
 			frappe.throw(_("Record the final civil and optical lengths after FF1 is submitted."))
 		if entered and not self.final_length_date and not self.old_site:  # 2026-12-26: old site - typed by hand
@@ -908,8 +931,13 @@ class UGSite(Document):
 		# 2026-12-24: only on a real save (refresh_site has no before-copy, and would re-tick a hand untick)
 		lengths_changed = (self.is_new() or bool(self.get_doc_before_save())) and \
 			any(self.changed(f) for f in ("survey_length", "kmz_route_length", "po_civil_length"))
-		if lengths_changed and route_length > flt(self.po_civil_length) > 0:
-			self.length_extension_required = 1  # 2026-12-24: auto tick - never auto untick
+		# 2026-12-28: user - "until the PO is attached the length extension is disabled": only with a PO
+		if lengths_changed and self.po_copy and route_length > flt(self.po_civil_length) > 0:
+			if not self.length_extension_required:  # 2026-12-28: a warning when the system ticks it
+				frappe.msgprint(_("Route length {0} m is more than the PO civil length {1} m: Length Extension Required is "
+				                  "ticked (you can untick it). Attach the LA PO when Airtel sends it.").format(
+					round(route_length, 1), flt(self.po_civil_length)), title=_("Length Extension"), indicator="orange")  # 2026-12-28
+			self.length_extension_required = 1  # 2026-12-24: auto tick - never auto untick (editable)
 		self.truncation_required = int(self.site_feasibility == "Not Feasible")
 		if self.truncation_required and self.truncation_status in (None, "", "Not Required"):
 			self.truncation_status = "Requested"
@@ -1212,9 +1240,7 @@ class UGSite(Document):
 		Length Extension Holds From (client: the LA PO comes after the survey). No stage = the release / FF1 check."""
 		if not cint(get_setting("stage_hold_on_alerts")):
 			return []
-		le_from = get_setting("le_hold_from_stage")  # 2026-12-26: e.g. "7 - Execution"
-		le_holds = stage is None or le_from not in STAGES or stage not in STAGES \
-			or STAGES.index(stage) >= STAGES.index(le_from)  # 2026-12-26: earlier stages move on without the LA PO
+		# 2026-12-28: the length extension no longer holds any stage (user: "just a warning, no restrictions")
 		waiting = {v.strip() for v in (get_setting("stage_hold_waiting_statuses") or "").splitlines() if v.strip()}
 		reasons = []
 		for kind, a in ASSIGNMENTS.items():
@@ -1223,13 +1249,10 @@ class UGSite(Document):
 				reasons.append(_("{0} approval: {1}").format(_(kind), _(status)))
 		for label, field, needed in (
 			(_("Survey approval"), "survey_approval_status", self.survey_status == "Done"),
-			(_("Length extension"), "length_extension_status", bool(self.length_extension_required) and le_holds),  # 2026-12-26
+			# 2026-12-28: user - length extension "just a warning, no restrictions": it no longer holds the stage
 		):
 			if needed and self.get(field) in waiting:
 				reasons.append(_("{0}: {1}").format(label, _(self.get(field))))
-		if le_holds and self.length_extension_required and self.length_extension_status != "Approved" \
-				and self.length_extension_status not in waiting:  # 2026-12-26: only from the stage set in UG Settings
-			reasons.append(_("Route length is more than the PO civil length: length extension not approved"))
 		if self.final_length_status == "Over PO":
 			reasons.append(_("Optical length {0} m over the PO civil length").format(round(flt(self.final_optical_vs_po))))
 		return reasons
@@ -1318,6 +1341,8 @@ class UGSite(Document):
 		return norm(self.get(fieldname)) != norm(previous.get(fieldname))
 
 	def validate_gates(self):
+		if self.old_site:  # 2026-12-28: old site (data entry) - no step / lock rule, anything typed anywhere (user): no gate
+			return
 		# 2026-12-04: test run 2 - a survey was marked Done (and approved) with no length, feasibility or photo.
 		# Done now needs the survey date, the feasibility, a photo, and the length when Feasible.
 		if self.survey_status == "Done" and self.changed("survey_status"):
@@ -1817,7 +1842,7 @@ REVISED_PO_TYPES = ("Revised PO", "Length Amendment", "Rate Revision", "Other")
 
 
 @frappe.whitelist()
-def attach_revised_po(site, file_url, received_on=None, po_type=None, via=None):
+def attach_revised_po(site, file_url, received_on=None, po_type=None, via=None, restart_ageing=None):
 	"""A later PO on a running site, which is its main PO from now on:
 	- Revised PO: the same PO number with a higher Rev No (Airtel revised the PO itself);
 	- Rate Revision: a new PO number with the revised rate, after the survey;
@@ -1881,6 +1906,8 @@ def attach_revised_po(site, file_url, received_on=None, po_type=None, via=None):
 		"cwip_id": doc.cwip_id or data["cwip_id"],
 		"revised_po_date": received_on,
 	})
+	if cint(restart_ageing):  # 2026-12-28: user - "when the PO changes the ageing starts again from Day 0" (pop-up: continue)
+		doc.ageing_start_date = received_on  # 2026-12-28: Day 0 = the new PO's received date
 	lines = [{**line, "po_type": po_type} for line in data["po_lines"]]
 	for line in lines:
 		if doc.node_id and doc.cwip_id and line.get("cwip_id") == doc.cwip_id and not line.get("node_id"):
@@ -1969,11 +1996,11 @@ def other_nodes(nodes, doc, po_number, rev_no=0):
 
 
 @frappe.whitelist()
-def apply_revised_po(file_url, sites, received_on=None, po_type=None):
+def apply_revised_po(file_url, sites, received_on=None, po_type=None, restart_ageing=None):
 	"""One bulk revised PO on the other nodes' sites: each takes its own node's lines. All or none."""
 	names = frappe.parse_json(sites)
 	for name in names:
-		attach_revised_po(name, file_url, received_on, po_type)
+		attach_revised_po(name, file_url, received_on, po_type, restart_ageing=restart_ageing)  # 2026-12-28: same ageing restart
 	return names
 
 

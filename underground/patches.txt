@@ -149,3 +149,7 @@ underground.patches.remove_job_id_approval
 underground.patches.mr_requested_date_label
 # 2026-12-28: Stock Entry (Inward / Outward): Add to Transit, Apply Putaway Rule, Inspection Required, Scan Barcode hidden
 underground.patches.stock_entry_hide_fields
+# 2026-12-28: site ageing from the KMZ Received Date (Day 0)
+underground.patches.ageing_from_kmz_date
+# 2026-12-28: Old Site (data entry) - all UG Site restrictions off (UG Settings switch, on)
+underground.patches.old_site_free_entry

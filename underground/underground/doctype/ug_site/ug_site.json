@@ -18,6 +18,7 @@
   "final_ug_status",
   "cb_status",
   "site_ageing",
+  "ageing_start_date",
   "stage_sla_end_day",
   "stage_overdue",
   "is_mobilization",
@@ -250,6 +251,7 @@
   "tab_job",
   "sec_job",
   "job_id",
+  "job_id_received_date",
   "cb_job1",
   "cb_job2",
   "tab_material",
@@ -445,7 +447,8 @@
   "cb_rec2",
   "sd_bg_outstanding",
   "sd_bg_recovery_status",
-  "sd_bg_recovery_date"
+  "sd_bg_recovery_date",
+  "connections_tab"
  ],
  "fields": [
   {
@@ -479,7 +482,7 @@
    "fieldtype": "Attach",
    "label": "Attach PO (PDF / Word)",
    "bold": 1,
-   "read_only_depends_on": "eval:cint(doc.revised_po_count) > 0",
+   "read_only_depends_on": "eval:!doc.old_site && (cint(doc.revised_po_count) > 0)",
    "description": "Attach Airtel's first PO PDF: PO number, dates, node ID and PO lines fill in from it. A revised PO goes in with the Attach Revised PO button below; this one stays.",
    "permlevel": 1
   },
@@ -532,6 +535,15 @@
    "no_copy": 1,
    "in_list_view": 1,
    "permlevel": 1
+  },
+  {
+   "fieldname": "ageing_start_date",
+   "fieldtype": "Date",
+   "label": "Ageing Restarted On",
+   "read_only": 1,
+   "no_copy": 1,
+   "permlevel": 1,
+   "depends_on": "ageing_start_date"
   },
   {
    "fieldname": "stage_sla_end_day",
@@ -671,7 +683,7 @@
   {
    "fieldname": "po_start_date",
    "fieldtype": "Date",
-   "label": "PO Date (Day 0)",
+   "label": "PO Date",
    "permlevel": 1
   },
   {
@@ -706,6 +718,7 @@
    "fieldname": "sam_id",
    "fieldtype": "Data",
    "label": "SAM ID",
+   "hidden": 1,
    "in_global_search": 1,
    "description": "Airtel reference, e.g. SAM2046 (not the Node ID).",
    "permlevel": 1
@@ -1033,7 +1046,7 @@
   {
    "fieldname": "kmz_received_date",
    "fieldtype": "Date",
-   "label": "KMZ Received Date",
+   "label": "KMZ Received Date (Day 0)",
    "mandatory_depends_on": "kmz_received",
    "permlevel": 1
   },
@@ -1059,7 +1072,7 @@
    "in_standard_filter": 0,
    "description": "Set from the KMZ. Single Point: only the tower (the End point). Both Points: the tapping point (Start) and the tower (End). A Single Point KMZ needs the Post-Survey KMZ before the SLD.",
    "permlevel": 1,
-   "read_only_depends_on": "eval:doc.kmz_map && doc.kmz_type"
+   "read_only_depends_on": "eval:!doc.old_site && (doc.kmz_map && doc.kmz_type)"
   },
   {
    "fieldname": "cb_kmz1",
@@ -1114,9 +1127,8 @@
    "fieldtype": "Link",
    "label": "District",
    "options": "UG District",
-   "in_standard_filter": 1,
-   "permlevel": 1,
-   "in_list_view": 1
+   "hidden": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "cb_kmz2",
@@ -1530,8 +1542,7 @@
    "label": "Length Extension",
    "options": "\nRecommended\nNot Required",
    "depends_on": "eval:doc.po_civil_length && doc.survey_length > doc.po_civil_length",
-   "mandatory_depends_on": "eval:doc.po_civil_length && doc.survey_length > doc.po_civil_length",
-   "description": "Shown when the survey length is more than the PO civil length.",
+   "read_only_depends_on": "eval:!doc.old_site && (!doc.po_copy)",
    "permlevel": 2
   },
   {
@@ -1539,7 +1550,6 @@
    "fieldtype": "Small Text",
    "label": "Length Extension Reason",
    "depends_on": "eval:doc.length_extension_recommendation=='Recommended'",
-   "mandatory_depends_on": "eval:doc.length_extension_recommendation=='Recommended'",
    "permlevel": 2
   },
   {
@@ -1846,7 +1856,7 @@
    "fieldname": "sld_prepared",
    "fieldtype": "Check",
    "label": "SLD Prepared",
-   "read_only_depends_on": "eval:doc.kmz_type=='Single Point' && !doc.post_survey_kmz && !doc.sld_prepared",
+   "read_only_depends_on": "eval:!doc.old_site && (doc.kmz_type=='Single Point' && !doc.post_survey_kmz && !doc.sld_prepared)",
    "description": "With a Single Point KMZ, attach the Post-Survey KMZ (Survey & SLD tab) first.",
    "permlevel": 2
   },
@@ -1918,6 +1928,7 @@
    "fieldtype": "Check",
    "label": "Length Extension Required",
    "no_copy": 1,
+   "read_only_depends_on": "eval:!doc.old_site && (!doc.po_copy)",
    "permlevel": 2
   },
   {
@@ -1926,6 +1937,7 @@
    "label": "Length Extension Status",
    "options": "Not Required\nRequested\nApproved\nRejected",
    "default": "Not Required",
+   "read_only_depends_on": "eval:!doc.old_site && (!doc.po_copy)",
    "permlevel": 2
   },
   {
@@ -2113,6 +2125,14 @@
    "permlevel": 3
   },
   {
+   "fieldname": "job_id_received_date",
+   "fieldtype": "Date",
+   "label": "Job ID Received Date",
+   "no_copy": 1,
+   "permlevel": 3,
+   "depends_on": "eval:doc.job_id || doc.job_id_received_date"
+  },
+  {
    "fieldname": "cb_job1",
    "fieldtype": "Column Break"
   },
@@ -2160,11 +2180,13 @@
   {
    "fieldname": "sec_airtel_orders",
    "fieldtype": "Section Break",
+   "hidden": 1,
    "hide_border": 1
   },
   {
    "fieldname": "airtel_bookings",
    "fieldtype": "Table",
+   "hidden": 1,
    "label": "Airtel Portal Orders",
    "options": "UG Airtel Booking",
    "permlevel": 5
@@ -3221,7 +3243,7 @@
    "fieldtype": "Select",
    "label": "Invoice / Billing Status",
    "options": "Pending\nSubmitted\nApproved\nPaid",
-   "read_only_depends_on": "eval:!doc.billing_ready && !doc.is_mobilization",
+   "read_only_depends_on": "eval:!doc.old_site && (!doc.billing_ready && !doc.is_mobilization)",
    "default": "Pending",
    "permlevel": 8,
    "read_only": 1
@@ -3234,7 +3256,7 @@
    "fieldname": "invoice_number",
    "fieldtype": "Data",
    "label": "Invoice Number",
-   "read_only_depends_on": "eval:!doc.billing_ready && !doc.is_mobilization",
+   "read_only_depends_on": "eval:!doc.old_site && (!doc.billing_ready && !doc.is_mobilization)",
    "no_copy": 1,
    "permlevel": 8,
    "read_only": 1
@@ -3243,7 +3265,7 @@
    "fieldname": "invoice_date",
    "fieldtype": "Date",
    "label": "Invoice Date",
-   "read_only_depends_on": "eval:!doc.billing_ready && !doc.is_mobilization",
+   "read_only_depends_on": "eval:!doc.old_site && (!doc.billing_ready && !doc.is_mobilization)",
    "no_copy": 1,
    "permlevel": 8,
    "read_only": 1
@@ -3252,7 +3274,7 @@
    "fieldname": "invoice_amount",
    "fieldtype": "Currency",
    "label": "Invoice Amount",
-   "read_only_depends_on": "eval:!doc.billing_ready && !doc.is_mobilization",
+   "read_only_depends_on": "eval:!doc.old_site && (!doc.billing_ready && !doc.is_mobilization)",
    "no_copy": 1,
    "permlevel": 8,
    "read_only": 1
@@ -3318,7 +3340,7 @@
    "fieldtype": "Select",
    "label": "40% Billing Status",
    "options": "Pending\nSubmitted\nApproved\nPaid",
-   "read_only_depends_on": "eval:!doc.billing_40_ready",
+   "read_only_depends_on": "eval:!doc.old_site && (!doc.billing_40_ready)",
    "default": "Pending",
    "permlevel": 8
   },
@@ -3326,7 +3348,7 @@
    "fieldname": "billing_40_invoice_no",
    "fieldtype": "Data",
    "label": "40% Invoice No",
-   "read_only_depends_on": "eval:!doc.billing_40_ready",
+   "read_only_depends_on": "eval:!doc.old_site && (!doc.billing_40_ready)",
    "no_copy": 1,
    "permlevel": 8
   },
@@ -3334,7 +3356,7 @@
    "fieldname": "billing_40_amount",
    "fieldtype": "Currency",
    "label": "40% Amount",
-   "read_only_depends_on": "eval:!doc.billing_40_ready",
+   "read_only_depends_on": "eval:!doc.old_site && (!doc.billing_40_ready)",
    "no_copy": 1,
    "description": "Defaults to 40% of the PO amount.",
    "permlevel": 8
@@ -3402,6 +3424,12 @@
    "fieldtype": "Date",
    "label": "SD / BG Recovery Date",
    "permlevel": 8
+  },
+  {
+   "fieldname": "connections_tab",
+   "fieldtype": "Tab Break",
+   "label": "Connections",
+   "show_dashboard": 1
   },
   {
    "fieldname": "survey_start_photo",
@@ -3488,7 +3516,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-26 20:00:00.000000",
+ "modified": "2026-12-28 22:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

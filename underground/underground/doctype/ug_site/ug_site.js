@@ -1,4 +1,4 @@
-// Last edited: 2026-12-26  (Quality Patch PO with a CWIP ID per line: pop-up makes one UG Site per ticked CWIP, Node ID typed per CWIP; Job ID done once entered - approval status removed; LA Final Amount highlighted - colour from UG Settings; BB PO pop-up: nodes ticked once, every line naming the nodes (T&D, IBD) shared out per node; lines naming no node to the node picked; BB PO: one UG Site per ticked node (pop-up Make Sites); Add Row back on the PO lines; BB PO: pop-up to tick its nodes and type each one's metres - node metres from the KMZ LM Paths (KMZ attached in the 2nd step re-opens it), the rest on a Route line; 2026-12-24: Old Site: attaching a KMZ asks the KMZ Received Date; KMZ Received Date always shown; Cable Laid table removed; 2026-12-26: Old Site (data entry): dates not filled with today; 2026-12-24: Add Punch Points: PP Sub-Category, filtered by the category; Attach Length Extension PO on its own; Revised PO dialog without Length Amendment; Stage Journey and tabs: CWIP / VLC right after KMZ, before Survey; 2026-12-22: KMZ tab split into KMZ and Team Assignment sub-tabs; 2026-12-21: Stage Journey: ROW before CWIP / VLC; clearing the PO / Mobilization PO no longer saves the site - it empties what the PO filled; 2026-12-19: Create -> Material Request opens the site's open request instead of a second one; opens on the tab asked by another form (Go to Site Material Tab / Open Site ROW Tab); ROW Budget card shows Approved On; sub-tabs in their own colour - UG Settings -> Sub-tab Colour; sub-tabs as pills, no line (user: underline looked ugly); FF1 / Punch Points tab in two sub-tabs - FF1 / Punch Points; ROW tab in two sub-tabs - ROW / ROW Budget & Payments, like Survey / SLD; Resend ROW Budget button when rejected / sent back; 2026-12-17: Vendor Work Order removed from the site - own sidebar item; ROW Budget & Payments as record cards with labelled amounts - no wrapping; 2026-12-16: Create -> Vendor Work Order once the execution vendor is assigned; Billing tab: Site Cost and Billing card - material per item, vendor, ROW, margin; punch point FF1 status removed; ROW Length x Rate / m once for the site - ROW Amount live; Material Request / Outward buttons only for who may use them - no permission popup; survey approval buttons for the PM, then the COO; punch point dialog Responsible Party from the dropdown master; survey details read-only except for the assigned survey person; PM / Supervisor / Vendor read-only once sent for approval, until rejected; 2026-12-15: ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
+// Last edited: 2026-12-28  (Old Site (data entry): no hidden later tabs, no locked fields, every Create item; approval cards: PM / Supervisor / COO by name, not employee ID; new site form: the last site's green / blue / red tab marks cleared - they stayed till a reload; new PO (Revised / Length Extension): pop-up - the ageing starts again from Day 0, continue?; 2026-12-26: Quality Patch PO with a CWIP ID per line: pop-up makes one UG Site per ticked CWIP, Node ID typed per CWIP; Job ID done once entered - approval status removed; LA Final Amount highlighted - colour from UG Settings; BB PO pop-up: nodes ticked once, every line naming the nodes (T&D, IBD) shared out per node; lines naming no node to the node picked; BB PO: one UG Site per ticked node (pop-up Make Sites); Add Row back on the PO lines; BB PO: pop-up to tick its nodes and type each one's metres - node metres from the KMZ LM Paths (KMZ attached in the 2nd step re-opens it), the rest on a Route line; 2026-12-24: Old Site: attaching a KMZ asks the KMZ Received Date; KMZ Received Date always shown; Cable Laid table removed; 2026-12-26: Old Site (data entry): dates not filled with today; 2026-12-24: Add Punch Points: PP Sub-Category, filtered by the category; Attach Length Extension PO on its own; Revised PO dialog without Length Amendment; Stage Journey and tabs: CWIP / VLC right after KMZ, before Survey; 2026-12-22: KMZ tab split into KMZ and Team Assignment sub-tabs; 2026-12-21: Stage Journey: ROW before CWIP / VLC; clearing the PO / Mobilization PO no longer saves the site - it empties what the PO filled; 2026-12-19: Create -> Material Request opens the site's open request instead of a second one; opens on the tab asked by another form (Go to Site Material Tab / Open Site ROW Tab); ROW Budget card shows Approved On; sub-tabs in their own colour - UG Settings -> Sub-tab Colour; sub-tabs as pills, no line (user: underline looked ugly); FF1 / Punch Points tab in two sub-tabs - FF1 / Punch Points; ROW tab in two sub-tabs - ROW / ROW Budget & Payments, like Survey / SLD; Resend ROW Budget button when rejected / sent back; 2026-12-17: Vendor Work Order removed from the site - own sidebar item; ROW Budget & Payments as record cards with labelled amounts - no wrapping; 2026-12-16: Create -> Vendor Work Order once the execution vendor is assigned; Billing tab: Site Cost and Billing card - material per item, vendor, ROW, margin; punch point FF1 status removed; ROW Length x Rate / m once for the site - ROW Amount live; Material Request / Outward buttons only for who may use them - no permission popup; survey approval buttons for the PM, then the COO; punch point dialog Responsible Party from the dropdown master; survey details read-only except for the assigned survey person; PM / Supervisor / Vendor read-only once sent for approval, until rejected; 2026-12-15: ROW budget made in the ROW tab: Rate / m and Amount on ROW rows, Send ROW Budget for Approval button; ROW flow: Create -> ROW Budget / Payment Request / Budget Extension; ROW table sets application / permission status; 2026-12-14: PM / supervisor picked from Employees by UG Designation; ATC / ATOC Certificate in Create, invoice from an ATOC too; stage on hold flag; ROW Application removed: ROW table attachments - permission letter ticks Permission Received, demand note fills its received date; survey waits for its approver, not MIS by name; 2026-12-11: map waits for Leaflet and can no longer break the form - live fix; section cards / heading colours now in underground.js for every form (user); hiding later tabs is a UG Settings switch; later-stage tabs hidden behind "All tabs"; opens on the current stage's tab; Next line opens its tab; Create -> Invoice from a submitted ATC certificate only; Create menu items only once their stage is reached / approved; Survey / SLD tab split into two sub-tabs, Survey and SLD; KMZ step renamed "KMZ - Assign", green only after the COO approved and the PM accepted; 2026-12-10: Deployment Plan / Management off; final photos can be added after Execution is locked; tabs wrap to a second line instead of a sideways scrollbar; PM assignment: "Send for COO approval?" on save, Not Sent with Send for COO Approval, status bar says who rejected; 2026-12-04: 2026-12-04: KMZ map loads fully when its tab opens; Physical Progress steps wrap instead of scrolling; Material step done once released; KMZ node check ignores a shorter form of the same node; 2026-12-03: 2026-12-03: Stage Journey redesigned (compact); Billing tab finance block full width, with Next line, step dates and hover card; 2026-12-03: "Save Permanently?" box removed; 2026-12-02: MIS may unlock sections too; "Saved permanently" banner shown once; PO / KMZ locked separately; a draft asks again on the next save)
 // Copyright (c) 2026, huda and contributors
 
 frappe.ui.form.on("UG Site", {
@@ -43,7 +43,7 @@ frappe.ui.form.on("UG Site", {
 		((frm.doc.__onload || {}).survey_team_fields || []).forEach((f) => frm.set_df_property(f, "read_only", 1));
 		if (frm.is_new() || frm.doc.is_mobilization) return;
 
-		if (frm.doc.execution_release_date) {
+		if (frm.doc.execution_release_date || cint(frm.doc.old_site)) {  // 2026-12-28: old site - any time
 			frm.add_custom_button(__("Daily Progress"), () => {
 				frappe.new_doc("UG Daily Progress", { ug_site: frm.doc.name });
 			}, __("Create"));
@@ -157,9 +157,9 @@ frappe.ui.form.on("UG Site", {
 			],
 			primary_action_label: __("Attach"),
 			primary_action(values) {
-				frappe.call({
+				ug_confirm_ageing_restart(values, () => frappe.call({  // 2026-12-28: the ageing restarts - continue?
 					method: "underground.underground.doctype.ug_site.ug_site.attach_revised_po",
-					args: { site: frm.doc.name, ...values, via: "revised" },  // 2026-12-24: a length change is refused here
+					args: { site: frm.doc.name, ...values, via: "revised", restart_ageing: 1 },  // 2026-12-24 / 2026-12-28: + restart
 					freeze: true,
 					freeze_message: __("Reading revised PO..."),
 				}).then(({ message: r }) => {
@@ -170,9 +170,9 @@ frappe.ui.form.on("UG Site", {
 							__(r.po_type), r.po_number, r.rev_no, r.lines]),
 						indicator: "green",
 					}, 10);
-					if (r.other_sites.length) apply_revised_po_to_others(r, values);
+					if (r.other_sites.length) apply_revised_po_to_others(r, { ...values, restart_ageing: 1 });  // 2026-12-28: same restart
 					else if (no_site_note(r)) frappe.msgprint(no_site_note(r));
-				});
+				}));
 			},
 		});
 		dialog.show();
@@ -195,8 +195,8 @@ frappe.ui.form.on("UG Site", {
 			],
 			primary_action_label: __("Attach"),
 			primary_action(values) {
-				const args = { ...values, po_type: "Length Amendment" };  // 2026-12-24: also used for the other sites of the PO
-				frappe.call({
+				const args = { ...values, po_type: "Length Amendment", restart_ageing: 1 };  // 2026-12-24 / 2026-12-28: + ageing restart
+				ug_confirm_ageing_restart(values, () => frappe.call({  // 2026-12-28: the ageing restarts - continue?
 					method: "underground.underground.doctype.ug_site.ug_site.attach_revised_po",
 					args: { site: frm.doc.name, ...args, via: "le" },
 					freeze: true,
@@ -211,7 +211,7 @@ frappe.ui.form.on("UG Site", {
 					}, 10);
 					if (r.other_sites.length) apply_revised_po_to_others(r, args);
 					else if (no_site_note(r)) frappe.msgprint(no_site_note(r));
-				});
+				}));
 			},
 		});
 		dialog.show();
@@ -320,6 +320,16 @@ function no_site_note(r) {
 		]));
 	}
 	return notes.join("<br><br>");
+}
+
+// 2026-12-28: user - "when the PO changes the ageing should start again from Day 0; after attaching the new PO give a pop-up:
+// the ageing will start again from Day 0, do you want to continue". Yes attaches (Day 0 = its received date), No attaches nothing.
+function ug_confirm_ageing_restart(values, go) {
+	frappe.confirm(
+		__("A new PO is being attached: the site's ageing will start again from Day 0 ({0}). Do you want to continue?", [
+			frappe.datetime.str_to_user(values.received_on)]),  // 2026-12-28: the new PO's received date
+		go  // 2026-12-28: Yes - attach; No - nothing attached
+	);
 }
 
 function apply_revised_po_to_others(r, values) {
@@ -1144,8 +1154,15 @@ function render_stage_journey(frm) {
 	const wrapper = $(frm.layout.wrapper);
 	wrapper.find(".ug-journey").remove();
 	$("body > .ug-pop").prop("hidden", true);  // 2026-12-03: no hover card left over from the last render
-	if (frm.is_new()) return;
+	if (frm.is_new()) {
+		// 2026-12-28: user - "open a site, go back, add a new site: the steps show the last site's green marks till a
+		// refresh". The tab buttons are reused from the last site: their marks (and tabs hidden as later stages) are cleared
+		color_stage_tabs(frm, {}, new Set());
+		return;
+	}
+	const for_doc = frm.doc.name;  // 2026-12-28: the site this render is for
 	ug_stage_slas().then((slas) => {
+		if (frm.is_new() || frm.doc.name !== for_doc) return;  // 2026-12-28: another (or a new) site opened meanwhile
 		wrapper.find(".ug-journey").remove();
 		const d = frm.doc;
 		const stages = d.is_mobilization ? [UG_STAGES[0], UG_STAGES[8]] : UG_STAGES;
@@ -1294,7 +1311,7 @@ function render_stage_journey(frm) {
 
 // 2026-12-11: user's ask (approved list) - when each Create item may show: only once its stage is reached / approved
 const UG_PP_CLEAR = ["No PP", "All Closed", "", null, undefined];
-const UG_CREATE_WHEN = (d) => ({
+const UG_CREATE_WHEN = (d) => cint(d.old_site) ? new Proxy({}, { get: () => true }) : ({  // 2026-12-28: old site - every item
 	material_request: d.survey_approval_status === "Approved" && d.site_feasibility === "Feasible"
 		&& ["In Progress", "Closed"].includes(d.pm_approval_status),
 	material_at_site: !!cint(d.material_dispatched),
@@ -1413,7 +1430,7 @@ const UG_ALL_TABS_KEY = "ug_site_all_tabs";
 function color_stage_tabs(frm, states, later) {
 	$(frm.layout.wrapper).addClass("ug-site-form");
 	// 2026-12-11: only when UG Settings -> Site Form: Hide Tabs of Later Stages is ticked
-	later = cint((frappe.boot.ug_ui || {}).hide_later_tabs) ? later || new Set() : new Set();
+	later = cint((frappe.boot.ug_ui || {}).hide_later_tabs) && !cint(frm.doc.old_site) ? later || new Set() : new Set();  // 2026-12-28: old site - all tabs
 	const all = localStorage.getItem(UG_ALL_TABS_KEY) === "1";
 	let active_hidden = false;
 	for (const tab of frm.layout.tabs || []) {
@@ -1805,7 +1822,9 @@ frappe.ui.form.on("UG Site", {
 		frm._ug_snapshot = JSON.parse(JSON.stringify(frm.doc));
 		// 2026-12-01: fields only some roles enter (same list as FIELD_GUARDS in ug_site.py)
 		UG_FIELD_GUARDS.forEach(([fields, roles]) => {
-			if (!frappe.user.has_role(roles)) fields.forEach((f) => frm.set_df_property(f, "read_only", 1));
+			// 2026-12-28: old site (data entry) - anyone enters them; unticked -> back to read-only
+			const base = (f) => (frappe.get_meta("UG Site").fields.find((df) => df.fieldname === f) || {}).read_only || 0;  // 2026-12-28: form's own setting
+			fields.forEach((f) => frm.set_df_property(f, "read_only", !cint(frm.doc.old_site) && !frappe.user.has_role(roles) ? 1 : base(f)));
 		});
 		// the Management and Deployment Plan tabs are for the management roles, MIS and the PM
 		const mgmt = frappe.user.has_role(["UG COO", "UG Management Representative", "UG Group Director", "UG Group Advisor",
@@ -1813,7 +1832,7 @@ frappe.ui.form.on("UG Site", {
 		["sec_coo", "sec_monitoring", "sec_advisor"].forEach((f) => frm.toggle_display(f, mgmt));
 		frm.toggle_display(["sec_deployment", "sec_deployment_rows"], !frappe.user.has_role("UG Accounts") || mgmt);
 		ug_deployment_buttons(frm);
-		const locked = ug_locked(frm);
+		const locked = cint(frm.doc.old_site) ? [] : ug_locked(frm);  // 2026-12-28: old site - saved-permanently sections stay editable
 		// only the sections locked now (read-only) or unlocked since (back to normal) are touched, so other
 		// read-only rules of the form stay as they are
 		const touch = new Set([...locked, ...(frm._ug_was_locked || [])]);
@@ -1903,14 +1922,18 @@ frappe.ui.form.on("UG Site", {
 		const reload = () => frm.reload_doc();
 		const can_write = (lvl) => frm.perm[lvl] && frm.perm[lvl].write;
 		const items = [];
+		const people = (d.__onload || {}).people || {};  // 2026-12-28: names from the server (UGSite.people_names)
+		const who = (field) => people[field] || d[field];  // 2026-12-28: employee name, else the ID
+		const coo = people.coo || __("the COO");  // 2026-12-28: the COO by name, else "the COO"
 		[["Project Manager", "pm", "project_manager"], ["Supervisor", "sup", "supervisor"]].forEach(([kind, p, field]) => {
 			const status = d[`${p}_approval_status`];
 			if (!status || status === "Closed") return;
 			const rejected = ["Rejected", "Rejected by COO"].includes(status);
 			// 2026-12-10: Not Sent (saved with "Save only"); the COO already said yes while the PM is asked
-			const waiting = { "With COO": __("Waiting for the COO to approve {0}", [d[field]]),
-				Pending: kind === "Project Manager" ? __("COO approved · waiting for {0} to accept the site", [d[field]])
-					: __("Waiting for {0} to accept the site", [d[field]]),
+			// 2026-12-28: names, not employee IDs (user)
+			const waiting = { "With COO": __("Waiting for {0} (COO) to approve {1}", [coo, who(field)]),
+				Pending: kind === "Project Manager" ? __("COO approved · waiting for {0} to accept the site", [who(field)])
+					: __("Waiting for {0} to accept the site", [who(field)]),
 				"Not Sent": __("Saved, not sent to the COO yet: send it when ready") }[status];
 			const status_label = { Rejected: __("Rejected by {0}", [kind === "Project Manager" ? __("PM") : __(kind)]),
 				"Rejected by COO": __("Rejected by COO"), "Not Sent": __("Not sent") }[status] || __(status);
@@ -1926,7 +1949,7 @@ frappe.ui.form.on("UG Site", {
 					{ label: __("Change {0}", [__(kind)]), click: () => ug_goto_field(frm, field) });
 			}
 			items.push({
-				title: __("{0} allocation", [__(kind)]) + (d[field] ? ` – ${d[field]}` : ""), status: status_label,
+				title: __("{0} allocation", [__(kind)]) + (d[field] ? ` – ${who(field)}` : ""), status: status_label,  // 2026-12-28: name
 				state: rejected ? "rejected" : status === "In Progress" ? "approved" : status === "Not Sent" ? "idle" : "pending",
 				text: waiting, reason: d[`${p}_approval_remarks`], on: d[`${p}_approved_on`], actions,
 			});
@@ -1938,7 +1961,7 @@ frappe.ui.form.on("UG Site", {
 				state: rejected ? "rejected" : d.survey_approval_status === "Approved" ? "approved" : "pending",
 				// 2026-12-16: who it waits for - the PM, then the COO
 				text: d.survey_approval_status === "Pending" ? __("Waiting for the PM to approve the survey")
-					: d.survey_approval_status === "Pending COO" ? __("PM approved - waiting for the COO") : "",
+					: d.survey_approval_status === "Pending COO" ? __("PM approved - waiting for {0} (COO)", [coo]) : "",  // 2026-12-28: COO name
 				reason: d.survey_rejection_reason, by: d.survey_approved_by, on: d.survey_approved_on,
 				actions: rejected && can_write(2) ? [
 					{ label: __("Fix the Survey"), primary: 1, click: () => ug_goto_field(frm, "survey_length") },
@@ -1954,7 +1977,7 @@ frappe.ui.form.on("UG Site", {
 			items.push({
 				title: __("Deployment Plan"), status: __(d.deployment_plan_status),
 				state: rejected ? "rejected" : d.deployment_plan_status === "Approved" ? "approved" : "pending",
-				text: d.deployment_plan_status === "Pending COO" ? __("Waiting for the COO") : "",
+				text: d.deployment_plan_status === "Pending COO" ? __("Waiting for {0} (COO)", [coo]) : "",  // 2026-12-28: COO name
 				reason: d.deployment_coo_remarks, by: d.deployment_approved_by, on: d.deployment_approved_on,
 				actions: rejected && sender ? [
 					{ label: __("Edit the Plan"), primary: 1, click: () => ug_goto_field(frm, "deployment_plan") },

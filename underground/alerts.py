@@ -1,4 +1,4 @@
-# Last edited: 2026-12-26  (no bells while an Old Site (data entry) is being filled; 2026-12-24: Length Extension Required ticked -> told to attach the LA PO; ROW status of the site changes -> PM; 2026-12-17: Job ID received -> order material from Airtel, also on a new site; 2026-12-16: no 'raised' bell when the material team approves a Material Request; 2026-12-12: ROW Application removed: its 'all applied' alert now comes from the UG Site)
+# Last edited: 2026-12-28  (Length Extension Required: bell only - the one on-form warning comes from the site; 2026-12-26: no bells while an Old Site (data entry) is being filled; 2026-12-24: Length Extension Required ticked -> told to attach the LA PO; ROW status of the site changes -> PM; 2026-12-17: Job ID received -> order material from Airtel, also on a new site; 2026-12-16: no 'raised' bell when the material team approves a Material Request; 2026-12-12: ROW Application removed: its 'all applied' alert now comes from the UG Site)
 # Copyright (c) 2026, huda and contributors
 """2026-12-01: the "Trigger -> Notify" list of the client's process sheet (Roles_visibility.docx). Each alert is a bell
 notification (and a phone push through underground.push). Alerts made elsewhere are noted, not repeated here:
@@ -65,8 +65,7 @@ def site_on_update(doc, method=None):
 	if changed_to(doc, "length_extension_required", 1) and not doc.get("le_po_number"):
 		msg = _("Length extension required on site {0}: attach the LA PO when Airtel sends it (PO tab -> Attach Length "
 		        "Extension PO).").format(label)
-		notify(po_users(doc) + [doc.pm_user], msg, doc)
-		frappe.msgprint(msg, indicator="orange", alert=True)
+		notify(po_users(doc) + [doc.pm_user], msg, doc)  # 2026-12-28: bell only - the site form shows one warning itself
 	# Survey task assigned -> the Survey Team user picked in "Survey Assigned To"
 	if doc.get("survey_assigned_to") and before and before.get("survey_assigned_to") != doc.survey_assigned_to:
 		notify([doc.survey_assigned_to], _("Survey of site {0} assigned to you").format(label), doc)

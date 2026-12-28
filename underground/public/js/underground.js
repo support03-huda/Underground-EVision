@@ -1,4 +1,4 @@
-// Last edited: 2026-12-21  (KMZ-only picker kept for every site loaded; ug_po_upload - PO upload window offers only UG Settings -> PO File Types; 2026-12-19: site's Material Request button opens the open request instead of making a second one; Go to Site Material Tab button on the material forms (UG Settings list); ug_open_site_tab - opens a site on a given tab; side menu Setup section only for the UG Settings setup roles; 2026-12-18: reports: columns fit their text, column search row hidden + button, Clear Filters, row count, footer help hidden; 2026-12-17: report look in the dashboard colours on UG reports + reports in the UG menu; list / form look also on the ERPNext doctypes in the UG side menu; picked side menu item highlighted in dashboard colours; Form + List look in the UG Dashboard colours; Form Look: fresh colours - tinted page, white section cards with coloured edges, tinted open tab and table heading; Form Look: UG forms in the Frappe UI style - white, grey-edged field boxes, focus ring, grey read-only boxes, near-black tabs / main button, framed tables - UG Settings switch; report filters / dialogs read dropdowns from the UG Dropdown master; ROW budget headline shows once; compact form layout on phones - UG Settings switch; 2026-12-11: Leaflet loaded when Frappe has not (live map fix); section cards + accent headings on every form (user); Save / main buttons in the accent like New UG Site (user); app-wide theme removed - only the Dashboard's colour variables are set; theme fonts and colour lookup for charts; print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
+// Last edited: 2026-12-28  (clicking a record: the list is replaced by Opening ... at once - it stayed while the record loaded; opening another record no longer flashes the last record's form first; a new form clears what the last record left on it - review boxes, journey, tab marks, filled HTML blocks, highlight colours; 2026-12-21: KMZ-only picker kept for every site loaded; ug_po_upload - PO upload window offers only UG Settings -> PO File Types; 2026-12-19: site's Material Request button opens the open request instead of making a second one; Go to Site Material Tab button on the material forms (UG Settings list); ug_open_site_tab - opens a site on a given tab; side menu Setup section only for the UG Settings setup roles; 2026-12-18: reports: columns fit their text, column search row hidden + button, Clear Filters, row count, footer help hidden; 2026-12-17: report look in the dashboard colours on UG reports + reports in the UG menu; list / form look also on the ERPNext doctypes in the UG side menu; picked side menu item highlighted in dashboard colours; Form + List look in the UG Dashboard colours; Form Look: fresh colours - tinted page, white section cards with coloured edges, tinted open tab and table heading; Form Look: UG forms in the Frappe UI style - white, grey-edged field boxes, focus ring, grey read-only boxes, near-black tabs / main button, framed tables - UG Settings switch; report filters / dialogs read dropdowns from the UG Dropdown master; ROW budget headline shows once; compact form layout on phones - UG Settings switch; 2026-12-11: Leaflet loaded when Frappe has not (live map fix); section cards + accent headings on every form (user); Save / main buttons in the accent like New UG Site (user); app-wide theme removed - only the Dashboard's colour variables are set; theme fonts and colour lookup for charts; print view opens after Submit / Save for the UG Settings list; fix-it buttons open the sub-tab of the field; 2026-12-10: no material popup after the PM accepts; Send for COO Approval; popup on screen when the COO / PM rejects, with the reason; review box "not sent" state)
 // 2026-12-04: COO Approve / Reject and Ask Again from the Assignments board
 // Copyright (c) 2026, huda and contributors
 // Loaded on every desk page (hooks.app_include_js).
@@ -257,6 +257,59 @@ window.ug_review_box = function (frm, items) {
 	});
 	$w.prepend($box);
 };
+// 2026-12-28: user - "open a record, go back, add a new one: it shows the last record's green steps / 'Approved' box till a
+// refresh". Frappe reuses one form layout per doctype, so whatever our scripts drew for the last record stays when a refresh
+// handler returns early on a new record. On every new form: review boxes / journey / flags removed, tab marks and hidden
+// later-stage tabs reset, HTML blocks our scripts fill (no fixed content) emptied, highlight colours put back.
+$(document).on("form-refresh", (e, frm) => {
+	if (!frm || !frm.layout || !frm.is_new()) return;  // 2026-12-28: only a new record
+	const $w = $(frm.layout.wrapper);
+	$w.find(".ug-review, .ug-journey, .ug-dpr-flags").remove();  // 2026-12-28: boxes drawn for the last record
+	$("body > .ug-pop").prop("hidden", true);  // 2026-12-28: a journey hover card left open
+	$w.find(".form-tabs-list .nav-link").removeClass("ug-tab-done ug-tab-now ug-tab-late ug-tab-todo");  // 2026-12-28: tab marks
+	$w.find(".form-tabs-list .ug-tab-later").removeClass("ug-tab-later");  // 2026-12-28: later-stage tabs shown again
+	$w.find(".form-tabs-list .ug-all-tabs").remove();  // 2026-12-28: the "All tabs" switch of the last record
+	(frm.meta.fields || []).filter((df) => df.fieldtype === "HTML" && !df.options).forEach((df) => {
+		const f = frm.fields_dict[df.fieldname];
+		if (f && f.$wrapper) f.$wrapper.empty();  // 2026-12-28: filled by a script for the last record
+	});
+	$w.find(".frappe-control input, .frappe-control .control-value, .frappe-control .like-disabled-input, .frappe-control .control-label")
+		.css({ background: "", color: "", "font-weight": "" });  // 2026-12-28: highlight colours (LA final amount, slab ...)
+});
+
+// 2026-12-28: user - "click a UG Site: it first shows the older one (its PO ...) and then the one clicked". Frappe shows the
+// form page - still holding the last record - and only then loads the clicked record into it. While it switches, the form
+// body is hidden; it shows again once the new record is in (form-refresh), or after UG_SWITCH_MAX_MS whatever happens.
+const UG_SWITCH_MAX_MS = 3000;  // 2026-12-28: never hidden longer than this (record not found, no permission ...)
+const UG_OPENING_MAX_MS = 15000;  // 2026-12-28: the list comes back after this if the record never opened
+frappe.router.on("change", () => {
+	const [view, doctype, name] = frappe.get_route();
+	$(".ug-opening").removeClass("ug-opening");  // 2026-12-28: any earlier "Opening ..." - the route moved on
+	if (view !== "Form" || !doctype || !name) return;  // 2026-12-28: only opening a record
+	// 2026-12-28: user (screenshot of the UG Site list) - "this should not come": after a click the list stayed while the record
+	// loaded from the server. The visible list now shows "Opening <record> ..." at once, until the form takes over.
+	const $list = $(".page-container").filter((i, p) => p.offsetParent !== null && (p.id || "").indexOf("page-List/") === 0);
+	if ($list.length) {
+		$list.find(".ug-opening-msg").remove();
+		$list.addClass("ug-opening").find(".layout-main-section").first()
+			.prepend(`<div class="ug-opening-msg text-muted">${__("Opening {0} ...", [frappe.utils.escape_html(name)])}</div>`);
+		setTimeout(() => $list.removeClass("ug-opening"), UG_OPENING_MAX_MS);  // 2026-12-28: safety net
+	}
+	const frm = frappe.views.formview[doctype] && frappe.views.formview[doctype].frm;
+	if (!frm || !frm.page || frm.docname === name) return;  // 2026-12-28: first open, or the same record - nothing old
+	const $p = $(frm.page.wrapper).addClass("ug-switching");
+	setTimeout(() => $p.removeClass("ug-switching"), UG_SWITCH_MAX_MS);  // 2026-12-28: safety net
+});
+$(document).on("form-refresh", (e, frm) => {
+	// 2026-12-28: header in, fields and scripts follow in the same run - show the form right after them
+	if (frm && frm.page) setTimeout(() => $(frm.page.wrapper).removeClass("ug-switching"), 0);
+});
+frappe.dom.set_style(`.ug-switching .page-head .title-area, .ug-switching .page-head .page-actions,
+	.ug-switching .layout-main-section-wrapper, .ug-switching .layout-side-section { visibility: hidden; }
+.ug-opening-msg { display: none; padding: 40px 0; text-align: center; font-size: var(--text-lg); }
+.ug-opening .ug-opening-msg { display: block; }
+.ug-opening .frappe-list, .ug-opening .page-form { display: none !important; }`);  // 2026-12-28: switching / opening
+
 // scroll to a field (opening its tab) - the "fix it" button of a review item
 window.ug_goto_field = function (frm, fieldname) {
 	const f = frm.get_field(fieldname);
