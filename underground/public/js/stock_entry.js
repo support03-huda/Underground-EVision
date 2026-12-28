@@ -1,4 +1,4 @@
-// Last edited: 2026-12-19  (Outward: Save, then Submit, then the Delivery Challan - print buttons only after Submit; 2026-12-16: default store read through erp_stock.default_store - live ERPNext has no Stock Settings Default Warehouse; 2026-12-10: warehouse lists show only the stores; site warehouse set from the Site ID and read-only; Return to Store; 2026-11-28: outward source defaults to Stock Settings warehouse)
+// Last edited: 2026-12-28  (Outward: Material Approved By filled as soon as the form opens; 2026-12-19: Outward: Save, then Submit, then the Delivery Challan - print buttons only after Submit; 2026-12-16: default store read through erp_stock.default_store - live ERPNext has no Stock Settings Default Warehouse; 2026-12-10: warehouse lists show only the stores; site warehouse set from the Site ID and read-only; Return to Store; 2026-11-28: outward source defaults to Stock Settings warehouse)
 // Copyright (c) 2026, huda and contributors
 // 2026-11-23: ERPNext Stock Entry used as the UG Inward / Outward / Consumption. On an Outward (Material
 // Transfer) picking the Site ID sets the site's warehouse as the target and fills the rows from the site's
@@ -19,6 +19,7 @@ frappe.ui.form.on("Stock Entry", {
 
 	purpose(frm) {
 		ug_se_lock_site_side(frm);  // 2026-12-10
+		ug_fill_material_approver(frm);  // 2026-12-28
 	},
 
 	// 2026-12-10: Return to Store - the site's warehouse becomes the source
@@ -30,6 +31,7 @@ frappe.ui.form.on("Stock Entry", {
 	// 2026-11-24: Outward: card of what the site's Project Manager already holds
 	refresh(frm) {
 		ug_se_lock_site_side(frm);  // 2026-12-10
+		ug_fill_material_approver(frm);  // 2026-12-28: Material Approved By by the system, before the save
 		if (frm.doc.purpose === "Material Transfer" && frm.doc.ug_site && window.ug_show_pm_material) ug_show_pm_material(frm);
 		// 2026-11-24: Inward: fill from Airtel's challan PDF (the fields can always be typed by hand too)
 		if (frm.doc.purpose === "Material Receipt" && frm.doc.docstatus === 0) {
@@ -176,4 +178,14 @@ function ug_read_challan(frm) {
 		allow_multiple: false, restrictions: { allowed_file_types: [".pdf"] },
 		on_success: (file) => read(file.file_url),
 	});
+}
+
+// 2026-12-28: user - "material approved by should be auto filled from the system": an Outward draft shows who approved its
+// material at once (server: erp_stock.material_approver - the linked request's approver, else the site's latest approved
+// request, else the material person making it); the save fills it the same way
+function ug_fill_material_approver(frm) {
+	if (frm.doc.docstatus !== 0 || frm.doc.purpose !== "Material Transfer" || frm.doc.ug_approved_by) return;  // 2026-12-28
+	const requests = (frm.doc.items || []).map((r) => r.material_request).filter(Boolean);  // 2026-12-28: linked requests
+	frappe.call({ method: "underground.erp_stock.material_approver", args: { ug_site: frm.doc.ug_site || null, requests } })
+		.then(({ message }) => { if (message && !frm.doc.ug_approved_by) frm.set_value("ug_approved_by", message); });  // 2026-12-28
 }

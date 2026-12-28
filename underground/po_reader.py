@@ -1,4 +1,4 @@
-# Last edited: 2026-12-26  (BB route POs: every node of a line and the route name; 2026-11-23)
+# Last edited: 2026-12-26  (Quality Patch: a line naming no node is keyed by its CWIP ID - one UG Site per CWIP; BB route POs: every node of a line and the route name; 2026-11-23)
 # Copyright (c) 2026, huda and contributors
 """Reads an Airtel purchase order PDF (Oracle iSupplier layout) into a dict that fills an
 Airtel PO: header, payment terms and one entry per line with qty, rate, GST and node ID.
@@ -105,8 +105,9 @@ def parse_lines(section):
 				"item_code": match.group(2),
 				"description": description,
 				"scope": guess_scope(description),
-				# 2026-11-23: Quality POs name no node, only "CWIP-53455/PATAS/KHADKIGAON": the route is the node
-				"node_id": guess_node_id(description) or cwip_route(description),
+				# 2026-12-26: Quality Patch POs name no node, only "CWIP-52791/Quality/Khamgaon-Patas": the CWIP ID is the line's
+				# node key (client: one UG Site per CWIP, the real Node ID typed on the site); the route only when no CWIP is read
+				"node_id": guess_node_id(description) or cwip_id(description) or cwip_route(description),
 				# 2026-11-23: "CWIP- 53455" (split over two lines in the PDF) is read as CWIP-53455
 				"cwip_id": cwip_id(description),
 				"need_by": to_date(need_by),

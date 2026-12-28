@@ -1,4 +1,4 @@
-# Last edited: 2026-12-14  (PM warehouse links to Employee; Stock Entry: item list above the challan fields; 2026-12-10: D.C. No renamed Delivery Challan No.; Stock Entry challan fields grouped: Challan, Airtel Reference, Transport, Contractor, Checked / Signed By)
+# Last edited: 2026-12-28  (Material Approved By filled by the system - read-only; 2026-12-14: PM warehouse links to Employee; Stock Entry: item list above the challan fields; 2026-12-10: D.C. No renamed Delivery Challan No.; Stock Entry challan fields grouped: Challan, Airtel Reference, Transport, Contractor, Checked / Signed By)
 # Copyright (c) 2026, huda and contributors
 """2026-11-24: material paperwork on ERPNext Stock Entries, as the client gets / gives it.
 
@@ -104,7 +104,7 @@ CUSTOM_FIELDS = {
 		{"fieldname": "ug_contractor_phone", "fieldtype": "Data", "label": "Contractor Number", "options": "Phone",
 		 "insert_after": "ug_contractor_name", "depends_on": TRANSFER},
 		{"fieldname": "ug_approved_by", "fieldtype": "Data", "label": "Material Approved By", "insert_after": "ug_received_by",
-		 "depends_on": TRANSFER},
+		 "depends_on": TRANSFER, "read_only": 1},  # 2026-12-28: filled by the system (erp_stock.material_approver)
 		{"fieldname": "ug_issued_by", "fieldtype": "Data", "label": "Material Issued By", "insert_after": "ug_approved_by",
 		 "depends_on": TRANSFER},
 		{"fieldname": "ug_authorised_by", "fieldtype": "Data", "label": "Material Authorised By", "insert_after": "ug_issued_by",

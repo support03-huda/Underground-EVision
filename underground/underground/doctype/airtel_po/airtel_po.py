@@ -1,4 +1,4 @@
-# Last edited: 2026-12-21 (PO file only as UG Settings -> PO File Types (PDF / Word); 2026-12-10: site PO lines keep CGST / SGST / IGST / SAC / GBPA)
+# Last edited: 2026-12-26 (Quality Patch: a CWIP key finds the site with that CWIP ID; PO lines keep the CWIP ID; 2026-12-21: PO file only as UG Settings -> PO File Types (PDF / Word); 2026-12-10: site PO lines keep CGST / SGST / IGST / SAC / GBPA)
 # Copyright (c) 2026, huda and contributors
 """Airtel PO — one Airtel purchase order. Attaching its PDF fills the header and lines
 (`read_po_file`); Create / Update Sites pushes the lines onto the UG Sites they name, creating
@@ -81,6 +81,11 @@ def tax(line):
 	return flt(line.cgst) + flt(line.sgst) + flt(line.igst)
 
 
+def is_cwip_key(node_id):
+	"""2026-12-26: a PO line naming no node is keyed by its CWIP ID (po_reader) - no Node ID of the site."""
+	return str(node_id or "").upper().startswith("CWIP-")
+
+
 def find_site(node_id):
 	"""The UG Site with this Node ID; failing that, one whose Node ID contains it (e.g. 'LOK2455/ROM912/MA265')."""
 	if not node_id:
@@ -88,6 +93,8 @@ def find_site(node_id):
 	exact = frappe.db.get_value("UG Site", {"node_id": node_id})
 	if exact:
 		return exact
+	if is_cwip_key(node_id):  # 2026-12-26: a Quality Patch line's key is its CWIP ID - the site with that CWIP
+		return frappe.db.get_value("UG Site", {"cwip_id": node_id})
 	# A whole node inside the list, so MND407 does not match MND4074.
 	for site in frappe.get_all("UG Site", filters={"node_id": ("like", f"%{node_id}%")}, fields=["name", "node_id"]):
 		if node_id in re.split(r"[/,\s]+", site.node_id or ""):
@@ -238,6 +245,7 @@ def site_line(airtel_po, po_type, line):
 		"airtel_po": airtel_po,
 		"po_type": po_type,
 		"line_item": str(line.line_no or ""),
+		"cwip_id": line.cwip_id,  # 2026-12-26: client - the CWIP ID of each PO line shown on the site
 		"item_code": line.item_code,
 		"scope": line.scope,
 		"description": line.description,
@@ -281,7 +289,8 @@ def create_site(po, line):
 			"po_start_date": po.po_date,
 			"nfa_no": po.internal_ref,
 			"work_type": work_type,
-			"node_id": line.node_id,
+			"node_id": None if is_cwip_key(line.node_id) else line.node_id,  # 2026-12-26: a CWIP key is no node - typed later
+			"cwip_id": line.cwip_id or (line.node_id if is_cwip_key(line.node_id) else None),  # 2026-12-26: the site's CWIP
 			"zone": po.zone,
 			"district": po.district,
 			"airtel_spoc": po.airtel_spoc,

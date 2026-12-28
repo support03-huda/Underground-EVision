@@ -1,4 +1,4 @@
-# Last edited: 2026-12-26  (boot: slab colours; highlight colour, the Execution slabs; LA Final Amount colour; 2026-12-24: Cable Laid table removed from the site - no cable issues posted from it; 2026-12-21: no system draft Material Request once the PM has made one by hand; Material Approved By on a transfer filled from the approver of its Material Request; boot: E-Invoice Document Type for the invoice form; 2026-12-19: one open Material Request per site - the system's draft is replaced by a hand-made one, dropped when no longer needed, the site's button opens the open draft; ug_site_material_from - forms with the Go to Site Material Tab button (UG Settings); Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
+# Last edited: 2026-12-28  (Outward Material Approved By always by the system: the linked request's approver, else the site's latest approved request, else the material person making it; Stock Entry Used For hidden on Inward / Outward - shown on an Issue and on a Return to Store; 2026-12-26: boot: slab colours; highlight colour, the Execution slabs; LA Final Amount colour; 2026-12-24: Cable Laid table removed from the site - no cable issues posted from it; 2026-12-21: no system draft Material Request once the PM has made one by hand; Material Approved By on a transfer filled from the approver of its Material Request; boot: E-Invoice Document Type for the invoice form; 2026-12-19: one open Material Request per site - the system's draft is replaced by a hand-made one, dropped when no longer needed, the site's button opens the open draft; ug_site_material_from - forms with the Go to Site Material Tab button (UG Settings); Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -58,8 +58,9 @@ CUSTOM_FIELDS = {
 		 "in_standard_filter": 1},
 		{"fieldname": "ug_purpose", "fieldtype": "Select", "label": "Used For",
 		 "options": "\nConsumption\nDamage / Scrap\nOpening\nReturn to Store", "insert_after": "ug_site",
-		 # 2026-12-10: + Return to Store on a Material Transfer (site -> store)
-		 "depends_on": "eval:['Material Issue','Material Receipt','Material Transfer'].includes(doc.purpose || doc.stock_entry_type)"},
+		 # 2026-12-28: user - "remove Used For in Material Outward and Inward": shown on a Material Issue, and on a transfer only
+		 # when it is a Return to Store (set by the site's button); the value set by the code stays on hidden forms
+		 "depends_on": "eval:(doc.purpose || doc.stock_entry_type) == 'Material Issue' || doc.ug_purpose == 'Return to Store'"},
 		{"fieldname": "sec_ug_challan", "fieldtype": "Section Break", "label": "Challan", "insert_after": "posting_time",
 		 "collapsible": 0},
 		{"fieldname": "ug_source_party", "fieldtype": "Data", "label": "Supplier / Source Party", "insert_after": "sec_ug_challan",
@@ -468,16 +469,33 @@ def stock_entry_before_validate(doc, method=None):
 def set_material_approver(doc):
 	"""2026-12-21: user - "the name of who approved the material should come automatically in the material transfer".
 	Material Approved By (empty) gets the full name of who approved its Material Request (material_approval)."""
-	if doc.get("ug_approved_by") or not frappe.get_meta("Material Request").has_field("ug_approved_by"):
+	if doc.get("ug_approved_by") or doc.purpose != "Material Transfer":  # 2026-12-28: Outward only, kept once filled
 		return
-	requests = list(dict.fromkeys(r.material_request for r in doc.items if r.get("material_request")))
-	from underground.material_approval import APPROVED
+	requests = [r.material_request for r in doc.items if r.get("material_request")]
+	doc.ug_approved_by = material_approver(doc.get("ug_site"), requests) or None  # 2026-12-28: one rule, form and save
 
+
+@frappe.whitelist()
+def material_approver(ug_site=None, requests=None):
+	"""2026-12-28: user - "material approved by should be auto filled from the system: a requested material goes to the
+	material person, so his details fill automatically". Full name(s) of who approved the Outward's material: the approver of
+	its linked approved Material Request(s); else of the site's latest approved request; else the material person making it
+	(a user of UG Settings -> Approve Material Request)."""
+	if not frappe.get_meta("Material Request").has_field("ug_approved_by"):
+		return None
+	from underground.material_approval import APPROVED, APPROVE_KEY
+	from underground.utils import roles_for
+
+	requests = list(dict.fromkeys(frappe.parse_json(requests) or [] if isinstance(requests, str) else requests or []))
 	approvers = [frappe.db.get_value("Material Request", {"name": mr, "ug_approval_status": APPROVED}, "ug_approved_by")
 	             for mr in requests]  # 2026-12-21: only an approved request (the field also holds who rejected)
+	if not any(approvers) and ug_site:  # 2026-12-28: no request linked on the rows - the site's latest approved one
+		approvers = [frappe.db.get_value("Material Request", {"ug_site": ug_site, "ug_approval_status": APPROVED, "docstatus": 1},
+		                                 "ug_approved_by", order_by="ug_approved_on desc")]
+	if not any(approvers) and set(roles_for(APPROVE_KEY)) & set(frappe.get_roles()):
+		approvers = [frappe.session.user]  # 2026-12-28: no approved request - the material person making the Outward
 	names = list(dict.fromkeys(frappe.utils.get_fullname(u) for u in approvers if u))  # 2026-12-21: one name each
-	if names:
-		doc.ug_approved_by = ", ".join(names)
+	return ", ".join(names) or None
 
 
 def stock_entry_validate(doc, method=None):

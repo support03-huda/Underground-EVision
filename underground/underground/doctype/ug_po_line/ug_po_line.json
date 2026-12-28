@@ -9,6 +9,7 @@
   "airtel_po",
   "line_item",
   "node_id",
+  "cwip_id",
   "item_code",
   "scope",
   "description",
@@ -42,7 +43,14 @@
    "fieldtype": "Data",
    "label": "Node",
    "in_list_view": 1,
-   "columns": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "cwip_id",
+   "fieldtype": "Data",
+   "label": "CWIP ID",
+   "in_list_view": 1,
+   "columns": 2,
    "read_only": 1
   },
   {
@@ -72,7 +80,7 @@
    "fieldtype": "Small Text",
    "label": "Description",
    "in_list_view": 1,
-   "columns": 4
+   "columns": 2
   },
   {
    "fieldname": "qty",
@@ -180,7 +188,7 @@
  "index_web_pages_for_search": 0,
  "istable": 1,
  "links": [],
- "modified": "2026-12-26 16:00:00.000000",
+ "modified": "2026-12-26 22:30:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG PO Line",

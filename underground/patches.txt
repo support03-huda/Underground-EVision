@@ -145,3 +145,7 @@ underground.patches.remove_cable_laid
 underground.patches.po_end_date_from_days
 # 2026-12-26: Job ID Approval Status removed - its Field Checks rule deleted
 underground.patches.remove_job_id_approval
+# 2026-12-28: Material Request: Transaction Date label -> Material Requested Date
+underground.patches.mr_requested_date_label
+# 2026-12-28: Stock Entry (Inward / Outward): Add to Transit, Apply Putaway Rule, Inspection Required, Scan Barcode hidden
+underground.patches.stock_entry_hide_fields

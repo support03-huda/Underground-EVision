@@ -1,4 +1,4 @@
-# Last edited: 2026-12-26  (Job ID Approval Status removed - a Job ID entered is done; survey photos far from the KMZ never stop the survey (setting removed): the PM gets a bell alert and sees them in Pending Approvals; LA: Old PO + LA PO = Final Amount on the PO tab; BB IBD line naming the nodes = their IBD: shared out between the node sites like T&D, IBD Included ticked; BB = one UG Site per node like LM: same PO and same KMZ - a KMZ attached on one BB site goes to all the sites of that PO, each takes its node's LM Path + an equal share of the main route (PO metres too), same tapping point = Ring; single-site Node Points removed; PO End Date = PO Date + UG Settings -> PO End Date: Days After PO Date (180); BB Post-Survey KMZ: the route survey length from its main route, each node's survey length from its LM Path; BB Node Points: one survey row per node of a BB route site - KMZ tapping / tower points, tapping and tower photos with GPS, node survey length; site survey length = route + nodes; Survey Done needs every node; a node's survey length becomes its PO line metres, the Route line takes the rest; length extension holds the stage only from UG Settings -> Length Extension Holds From (default Execution) - the LA PO comes after the survey; BB route PO: one site named after the route, the nodes of its lines picked with metres - one PO line per node, the rest of each PO line on a Route line; node metres from the KMZ LM Paths; 2026-12-24: Post-Survey KMZ longer than the PO: saved, then Length Extension asked on the form - the form could not show it before; Cable Laid section removed from the Material tab - consumed comes from the Material Reco / stock entries only; vendor assignment needs no approval: not locked, not on the Assignments board, its status fields hidden; 2026-12-26: Old Site (data entry): no date filled with today - the real dates are typed, so the ageing is the real one; 2026-12-24: survey photos far from the KMZ no longer refused / hold the survey unless UG Settings says so; Survey SPOC (Airtel), Airtel Project Engineer, Airtel Node Type dropdown; Job ID Mapping Status and Airtel Compliance Status removed; Add Punch Points takes the Sub-Category; Length Extension PO attached on its own (PO tab), it resets the T&D scope to the new PO length; Revised PO button no longer takes a length change; Length Extension Required editable: the system ticks it when the route goes over the PO, a hand tick / untick is kept; 2026-12-22: ROW Required set to Yes when the survey lists ROW authorities; KMZ Received read-only: ticked when a KMZ is attached, unticked when it is removed; 2026-12-21: release / FF1 refused while the stage is on hold; execution start date from the first approved DPR; Admin sees every survey's PM step in Pending Approvals; PO / Mobilization PO / revised PO only as the UG Settings -> PO File Types (PDF / Word); 2026-12-19: Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-26  (Quality Patch PO with a CWIP ID per line: one UG Site per CWIP (pop-up with the Node ID typed), the site found on revised / Mobilization POs by its Node ID or CWIP ID; Job ID Approval Status removed - a Job ID entered is done; survey photos far from the KMZ never stop the survey (setting removed): the PM gets a bell alert and sees them in Pending Approvals; LA: Old PO + LA PO = Final Amount on the PO tab; BB IBD line naming the nodes = their IBD: shared out between the node sites like T&D, IBD Included ticked; BB = one UG Site per node like LM: same PO and same KMZ - a KMZ attached on one BB site goes to all the sites of that PO, each takes its node's LM Path + an equal share of the main route (PO metres too), same tapping point = Ring; single-site Node Points removed; PO End Date = PO Date + UG Settings -> PO End Date: Days After PO Date (180); BB Post-Survey KMZ: the route survey length from its main route, each node's survey length from its LM Path; BB Node Points: one survey row per node of a BB route site - KMZ tapping / tower points, tapping and tower photos with GPS, node survey length; site survey length = route + nodes; Survey Done needs every node; a node's survey length becomes its PO line metres, the Route line takes the rest; length extension holds the stage only from UG Settings -> Length Extension Holds From (default Execution) - the LA PO comes after the survey; BB route PO: one site named after the route, the nodes of its lines picked with metres - one PO line per node, the rest of each PO line on a Route line; node metres from the KMZ LM Paths; 2026-12-24: Post-Survey KMZ longer than the PO: saved, then Length Extension asked on the form - the form could not show it before; Cable Laid section removed from the Material tab - consumed comes from the Material Reco / stock entries only; vendor assignment needs no approval: not locked, not on the Assignments board, its status fields hidden; 2026-12-26: Old Site (data entry): no date filled with today - the real dates are typed, so the ageing is the real one; 2026-12-24: survey photos far from the KMZ no longer refused / hold the survey unless UG Settings says so; Survey SPOC (Airtel), Airtel Project Engineer, Airtel Node Type dropdown; Job ID Mapping Status and Airtel Compliance Status removed; Add Punch Points takes the Sub-Category; Length Extension PO attached on its own (PO tab), it resets the T&D scope to the new PO length; Revised PO button no longer takes a length change; Length Extension Required editable: the system ticks it when the route goes over the PO, a hand tick / untick is kept; 2026-12-22: ROW Required set to Yes when the survey lists ROW authorities; KMZ Received read-only: ticked when a KMZ is attached, unticked when it is removed; 2026-12-21: release / FF1 refused while the stage is on hold; execution start date from the first approved DPR; Admin sees every survey's PM step in Pending Approvals; PO / Mobilization PO / revised PO only as the UG Settings -> PO File Types (PDF / Word); 2026-12-19: Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from PO receipt (Day 0) to handover.
 
@@ -509,7 +509,7 @@ class UGSite(Document):
 			return
 		nodes = {line.get("node_id") for line in data["lines"]}
 		# A single-node PO is all this site's; on a multi-node PO only the lines naming this node are.
-		own = lambda node_id: len(nodes) == 1 or bool(node_id and same_node(node_id, self.node_id or ""))
+		own = lambda node_id: len(nodes) == 1 or bool(node_id and same_node(node_id, site_keys(self)))  # 2026-12-26: or CWIP
 		if frappe.db.exists("Airtel PO", data["po_no"]):
 			po = frappe.get_doc("Airtel PO", data["po_no"])
 			if po_type == "Revised PO" and cint(data.get("rev_no")) > cint(po.rev_no):
@@ -614,7 +614,7 @@ class UGSite(Document):
 		row (an earlier MO PO gets Replaced On), and on save the PO list."""
 		if not self.mo_po_copy or not self.has_value_changed("mo_po_copy"):
 			return
-		values = mobilization_values(self.mo_po_copy, self.node_id)
+		values = mobilization_values(self.mo_po_copy, site_keys(self))  # 2026-12-26: Node ID or CWIP ID (Quality Patch)
 		self.update({field: values[field] for field in MO_FIELDS})
 		for row in self.po_history:
 			if row.po_type == "Mobilization" and not row.replaced_on:
@@ -1470,11 +1470,14 @@ def get_stage_slas():
 def read_po_copy(file_url, site=None, node_id=None):
 	"""Values for the UG Site form from an attached Airtel PO PDF. On a PO for several nodes the site
 	takes one node's lines: the Node ID already on the form, else the first node with no site yet."""
-	from underground.underground.doctype.airtel_po.airtel_po import file_name, find_site, parse_file, site_line
+	from underground.underground.doctype.airtel_po.airtel_po import file_name, find_site, is_cwip_key, parse_file, site_line
 
 	frappe.has_permission("UG Site", "create" if not site else "write", throw=True)
 	data = parse_file(file_url)
 	nodes = list(dict.fromkeys(line["node_id"] for line in data["lines"] if line.get("node_id")))
+	if node_id not in nodes and site:  # 2026-12-26: a Quality Patch site is found on the PO by its CWIP ID
+		cwip = frappe.db.get_value("UG Site", site, "cwip_id")
+		node_id = cwip if cwip in nodes else node_id
 	if node_id not in nodes:
 		node_id = next((n for n in nodes if find_site(n) in (None, site)), nodes[0] if nodes else None)
 	lines = [line for line in data["lines"] if line.get("node_id") == node_id] or data["lines"]
@@ -1500,8 +1503,9 @@ def read_po_copy(file_url, site=None, node_id=None):
 		"po_type": data["po_type"],
 		"rev_no": data.get("rev_no"),
 		"rev_date": data.get("rev_date"),
-		"node_id": node_id,
+		"node_id": None if is_cwip_key(node_id) else node_id,  # 2026-12-26: a CWIP key is no Node ID - typed on the site
 		"cwip_id": next((line["cwip_id"] for line in lines if line.get("cwip_id")), None),
+		"cwip": cwip_po(data),  # 2026-12-26: Quality Patch - one UG Site per CWIP (pop-up)
 		"nfa_no": data.get("internal_ref"),
 		"work_type": work_type if work_type and frappe.db.exists("UG Work Type", work_type) else None,
 		"ibd_included": int(work_type == "LM" and any(line.get("scope") == "IBD" for line in lines)),
@@ -1512,6 +1516,76 @@ def read_po_copy(file_url, site=None, node_id=None):
 		"free_nodes": [node for node in nodes if not find_site(node)],
 		"whole_lines": whole_lines if bb else [],  # 2026-12-26: BB - lines naming no node (go whole to one node site)
 	}
+
+
+def cwip_po(data):
+	"""2026-12-26: client - "service PO with 6 items, each with a CWIP ID ... for each entry a separate UG Site". A PO whose
+	lines name no node but 2+ CWIP IDs: one row per CWIP [{cwip_id, lines, scope, qty, uom, route, site}]; None otherwise."""
+	from underground.po_reader import cwip_route, guess_node_id
+	from underground.underground.doctype.airtel_po.airtel_po import find_site, is_cwip_key
+
+	if any(guess_node_id(line.get("description") or "") for line in data["lines"]):
+		return None  # 2026-12-26: a node named - the node flow
+	rows = {}
+	for line in data["lines"]:
+		key = line.get("node_id")
+		if not is_cwip_key(key):
+			continue
+		row = rows.setdefault(key, {"cwip_id": key, "lines": [], "scope": line.get("scope"), "qty": 0, "uom": line.get("uom"),
+		                            "route": cwip_route(line.get("description")), "site": find_site(key)})
+		row["lines"].append(str(line.get("line_no") or ""))  # 2026-12-26: a CWIP on two lines - one site, both lines
+		row["qty"] += flt(line.get("qty"))
+	if len(rows) < 2:
+		return None  # 2026-12-26: one CWIP - one site, the usual form
+	return [{**row, "lines": ", ".join(row["lines"])} for row in rows.values()]
+
+
+@frappe.whitelist()
+def create_cwip_sites(file_url, picks, po_receipt_date=None, district=None):
+	"""2026-12-26: client - "each entry a separate UG Site; a column to fill the Node ID which we find with the help of CWIP".
+	One UG Site per ticked CWIP of a Quality Patch PO, with that CWIP's lines and the Node ID typed in the pop-up (blank =
+	typed on the site later). All sites are made together, or none."""
+	from underground.underground.doctype.airtel_po.airtel_po import file_name, find_site, parse_file, site_line
+
+	frappe.has_permission("UG Site", "create", throw=True)
+	picks = frappe.parse_json(picks) or []  # 2026-12-26: [{cwip_id, node_id}] - ticked CWIPs only
+	data = parse_file(file_url)
+	if not cwip_po(data):
+		frappe.throw(_("This PO has no separate CWIP IDs on its lines."))
+	if not picks:
+		frappe.throw(_("Tick at least one CWIP."))
+	created, existing = [], []
+	for pick in picks:
+		cwip = pick.get("cwip_id")
+		lines = [line for line in data["lines"] if line.get("node_id") == cwip]
+		if not lines:
+			frappe.throw(_("CWIP {0} is not on this PO.").format(cwip))
+		if find_site(cwip):
+			existing.append(cwip)
+			continue
+		node_id = (pick.get("node_id") or "").strip() or None  # 2026-12-26: found from the CWIP, typed in the pop-up
+		work_type = guess_work_type(lines, file_name(file_url))
+		if not (work_type and frappe.db.exists("UG Work Type", work_type)):
+			frappe.throw(_("The Work Type of CWIP {0} could not be read from the PO.").format(cwip))
+		need_by = [line["need_by"] for line in lines if line.get("need_by")]
+		site = frappe.get_doc({
+			"doctype": "UG Site",
+			"po_copy": file_url,
+			"po_number": data["po_no"],
+			"po_rev_no": data.get("rev_no"),
+			"po_rev_date": data.get("rev_date"),
+			"po_receipt_date": po_receipt_date or today(),
+			"po_start_date": data.get("po_date"),
+			"po_end_date": max(need_by) if need_by else None,
+			"nfa_no": data.get("internal_ref"),
+			"node_id": node_id,
+			"cwip_id": cwip,
+			"work_type": work_type,
+			"district": district,
+			"po_lines": [{**site_line(None, data["po_type"], line), "node_id": node_id} for line in lines],
+		}).insert()
+		created.append({"name": site.name, "cwip_id": cwip, "node_id": node_id})
+	return {"po_number": data["po_no"], "created": created, "existing": existing}
 
 
 def bb_po(data):
@@ -1809,6 +1883,8 @@ def attach_revised_po(site, file_url, received_on=None, po_type=None, via=None):
 	})
 	lines = [{**line, "po_type": po_type} for line in data["po_lines"]]
 	for line in lines:
+		if doc.node_id and doc.cwip_id and line.get("cwip_id") == doc.cwip_id and not line.get("node_id"):
+			line["node_id"] = doc.node_id  # 2026-12-26: Quality Patch - the Node ID typed on the site goes on its new lines
 		doc.append("po_lines", line)
 	doc.log_po(po_type, number, file_url, received_on, lines, rev_no=rev_no, po_date=data["po_start_date"])
 	if po_type == "Length Amendment":  # 2026-12-24: kept in the Length Extension PO section, not as a revised PO
@@ -1869,7 +1945,7 @@ def other_nodes(nodes, doc, po_number, rev_no=0):
 
 	sites, no_site = [], []
 	for node in nodes:
-		if same_node(node, doc.node_id or ""):
+		if same_node(node, site_keys(doc)):  # 2026-12-26: Node ID or CWIP ID
 			continue
 		other = find_site(node)
 		if not other:
@@ -1884,10 +1960,10 @@ def other_nodes(nodes, doc, po_number, rev_no=0):
 	# A new Rev that leaves a node out (e.g. 10005567 Rev 1 drops MND4074): that site keeps the
 	# earlier Rev, and the team checks whether the node was dropped or truncated.
 	dropped = [
-		{"name": s.name, "node_id": s.node_id}
+		{"name": s.name, "node_id": s.node_id or s.cwip_id}  # 2026-12-26: a Quality Patch site shows its CWIP
 		for s in frappe.get_all("UG Site", filters={"po_number": po_number, "name": ("!=", doc.name)},
-		                        fields=["name", "node_id"])
-		if rev_no and nodes and not any(same_node(node, s.node_id or "") for node in nodes)
+		                        fields=["name", "node_id", "cwip_id"])
+		if rev_no and nodes and not any(same_node(node, site_keys(s)) for node in nodes)
 	]
 	return {"other_sites": sites, "no_site": no_site, "dropped": dropped}
 
@@ -1903,6 +1979,12 @@ def apply_revised_po(file_url, sites, received_on=None, po_type=None):
 
 
 MO_FIELDS = ("mo_po_number", "mo_po_date", "mo_qty", "mo_uom", "mo_rate", "mo_po_amount", "mo_gst", "mo_amount_with_gst")
+
+
+def site_keys(site):
+	"""2026-12-26: what a PO line's node key may match on a site: its Node ID, or its CWIP ID (Quality Patch lines name no
+	node). Joined with / like a multi-node Node ID, so same_node takes it as it is."""
+	return "/".join(v for v in (site.get("node_id"), site.get("cwip_id")) if v)
 
 
 def same_node(node_id, site_node_id):
@@ -1947,16 +2029,17 @@ def mobilization_values(file_url, node_id=None):
 
 
 @frappe.whitelist()
-def read_mobilization_po(file_url, site=None, node_id=None):
+def read_mobilization_po(file_url, site=None, node_id=None, cwip_id=None):
 	"""Values for the form from a Mobilization PO PDF, and the other nodes' sites it covers."""
 	from underground.underground.doctype.airtel_po.airtel_po import find_site
 
 	frappe.has_permission("UG Site", "create" if not site else "write", throw=True)
-	values = mobilization_values(file_url, node_id)
+	keys = site_keys({"node_id": node_id, "cwip_id": cwip_id})  # 2026-12-26: a Quality Patch site matches by its CWIP ID
+	values = mobilization_values(file_url, keys)
 	others = []
 	for node in values.pop("nodes"):
 		other = find_site(node)
-		if other and other != site and not same_node(node, node_id or "") and \
+		if other and other != site and not same_node(node, keys) and \
 				frappe.db.get_value("UG Site", other, "mo_po_number") != values["mo_po_number"]:
 			others.append({"name": other, "node_id": node})
 	values.pop("lines")
@@ -1982,7 +2065,7 @@ def apply_mobilization_po(file_url, sites):
 def create_sites_from_po(file_url, po_receipt_date=None, work_type=None, district=None):
 	"""A UG Site for each node of a bulk PO that has none yet, each with its own PO lines. The
 	sites are made together: if one cannot be made, none is."""
-	from underground.underground.doctype.airtel_po.airtel_po import file_name, find_site, parse_file, site_line
+	from underground.underground.doctype.airtel_po.airtel_po import file_name, find_site, is_cwip_key, parse_file, site_line
 
 	frappe.has_permission("UG Site", "create", throw=True)
 	data = parse_file(file_url)
@@ -2011,7 +2094,7 @@ def create_sites_from_po(file_url, po_receipt_date=None, work_type=None, distric
 				"po_start_date": data.get("po_date"),
 				"po_end_date": max(need_by) if need_by else None,
 				"nfa_no": data.get("internal_ref"),
-				"node_id": node_id,
+				"node_id": None if is_cwip_key(node_id) else node_id,  # 2026-12-26: a CWIP key is no Node ID
 				"cwip_id": next((line["cwip_id"] for line in lines if line.get("cwip_id")), None),
 				"work_type": node_work_type,
 				"district": district,  # 2026-12-01: its Area Code goes into the Project ID
