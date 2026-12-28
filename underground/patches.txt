@@ -153,3 +153,5 @@ underground.patches.stock_entry_hide_fields
 underground.patches.ageing_from_kmz_date
 # 2026-12-28: Old Site (data entry) - all UG Site restrictions off (UG Settings switch, on)
 underground.patches.old_site_free_entry
+# 2026-12-28: District column taken off the UG Site list (shared and per-user list settings)
+underground.patches.remove_district_list_column
