@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (new: field checks on every Underground form - formats, numbers, dates, required before the next step)
+# Last edited: 2026-12-29  (an Old Site skips Required Before Next Step - user: old data entry has no restrictions)
 # Copyright (c) 2026, huda and contributors
 """2026-12-19: user - "add validations on fields" (formats, numbers, dates in order, required before the next step; all UG
 forms). One check, run on save of every Underground form and its tables (hooks.py doc_events "*" validate). The rules are
@@ -125,6 +125,8 @@ def validate(doc, method=None):
 	r = rules()
 	if r.off:
 		return
+	if doc.get("old_site"):  # 2026-12-29: user - "skip the date rule for old sites too": no Required Before Next Step
+		r.required = []  # 2026-12-29: formats, numbers and date order are still checked
 	before = None if doc.is_new() else doc.get_doc_before_save()
 	problems = check_row(doc, before, doc.meta, r, "")
 	for tf in doc.meta.get_table_fields():  # 2026-12-19: each table row against its own form's rules
