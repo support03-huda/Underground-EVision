@@ -1,4 +1,4 @@
-# Last edited: 2026-11-23
+# Last edited: 2026-12-29  (auto request from the site's Route Spec: duct = length x ducts, the spec's cable item, chambers)
 # Copyright (c) 2026, huda and contributors
 """UG Material Request — material a site needs, asked for by its Project Manager once they have
 approved the site. Draft → Requested (Material Team told) → Ordered (a Material Order carries it)
@@ -309,6 +309,28 @@ def to_metres(qty, uom):
 	return qty * 1000 if (uom or "").strip().lower() in KM_UOMS else qty
 
 
+def spec_needs(site, s, extra):
+	"""2026-12-29: user - material request from the Route Spec (UG Settings -> Route Specs, by PO item code). Metres /
+	numbers the site needs per item group: Duct = PO civil length x No of Ducts (no spec found: 1 duct; Aerial: 0),
+	Cable = PO optical length, both + extra %; chambers = the site's No of Chambers of UG Settings -> Chamber Item
+	(not set: no chamber line). Also the item to use per group: the spec's Cable Type when a cable item has that name."""
+	spec = frappe.db.get_value("UG Site", site, ["spec_item_code", "spec_ducts", "spec_cable_type", "spec_chambers"],
+	                           as_dict=True) or frappe._dict()
+	more = 1 + flt(extra) / 100
+	ducts = cint(spec.spec_ducts) if spec.spec_item_code else 1  # 2026-12-29: no item code matched - as before
+	need = {"Duct": flt(s.po_civil_length) * ducts * more, "Cable": flt(s.po_optical_length) * more}
+	prefer = {}
+	cable = (spec.spec_cable_type or "").strip()
+	if cable and frappe.db.exists("UG Material Item", {"name": cable, "item_group": "Cable"}):
+		prefer["Cable"] = cable  # 2026-12-29: e.g. 96F
+	chamber = get_setting("chamber_item")
+	group = chamber and frappe.db.get_value("UG Material Item", chamber, "item_group")
+	if group and group not in need and cint(spec.spec_chambers):
+		need[group] = cint(spec.spec_chambers)  # 2026-12-29: Nos, no extra %
+		prefer[group] = chamber
+	return need, prefer
+
+
 def auto_material_request(site):
 	"""A Draft request for what the PO lengths (+ extra %) still need beyond what was already asked
 	for on the site's requests. An open Draft made by the system is updated instead of a new one."""
@@ -328,7 +350,7 @@ def auto_material_request(site):
 	if s.project_manager and s.pm_approval_status not in ("In Progress", "Closed"):
 		return None
 	extra = flt(setting("material_extra_percent", 2))
-	need = {"Duct": flt(s.po_civil_length) * (1 + extra / 100), "Cable": flt(s.po_optical_length) * (1 + extra / 100)}
+	need, prefer = spec_needs(site, s, extra)  # 2026-12-29: duct x ducts, the spec's cable, chambers
 	rows = frappe.db.sql(
 		"""select r.name, r.status, r.auto_created, i.item, i.qty, m.item_group, m.uom
 		from `tabUG Material Request Item` i join `tabUG Material Request` r on r.name = i.parent
@@ -349,15 +371,15 @@ def auto_material_request(site):
 		short = metres - asked.get(group, 0)
 		if short < 1:
 			continue
-		item = used_item.get(group) or frappe.db.get_value("UG Material Item", {"item_group": group}, "name",
-		                                                   order_by="creation asc")
+		item = used_item.get(group) or prefer.get(group) or frappe.db.get_value(  # 2026-12-29: + the spec's item
+			"UG Material Item", {"item_group": group}, "name", order_by="creation asc")
 		if not item:
 			continue
 		uom = frappe.db.get_value("UG Material Item", item, "uom")
 		lines.append({"item": item, "qty": flt(to_item_units(short, uom), 3), "uom": uom})
 	if not lines:
 		return None
-	note = _("Made by the system from the PO lengths (+{0}% extra).").format(f"{extra:g}")
+	note = _("Made by the system from the PO lengths and Route Spec (+{0}% extra).").format(f"{extra:g}")  # 2026-12-29
 	try:
 		if draft:
 			doc = frappe.get_doc("UG Material Request", draft)

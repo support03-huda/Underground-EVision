@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (T&D is worked out by the system from the Start / End photo GPS; 2026-12-11: a replaced / removed photo is kept in Photo History with the PM's remark then)
+# Last edited: 2026-12-29  (chambers planned (site Route Spec) / so far shown, orange warning when over the plan; 2026-12-16: T&D is worked out by the system from the Start / End photo GPS; 2026-12-11: a replaced / removed photo is kept in Photo History with the PM's remark then)
 # Copyright (c) 2026, huda and contributors
 """UG Daily Progress — what the field team finished on one site in one day.
 
@@ -8,7 +8,7 @@ progress counts in the site's T&D / Blowing totals (and so in vendor billing). A
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt, getdate, now_datetime, today
+from frappe.utils import cint, flt, getdate, now_datetime, today  # 2026-12-29: + cint
 
 from underground.underground.doctype.ug_site.ug_site import refresh_site
 from underground.utils import can
@@ -54,6 +54,7 @@ class UGDailyProgress(Document):
 		self.keep_photo_history()  # 2026-12-11: before the status changes below
 		self.check_approval()  # 2026-11-28
 		self.check_cable_at_site()  # 2026-12-04
+		self.check_chambers()  # 2026-12-29: against the site's Route Spec
 
 	def set_td_from_photos(self):
 		"""2026-12-16: user's rule - T&D is counted by the system, not typed: the distance between the GPS of the day's
@@ -95,6 +96,21 @@ class UGDailyProgress(Document):
 			                  "Check the material sent to the site.").format(flt(blown_m, 1), flt(cable_m, 1),
 			                                                                 flt(blown_m - cable_m, 1)),
 			                indicator="orange", title=_("More Cable Than Received"))
+
+	def check_chambers(self):
+		"""2026-12-29: user - DPR check against the Route Spec. Chambers planned = the site's No of Chambers (item code
+		spacing over the distance); so far = approved DPRs + this one. Over the plan is a warning, not stopped (the
+		route may have changed)."""
+		planned = cint(frappe.db.get_value("UG Site", self.ug_site, "spec_chambers"))
+		done = sum(cint(c) for c in frappe.get_all("UG Daily Progress", filters={"ug_site": self.ug_site,
+		           "approval_status": "Approved", "name": ("!=", self.name)}, pluck="chambers"))
+		self.chambers_planned = planned
+		self.chambers_so_far = done + cint(self.chambers)
+		if planned and self.chambers_so_far > planned and cint(self.chambers) and self.has_value_changed("chambers"):
+			frappe.msgprint(_("Chambers so far are {0}, but the site needs {1} as per its Route Spec ({2} more). "
+			                  "Check the count, or the site's length / item code.").format(
+				self.chambers_so_far, planned, self.chambers_so_far - planned),
+				indicator="orange", title=_("More Chambers Than Planned"))
 
 	def keep_photo_history(self):
 		"""2026-12-11: user's ask - after a reject, the retaken photo replaced the old one and the old one was lost. A

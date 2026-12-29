@@ -155,3 +155,5 @@ underground.patches.ageing_from_kmz_date
 underground.patches.old_site_free_entry
 # 2026-12-28: District column taken off the UG Site list (shared and per-user list settings)
 underground.patches.remove_district_list_column
+# 2026-12-29: UG Settings -> Route Specs - ducts / cable / chamber spacing by PO item code (Airtel table)
+underground.patches.route_specs_defaults

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-28  (Old Site (data entry) ticked: every step order / lock / approval rule off - data typed anywhere; approval cards name the PM / Supervisor / COO, not the employee ID; length extension: only a warning - nothing refused, no stage hold; auto tick (editable) only once a PO is attached; a new PO attached (Revised / Length Extension) restarts the ageing from Day 0 when the user continues the pop-up; site ageing: Day 0 = KMZ Received Date, 0 until the KMZ comes - the KMZ wait still from the PO date; Job ID Received Date: today when the Job ID is entered (Old Site: typed); 2026-12-26: Quality Patch PO with a CWIP ID per line: one UG Site per CWIP (pop-up with the Node ID typed), the site found on revised / Mobilization POs by its Node ID or CWIP ID; Job ID Approval Status removed - a Job ID entered is done; survey photos far from the KMZ never stop the survey (setting removed): the PM gets a bell alert and sees them in Pending Approvals; LA: Old PO + LA PO = Final Amount on the PO tab; BB IBD line naming the nodes = their IBD: shared out between the node sites like T&D, IBD Included ticked; BB = one UG Site per node like LM: same PO and same KMZ - a KMZ attached on one BB site goes to all the sites of that PO, each takes its node's LM Path + an equal share of the main route (PO metres too), same tapping point = Ring; single-site Node Points removed; PO End Date = PO Date + UG Settings -> PO End Date: Days After PO Date (180); BB Post-Survey KMZ: the route survey length from its main route, each node's survey length from its LM Path; BB Node Points: one survey row per node of a BB route site - KMZ tapping / tower points, tapping and tower photos with GPS, node survey length; site survey length = route + nodes; Survey Done needs every node; a node's survey length becomes its PO line metres, the Route line takes the rest; length extension holds the stage only from UG Settings -> Length Extension Holds From (default Execution) - the LA PO comes after the survey; BB route PO: one site named after the route, the nodes of its lines picked with metres - one PO line per node, the rest of each PO line on a Route line; node metres from the KMZ LM Paths; 2026-12-24: Post-Survey KMZ longer than the PO: saved, then Length Extension asked on the form - the form could not show it before; Cable Laid section removed from the Material tab - consumed comes from the Material Reco / stock entries only; vendor assignment needs no approval: not locked, not on the Assignments board, its status fields hidden; 2026-12-26: Old Site (data entry): no date filled with today - the real dates are typed, so the ageing is the real one; 2026-12-24: survey photos far from the KMZ no longer refused / hold the survey unless UG Settings says so; Survey SPOC (Airtel), Airtel Project Engineer, Airtel Node Type dropdown; Job ID Mapping Status and Airtel Compliance Status removed; Add Punch Points takes the Sub-Category; Length Extension PO attached on its own (PO tab), it resets the T&D scope to the new PO length; Revised PO button no longer takes a length change; Length Extension Required editable: the system ticks it when the route goes over the PO, a hand tick / untick is kept; 2026-12-22: ROW Required set to Yes when the survey lists ROW authorities; KMZ Received read-only: ticked when a KMZ is attached, unticked when it is removed; 2026-12-21: release / FF1 refused while the stage is on hold; execution start date from the first approved DPR; Admin sees every survey's PM step in Pending Approvals; PO / Mobilization PO / revised PO only as the UG Settings -> PO File Types (PDF / Word); 2026-12-19: Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
+# Last edited: 2026-12-29  (Route Spec from the PO item code: ducts, cable, chamber spacing and chambers for the distance - UG Settings -> Route Specs; chambers done from approved DPRs; orange warning when the length is outside the item code's range; 2026-12-28: Old Site (data entry) ticked: every step order / lock / approval rule off - data typed anywhere; approval cards name the PM / Supervisor / COO, not the employee ID; length extension: only a warning - nothing refused, no stage hold; auto tick (editable) only once a PO is attached; a new PO attached (Revised / Length Extension) restarts the ageing from Day 0 when the user continues the pop-up; site ageing: Day 0 = KMZ Received Date, 0 until the KMZ comes - the KMZ wait still from the PO date; Job ID Received Date: today when the Job ID is entered (Old Site: typed); 2026-12-26: Quality Patch PO with a CWIP ID per line: one UG Site per CWIP (pop-up with the Node ID typed), the site found on revised / Mobilization POs by its Node ID or CWIP ID; Job ID Approval Status removed - a Job ID entered is done; survey photos far from the KMZ never stop the survey (setting removed): the PM gets a bell alert and sees them in Pending Approvals; LA: Old PO + LA PO = Final Amount on the PO tab; BB IBD line naming the nodes = their IBD: shared out between the node sites like T&D, IBD Included ticked; BB = one UG Site per node like LM: same PO and same KMZ - a KMZ attached on one BB site goes to all the sites of that PO, each takes its node's LM Path + an equal share of the main route (PO metres too), same tapping point = Ring; single-site Node Points removed; PO End Date = PO Date + UG Settings -> PO End Date: Days After PO Date (180); BB Post-Survey KMZ: the route survey length from its main route, each node's survey length from its LM Path; BB Node Points: one survey row per node of a BB route site - KMZ tapping / tower points, tapping and tower photos with GPS, node survey length; site survey length = route + nodes; Survey Done needs every node; a node's survey length becomes its PO line metres, the Route line takes the rest; length extension holds the stage only from UG Settings -> Length Extension Holds From (default Execution) - the LA PO comes after the survey; BB route PO: one site named after the route, the nodes of its lines picked with metres - one PO line per node, the rest of each PO line on a Route line; node metres from the KMZ LM Paths; 2026-12-24: Post-Survey KMZ longer than the PO: saved, then Length Extension asked on the form - the form could not show it before; Cable Laid section removed from the Material tab - consumed comes from the Material Reco / stock entries only; vendor assignment needs no approval: not locked, not on the Assignments board, its status fields hidden; 2026-12-26: Old Site (data entry): no date filled with today - the real dates are typed, so the ageing is the real one; 2026-12-24: survey photos far from the KMZ no longer refused / hold the survey unless UG Settings says so; Survey SPOC (Airtel), Airtel Project Engineer, Airtel Node Type dropdown; Job ID Mapping Status and Airtel Compliance Status removed; Add Punch Points takes the Sub-Category; Length Extension PO attached on its own (PO tab), it resets the T&D scope to the new PO length; Revised PO button no longer takes a length change; Length Extension Required editable: the system ticks it when the route goes over the PO, a hand tick / untick is kept; 2026-12-22: ROW Required set to Yes when the survey lists ROW authorities; KMZ Received read-only: ticked when a KMZ is attached, unticked when it is removed; 2026-12-21: release / FF1 refused while the stage is on hold; execution start date from the first approved DPR; Admin sees every survey's PM step in Pending Approvals; PO / Mobilization PO / revised PO only as the UG Settings -> PO File Types (PDF / Word); 2026-12-19: Every Step roles: survey PM step and 'entered by X only' fields; Material tab takes the submitted reco's consumed / wastage / recover per item; punch point FF1 status removed; ROW length / rate / amount once per site; survey approval in two steps: the site's PM, then the COO; survey photo too far from the KMZ: refused, and the survey cannot be marked Done; survey details only by the assigned survey person - the PM plans and assigns; PM / Supervisor / Vendor locked once sent for approval - changeable only after a rejection; Total Projected ROW Cost and Budget Status from the ROW tab; ROW flow: ROW table rules in underground.row, ROW Budget & Payments totals, ROW status Rejected; 2026-12-14: PM / Supervisor are Employees; FTV removed - not in the UG flow; stage waits while approvals / alerts are open; ROW Application removed: the ROW table holds the documents - permission letter ticks Permission Received, demand note fills its received date; survey approval by the COO without edit rights on the survey; stage waits for the approved survey; survey Start / End Point Photo with GPS and KMZ distance flag; survey marked Done when length, end point and photos are in; final photo needed for OTDR Passed and may be added to a locked Execution; PO number on the PO lines as soon as the PO is read; PM assignment: Send for COO approval? on save, Not Sent status, COO assigning approves at once, rejection reason popup + Rejected list)
 # Copyright (c) 2026, huda and contributors
 """UG Site — one Airtel underground fiber site (node), from KMZ received (Day 0, 2026-12-28) to handover.
 
@@ -131,6 +131,7 @@ class UGSite(Document):
 		self.fill_from_mo_po()
 		self.standard_trench_depth = flt(get_setting("standard_trench_depth"))
 		self.update_rollups()
+		self.set_route_spec()  # 2026-12-29: ducts / cable / chambers from the PO item code
 		self.validate_gates()
 		self.check_length_extension()
 		self.sync_row_authorities()
@@ -677,6 +678,57 @@ class UGSite(Document):
 		self.set_pp_rollup()
 		self.set_billing()
 		self.set_stage()
+
+	def set_route_spec(self, warn=True):
+		"""2026-12-29: user - "read the item code and display the number of ducts ... and number of chambers as per the
+		distance". The UG Settings -> Route Specs row naming a PO item code of this site gives the town category, ducts,
+		cable and chamber spacing; a row For Work Type of this site (Quality Capex) gives its ducts / cable instead, the
+		spacing staying as per the town category. Chambers = distance / spacing, rounded up; the distance is the first
+		filled of UG Settings -> Chambers Counted On. Chambers done = approved DPRs. A distance outside the row's range
+		(e.g. an LM item on a 5 km route) is shown in Range Check and, when it newly goes outside, as an orange warning."""
+		import math
+
+		def codes(text):  # 2026-12-29: "A/B, C" -> {"A", "B", "C"}
+			return {c.strip().upper() for c in re.split(r"[,/\s]+", text or "") if c.strip()}
+
+		specs = [r for r in frappe.get_cached_doc("UG Settings").get("route_specs") or [] if not r.disabled]
+		mine = [(line.item_code or "").strip().upper() for line in self.po_lines
+		        if line.item_code and not line.superseded and line.scope != "Mobilization"]  # 2026-12-29: work lines
+		row, code = next(((r, c) for c in mine for r in specs if c in codes(r.item_codes)), (None, None))
+		extra = next((r for r in specs if r.work_type and r.work_type == self.work_type), None)  # 2026-12-29: Quality Capex
+		before_check = self.spec_range_check  # 2026-12-29: warn only when it newly goes outside the range
+		for f in ("item_code", "town_category", "route_type", "range", "ducts", "cable_type", "chamber_spacing",
+		          "distance", "chambers", "chambers_done", "range_check"):
+			self.set("spec_" + f, None)  # 2026-12-29: cleared, then filled from the rows found
+		if not row:
+			return
+		self.spec_item_code = code
+		self.spec_town_category = row.town_category
+		self.spec_route_type = row.route_type
+		self.spec_range = row.range_km
+		self.spec_ducts = cint(extra.ducts if extra and extra.ducts else row.ducts)
+		self.spec_cable_type = (extra.cable_type if extra and extra.cable_type else row.cable_type)
+		self.spec_chamber_spacing = cint(row.chamber_spacing)
+		fields = [f.strip() for f in (get_setting("chamber_length_fields") or "").split(",") if f.strip()]
+		self.spec_distance = next((flt(self.get(f)) for f in fields if self.meta.get_field(f) and flt(self.get(f))), 0)
+		if self.spec_chamber_spacing and self.spec_distance:
+			self.spec_chambers = math.ceil(self.spec_distance / self.spec_chamber_spacing)  # 2026-12-29: rounded up
+		if not self.is_new():  # 2026-12-29: chambers the site team finished, approved by the PM
+			self.spec_chambers_done = cint(sum(cint(c) for c in frappe.get_all(
+				"UG Daily Progress", filters={"ug_site": self.name, "approval_status": "Approved"}, pluck="chambers")))
+		km = flt(self.spec_distance) / 1000  # 2026-12-29: the row's range is in km
+		if self.work_type == get_setting("bb_work_type") and self.po_number:  # 2026-12-29: BB - the whole route of the PO
+			km += sum(flt(x) for x in frappe.get_all("UG Site", filters={"po_number": self.po_number, "name": ("!=", self.name),
+			          "work_type": self.work_type}, pluck="spec_distance")) / 1000  # 2026-12-29: the other node sites' share
+		low, high = flt(row.range_from_km), flt(row.range_to_km)  # 2026-12-29: 0 = no limit on that side
+		if km and (low and km < low or high and km > high):
+			self.spec_range_check = _("Outside range: {0} km, {1} {2} is {3} km").format(
+				flt(km, 2), row.town_category, row.route_type or "", row.range_km)
+			if warn and self.spec_range_check != before_check:
+				frappe.msgprint(_("{0}. Check the PO item code, or whether a Length Extension is needed.").format(
+					self.spec_range_check), indicator="orange", title=_("Length Outside the Item Code's Range"))
+		elif km:
+			self.spec_range_check = _("Within range")
 
 	def set_po_totals(self):
 		"""Superseded lines (replaced by a later PO) are left out; Mobilization lines make the MO amount."""
@@ -1470,6 +1522,7 @@ def refresh_site(site):
 		return
 	doc = frappe.get_doc("UG Site", site)
 	doc.update_rollups()
+	doc.set_route_spec(warn=False)  # 2026-12-29: chambers done from the DPRs; no pop-up on another form
 	doc.db_update()
 	# The round tracker is rebuilt on every refresh.
 	frappe.db.delete("UG PP Round", {"parent": doc.name, "parenttype": "UG Site"})

@@ -85,6 +85,20 @@
   "po_civil_length",
   "cb_po4",
   "po_optical_length",
+  "sec_route_spec",
+  "spec_item_code",
+  "spec_town_category",
+  "spec_route_type",
+  "spec_range",
+  "cb_spec1",
+  "spec_ducts",
+  "spec_cable_type",
+  "cb_spec2",
+  "spec_chamber_spacing",
+  "spec_distance",
+  "spec_chambers",
+  "spec_chambers_done",
+  "spec_range_check",
   "sec_po_history",
   "po_history",
   "tab_kmz",
@@ -1011,6 +1025,97 @@
    "read_only": 1,
    "no_copy": 1,
    "permlevel": 1
+  },
+  {
+   "fieldname": "sec_route_spec",
+   "fieldtype": "Section Break",
+   "label": "Route Spec (from PO Item Code)",
+   "depends_on": "eval:doc.spec_item_code"
+  },
+  {
+   "fieldname": "spec_item_code",
+   "fieldtype": "Data",
+   "label": "Item Code",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "spec_town_category",
+   "fieldtype": "Data",
+   "label": "Town Category",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "spec_route_type",
+   "fieldtype": "Data",
+   "label": "Type",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "spec_range",
+   "fieldtype": "Data",
+   "label": "Range (Km)",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_spec1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "spec_ducts",
+   "fieldtype": "Int",
+   "label": "No of Ducts",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "spec_cable_type",
+   "fieldtype": "Data",
+   "label": "Cable Type",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_spec2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "spec_chamber_spacing",
+   "fieldtype": "Int",
+   "label": "Chamber Spacing (m)",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "spec_distance",
+   "fieldtype": "Float",
+   "label": "Distance (m)",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "spec_chambers",
+   "fieldtype": "Int",
+   "label": "No of Chambers",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "spec_chambers_done",
+   "fieldtype": "Int",
+   "label": "Chambers Done (approved DPRs)",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "spec_range_check",
+   "fieldtype": "Data",
+   "label": "Range Check",
+   "read_only": 1,
+   "no_copy": 1
   },
   {
    "fieldname": "sec_po_history",
@@ -3532,7 +3637,7 @@
    "link_fieldname": "ug_site"
   }
  ],
- "modified": "2026-12-29 00:10:00.000000",
+ "modified": "2026-12-29 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Site",

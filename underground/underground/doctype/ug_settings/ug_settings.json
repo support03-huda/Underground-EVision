@@ -16,6 +16,10 @@
   "field_formats",
   "date_rules",
   "required_rules",
+  "sec_route_specs",
+  "route_specs",
+  "chamber_length_fields",
+  "chamber_item",
   "sec_depth",
   "standard_trench_depth",
   "photo_max_distance_km",
@@ -960,6 +964,29 @@
    "options": "UG Required Rule"
   },
   {
+   "fieldname": "sec_route_specs",
+   "fieldtype": "Section Break",
+   "label": "Route Specs (Ducts / Cable / Chambers by PO Item Code)",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "route_specs",
+   "fieldtype": "Table",
+   "label": "Route Specs",
+   "options": "UG Route Spec"
+  },
+  {
+   "fieldname": "chamber_length_fields",
+   "fieldtype": "Data",
+   "label": "Chambers Counted On (site length fields, first filled)"
+  },
+  {
+   "fieldname": "chamber_item",
+   "fieldtype": "Link",
+   "label": "Chamber Item (Material Request)",
+   "options": "UG Material Item"
+  },
+  {
    "fieldname": "sec_my_work",
    "fieldtype": "Section Break",
    "label": "Site Form",
@@ -1426,7 +1453,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-28 23:50:00.000000",
+ "modified": "2026-12-29 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

@@ -1,0 +1,96 @@
+{
+ "actions": [],
+ "creation": "2026-12-29 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "editable_grid": 1,
+ "istable": 1,
+ "field_order": [
+  "town_category",
+  "route_type",
+  "range_km",
+  "range_from_km",
+  "range_to_km",
+  "chamber_spacing",
+  "ducts",
+  "cable_type",
+  "item_codes",
+  "work_type",
+  "disabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "town_category",
+   "fieldtype": "Data",
+   "label": "Town Category",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "route_type",
+   "fieldtype": "Data",
+   "label": "Type",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "range_km",
+   "fieldtype": "Data",
+   "label": "Range (Km)",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "range_from_km",
+   "fieldtype": "Float",
+   "label": "Range From (Km)"
+  },
+  {
+   "fieldname": "range_to_km",
+   "fieldtype": "Float",
+   "label": "Range To (Km, 0 = no limit)"
+  },
+  {
+   "fieldname": "chamber_spacing",
+   "fieldtype": "Int",
+   "label": "Chamber Spacing (m)",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "ducts",
+   "fieldtype": "Int",
+   "label": "No of Ducts",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cable_type",
+   "fieldtype": "Data",
+   "label": "Cable Type",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "item_codes",
+   "fieldtype": "Small Text",
+   "label": "Item Codes",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "work_type",
+   "fieldtype": "Link",
+   "label": "For Work Type",
+   "options": "UG Work Type"
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled"
+  }
+ ],
+ "modified": "2026-12-29 13:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Underground",
+ "name": "UG Route Spec",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

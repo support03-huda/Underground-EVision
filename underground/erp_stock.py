@@ -1,4 +1,4 @@
-# Last edited: 2026-12-28  (Contractor / Team hidden; Outward Received By = the site's Project Manager, filled by the system; Outward Material Approved By always by the system: the linked request's approver, else the site's latest approved request, else the material person making it; Stock Entry Used For hidden on Inward / Outward - shown on an Issue and on a Return to Store; 2026-12-26: boot: slab colours; highlight colour, the Execution slabs; LA Final Amount colour; 2026-12-24: Cable Laid table removed from the site - no cable issues posted from it; 2026-12-21: no system draft Material Request once the PM has made one by hand; Material Approved By on a transfer filled from the approver of its Material Request; boot: E-Invoice Document Type for the invoice form; 2026-12-19: one open Material Request per site - the system's draft is replaced by a hand-made one, dropped when no longer needed, the site's button opens the open draft; ug_site_material_from - forms with the Go to Site Material Tab button (UG Settings); Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
+# Last edited: 2026-12-29  (auto Material Request from the site's Route Spec - duct x ducts, the spec's cable, chambers; 2026-12-28: Contractor / Team hidden; Outward Received By = the site's Project Manager, filled by the system; Outward Material Approved By always by the system: the linked request's approver, else the site's latest approved request, else the material person making it; Stock Entry Used For hidden on Inward / Outward - shown on an Issue and on a Return to Store; 2026-12-26: boot: slab colours; highlight colour, the Execution slabs; LA Final Amount colour; 2026-12-24: Cable Laid table removed from the site - no cable issues posted from it; 2026-12-21: no system draft Material Request once the PM has made one by hand; Material Approved By on a transfer filled from the approver of its Material Request; boot: E-Invoice Document Type for the invoice form; 2026-12-19: one open Material Request per site - the system's draft is replaced by a hand-made one, dropped when no longer needed, the site's button opens the open draft; ug_site_material_from - forms with the Go to Site Material Tab button (UG Settings); Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -812,7 +812,9 @@ def erp_auto_material_request(site):
 		drop_auto_draft(site)  # 2026-12-19: PM not on the site (yet / any more) - no system draft
 		return None
 	extra = flt(setting("material_extra_percent", 2))
-	need = {"Duct": flt(s.po_civil_length) * (1 + extra / 100), "Cable": flt(s.po_optical_length) * (1 + extra / 100)}
+	from underground.underground.doctype.ug_material_request.ug_material_request import spec_needs
+
+	need, prefer = spec_needs(site, s, extra)  # 2026-12-29: duct x ducts, the spec's cable, chambers
 	groups = item_groups()
 	uoms = dict(frappe.get_all("UG Material Item", fields=["name", "uom"], as_list=True))
 	rows = frappe.db.sql(
@@ -845,7 +847,7 @@ def erp_auto_material_request(site):
 			continue
 		# 2026-12-04: test run 2 - the request took the first item of the group ("Optical Fiber Cable"), which the stores
 		# do not have, so the PM changed it by hand every time. Now: the item the stores hold most of, else the first.
-		item = (used_item.get(group) or stocked_item(group)
+		item = (used_item.get(group) or prefer.get(group) or stocked_item(group)  # 2026-12-29: + the spec's item
 		        or frappe.db.get_value("UG Material Item", {"item_group": group}, "name", order_by="creation asc"))
 		if not item:
 			continue
