@@ -1,4 +1,4 @@
-// Last edited: 2026-12-28  (Financially Closed sites flagged - own pill, colour from UG Settings; Upload POs: District hidden - removed from the PO; earlier edit 2026-12-01)
+// Last edited: 2026-12-30  (PO Receipt Date / SLD Prepared removed from the form flow; Financially Closed sites flagged - own pill, colour from UG Settings; Upload POs: District hidden - removed from the PO; earlier edit 2026-12-01)
 // Copyright (c) 2026, huda and contributors
 
 // UG Site list: the current stage as a coloured pill (red when past its SLA) and the 180-day clock
@@ -42,8 +42,7 @@ function ug_bulk_po_upload(list) {
 	const d = new frappe.ui.Dialog({
 		title: __("Upload POs (Bulk)"),
 		fields: [
-			{ fieldname: "po_receipt_date", fieldtype: "Date", label: __("PO Receipt Date"), reqd: 1, default: frappe.datetime.get_today() },
-			{ fieldname: "cb", fieldtype: "Column Break" },
+			// 2026-12-30: user - PO Receipt Date removed (the sites take today)
 			{ fieldname: "work_type", fieldtype: "Link", options: "UG Work Type", label: __("Work Type (when the PO does not show it)") },
 			// 2026-12-01: its Area Code (e.g. MH12) starts the new sites' Project IDs
 			{ fieldname: "district", fieldtype: "Link", options: "UG District", label: __("District"), hidden: 1 },  // 2026-12-28: user - "remove district from the PO"
@@ -71,7 +70,7 @@ function ug_bulk_po_upload(list) {
 			frappe.show_progress(__("Reading POs"), i, urls.length, file_url.split("/").pop());
 			try {
 				const r = await frappe.xcall("underground.underground.doctype.ug_site.ug_site.create_sites_from_po",
-					{ file_url, po_receipt_date: values.po_receipt_date, work_type: values.work_type, district: values.district });
+					{ file_url, work_type: values.work_type, district: values.district });  // 2026-12-30: no PO Receipt Date - today
 				done.push({ file_url, ok: true, r });
 			} catch (e) {
 				done.push({ file_url, ok: false, error: (e && e.message) || __("Could not read") });

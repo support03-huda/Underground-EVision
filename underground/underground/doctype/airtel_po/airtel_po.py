@@ -1,4 +1,4 @@
-# Last edited: 2026-12-26 (Quality Patch: a CWIP key finds the site with that CWIP ID; PO lines keep the CWIP ID; 2026-12-21: PO file only as UG Settings -> PO File Types (PDF / Word); 2026-12-10: site PO lines keep CGST / SGST / IGST / SAC / GBPA)
+# Last edited: 2026-12-30 (find_site prefers the main site over its extra jobs (same Node ID); PO End Date left blank - not taken from the Need By dates; 2026-12-26: Quality Patch: a CWIP key finds the site with that CWIP ID; PO lines keep the CWIP ID; 2026-12-21: PO file only as UG Settings -> PO File Types (PDF / Word); 2026-12-10: site PO lines keep CGST / SGST / IGST / SAC / GBPA)
 # Copyright (c) 2026, huda and contributors
 """Airtel PO — one Airtel purchase order. Attaching its PDF fills the header and lines
 (`read_po_file`); Create / Update Sites pushes the lines onto the UG Sites they name, creating
@@ -90,7 +90,8 @@ def find_site(node_id):
 	"""The UG Site with this Node ID; failing that, one whose Node ID contains it (e.g. 'LOK2455/ROM912/MA265')."""
 	if not node_id:
 		return None
-	exact = frappe.db.get_value("UG Site", {"node_id": node_id})
+	exact = (frappe.db.get_value("UG Site", {"node_id": node_id, "parent_site": ["is", "not set"]})  # 2026-12-30: main site first
+	         or frappe.db.get_value("UG Site", {"node_id": node_id}))
 	if exact:
 		return exact
 	if is_cwip_key(node_id):  # 2026-12-26: a Quality Patch line's key is its CWIP ID - the site with that CWIP
@@ -225,8 +226,7 @@ def apply_to_sites(name):
 		site.po_receipt_date = site.po_receipt_date or po.po_receipt_date
 		site.po_start_date = site.po_start_date or po.po_date
 		need_by = [line.need_by for line in lines if line.need_by]
-		if need_by:
-			site.po_end_date = max(need_by)
+		# 2026-12-30: user - PO End Date left blank (was the latest Need By date)
 		site.po_copy = site.po_copy or po.po_file
 		cwip = next((line.cwip_id for line in lines if line.cwip_id), None)
 		site.cwip_id = site.cwip_id or cwip

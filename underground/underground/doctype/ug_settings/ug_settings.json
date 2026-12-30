@@ -70,6 +70,8 @@
   "po_file_types",
   "bb_min_nodes",
   "bb_work_type",
+  "bb_route_site",
+  "bb_route_site_prefix",
   "le_hold_from_stage",
   "po_end_days",
   "ring_tap_distance_m",
@@ -551,6 +553,17 @@
    "fieldtype": "Link",
    "label": "BB PO: Work Type",
    "options": "UG Work Type"
+  },
+  {
+   "fieldname": "bb_route_site",
+   "fieldtype": "Check",
+   "label": "BB PO: Add a Route Site (last node to the tapping point)"
+  },
+  {
+   "fieldname": "bb_route_site_prefix",
+   "fieldtype": "Data",
+   "label": "BB PO: Route Site Node ID Prefix",
+   "depends_on": "bb_route_site"
   },
   {
    "fieldname": "le_hold_from_stage",
@@ -1453,7 +1466,7 @@
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-29 13:00:00.000000",
+ "modified": "2026-12-30 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Underground",
  "name": "UG Settings",

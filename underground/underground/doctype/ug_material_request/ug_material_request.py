@@ -1,4 +1,4 @@
-# Last edited: 2026-12-29  (auto request from the site's Route Spec: duct = length x ducts, the spec's cable item, chambers)
+# Last edited: 2026-12-30  (ducts typed on a site with no item code row also used; 2026-12-29: auto request from the site's Route Spec: duct = length x ducts, the spec's cable item, chambers)
 # Copyright (c) 2026, huda and contributors
 """UG Material Request — material a site needs, asked for by its Project Manager once they have
 approved the site. Draft → Requested (Material Team told) → Ordered (a Material Order carries it)
@@ -317,7 +317,7 @@ def spec_needs(site, s, extra):
 	spec = frappe.db.get_value("UG Site", site, ["spec_item_code", "spec_ducts", "spec_cable_type", "spec_chambers"],
 	                           as_dict=True) or frappe._dict()
 	more = 1 + flt(extra) / 100
-	ducts = cint(spec.spec_ducts) if spec.spec_item_code else 1  # 2026-12-29: no item code matched - as before
+	ducts = cint(spec.spec_ducts) if spec.spec_item_code or cint(spec.spec_ducts) else 1  # 2026-12-30: + typed ducts; nothing - 1 as before
 	need = {"Duct": flt(s.po_civil_length) * ducts * more, "Cable": flt(s.po_optical_length) * more}
 	prefer = {}
 	cable = (spec.spec_cable_type or "").strip()

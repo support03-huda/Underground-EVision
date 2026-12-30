@@ -1,4 +1,4 @@
-# Last edited: 2026-12-24  (no 'Vendor approval pending' alert - the vendor approves nothing; 2026-12-26: no overdue / punch point alerts for Old Site (data entry); 2026-12-12: ROW Application removed: its daily ageing / follow-up / work window / BG alerts gone)
+# Last edited: 2026-12-30  (SLD / Chainage fields removed - see 2026-12-30 comments; no 'Vendor approval pending' alert - the vendor approves nothing; 2026-12-26: no overdue / punch point alerts for Old Site (data entry); 2026-12-12: ROW Application removed: its daily ageing / follow-up / work window / BG alerts gone)
 # Copyright (c) 2026, huda and contributors
 """Nightly job: recalculate ageing (it changes every day without anyone saving) and send the
 UG alerts — one digest per person by email plus an in-app notification."""
@@ -104,7 +104,7 @@ def site_alerts(digest):
 			"site_ageing",
 			"kmz_overdue",
 			"site_feasibility",
-			"airtel_works_upload_status",
+			"sld_file",  # 2026-12-30: was Airtel Works Upload Status (removed) - the SLD file decides
 			"cwip_id",
 			"current_stage",
 			"stage_overdue",
@@ -141,12 +141,12 @@ def site_alerts(digest):
 		if (
 			ageing > feasibility_due
 			and site.site_feasibility == "Feasible"
-			and site.airtel_works_upload_status in (None, "", "Pending", "Rework")
+			and not site.sld_file  # 2026-12-30: SLD not attached (Airtel Works Upload Status removed)
 		):
 			digest.add(
 				[site.pm_user, *back_office],
 				"SLD upload overdue",
-				f"{link}: SLD / photos not accepted on Airtel Works by day {ageing}",
+				f"{link}: SLD not attached by day {ageing}",  # 2026-12-30
 			)
 		if ageing > cwip_due and not site.cwip_id and site.site_feasibility != "Not Feasible":
 			digest.add(back_office, "CWIP missing", f"{link}: no CWIP ID on day {ageing}")

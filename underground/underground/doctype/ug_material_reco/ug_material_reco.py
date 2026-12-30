@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (submit / cancel refresh the site's Material tab - consumed, wastage, recover per item; 2026-12-15: approval mail attached after Submit approves the reco; 2026-12-11: lines fill on the new form before save; Save -> Submit, then Send to Airtel)
+# Last edited: 2026-12-30  (Excel numbers without decimal point / .000 for whole numbers (user); 2026-12-16: submit / cancel refresh the site's Material tab - consumed, wastage, recover per item; 2026-12-15: approval mail attached after Submit approves the reco; 2026-12-11: lines fill on the new form before save; Save -> Submit, then Send to Airtel)
 # Copyright (c) 2026, huda and contributors
 """UG Material Reco — Airtel's "Material Reco with Contractor" for one job, made by the system.
 
@@ -352,6 +352,14 @@ def header_cells(doc):
 	]
 
 
+def xl_format(v):
+	"""2026-12-30: user - "remove the decimal points with numbers, 000 comes": a whole number shows as 918 (not 918. or
+	918.000); a fraction keeps up to 3 places; a formula cell shows as Excel works it out."""
+	if isinstance(v, str):
+		return "General"  # 2026-12-30: formula - General shows 918 / 918.5, never a trailing point
+	return "#,##0" if flt(v) == int(flt(v)) else "#,##0.###"
+
+
 def fmt(v):
 	return "-" if not flt(v) else f"{flt(v):,.3f}".rstrip("0").rstrip(".")
 
@@ -436,7 +444,7 @@ def reco_xlsx(doc):
 		ws.cell(r, 2, label).alignment = Alignment(wrap_text=True)
 		for c, col in enumerate(cols, 3):
 			if style != "head":
-				ws.cell(r, c, flt(vals.get(col)) or None).number_format = "#,##0.###"
+				ws.cell(r, c, flt(vals.get(col)) or None).number_format = xl_format(flt(vals.get(col)))  # 2026-12-30
 		for c in range(1, last + 1):
 			cell = ws.cell(r, c)
 			cell.border = box
@@ -458,7 +466,8 @@ def reco_xlsx(doc):
 	ws.cell(r, 1, doc.node_id or "")
 	ws.cell(r, 2, doc.locator or "")
 	for c, col in enumerate(cols, 3):
-		ws.cell(r, c, flt({l.reco_column: l.recover for l in doc.lines}.get(col)) or None).number_format = "#,##0.###"
+		value = flt({l.reco_column: l.recover for l in doc.lines}.get(col))  # 2026-12-30: carry-forward balance
+		ws.cell(r, c, value or None).number_format = xl_format(value)  # 2026-12-30: no .000 / trailing point
 	ws.column_dimensions["A"].width = 7
 	ws.column_dimensions["B"].width = 48
 	for c in range(3, last + 1):
@@ -603,7 +612,7 @@ def mrs_xlsx(doc):
 			cell = ws.cell(r, c, v if v != 0 else None)
 			cell.border = box
 			if c >= 5:
-				cell.number_format = "#,##0.###"
+				cell.number_format = xl_format(v)  # 2026-12-30: no .000 / trailing point
 	r += 2
 	notes = ["Note :", "", "1) Please attach Signed Copy of OTDR reading Comprising Optical Length",
 	         "2) Invoice wise detail of material received & transferred to be attached."]

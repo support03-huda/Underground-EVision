@@ -157,3 +157,9 @@ underground.patches.old_site_free_entry
 underground.patches.remove_district_list_column
 # 2026-12-29: UG Settings -> Route Specs - ducts / cable / chamber spacing by PO item code (Airtel table)
 underground.patches.route_specs_defaults
+# 2026-12-30: Scan Barcode hidden on every stock / material form (user)
+underground.patches.hide_scan_barcode
+# 2026-12-30: Material Request - survey person -> PM -> material team (PM Review step)
+underground.patches.material_request_pm_review
+# 2026-12-30: BB PO - route site switched on (UG Settings)
+underground.patches.bb_route_site_on

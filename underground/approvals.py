@@ -1,4 +1,4 @@
-# Last edited: 2026-12-26  (survey card shows the survey photos taken far from the KMZ - the PM sees them before approving; 2026-12-24: vendor assignment needs no acceptance - not counted; 2026-12-21: Rejected tab only for Can Reassign Rejected roles; one Approve click finishes every level the same user may approve - ROW money COO + CFO, survey PM + COO; UG Settings switch to keep one level per click; 2026-12-17: sites to order material from Airtel once the Job ID comes; 2026-12-16: Vendor Work Orders to send / approve; punch points to verify for the PM / FF1 team (UG Settings -> Verify Punch Point); Material Requests: the material team approves / rejects (not submitted by the PM); surveys: PM step on own sites, then the COO; ROW money in Pending Approvals and the Approval Inbox; 2026-12-10: Approval Inbox: Rejected section - assignments rejected by the COO / PM with the reason; PM not sent to the COO as a To Do)
+# Last edited: 2026-12-30  (SLD / Chainage fields removed - see 2026-12-30 comments; survey card shows the survey photos taken far from the KMZ - the PM sees them before approving; 2026-12-24: vendor assignment needs no acceptance - not counted; 2026-12-21: Rejected tab only for Can Reassign Rejected roles; one Approve click finishes every level the same user may approve - ROW money COO + CFO, survey PM + COO; UG Settings switch to keep one level per click; 2026-12-17: sites to order material from Airtel once the Job ID comes; 2026-12-16: Vendor Work Orders to send / approve; punch points to verify for the PM / FF1 team (UG Settings -> Verify Punch Point); Material Requests: the material team approves / rejects (not submitted by the PM); surveys: PM step on own sites, then the COO; ROW money in Pending Approvals and the Approval Inbox; 2026-12-10: Approval Inbox: Rejected section - assignments rejected by the COO / PM with the reason; PM not sent to the COO as a To Do)
 # Copyright (c) 2026, huda and contributors
 """2026-12-03: "Pending for my approval" on the Underground home page (Custom HTML Block "UG Pending Approvals").
 
@@ -72,8 +72,13 @@ def get_pending():
 			if sites:
 				# 2026-12-16: the requester sends it; the material team approves it (underground.material_approval)
 				add(_("Material Requests to send for approval"), "Material Request",
-				    [["docstatus", "=", 0], ["ug_site", "in", sites], ["ug_approval_status", "not in", ["Pending Approval", "Approved"]]],
-				    [["docstatus", "=", 0]])
+				    [["docstatus", "=", 0], ["ug_site", "in", sites], ["ug_approval_status", "not in", ["Pending Approval", "Approved", "PM Review"]]],
+				    [["docstatus", "=", 0]])  # 2026-12-30: not those with the PM
+	if "UG Project Manager" in roles or admin:  # 2026-12-30: survey person's requests the PM checks first
+		pm_sites = frappe.get_all("UG Site", filters={} if admin else {"pm_user": user}, pluck="name")
+		if pm_sites and frappe.db.exists("DocType", "Material Request") and frappe.get_meta("Material Request").has_field("ug_approval_status"):
+			add(_("Material Requests to check (PM)"), "Material Request",
+			    [["docstatus", "=", 0], ["ug_site", "in", pm_sites], ["ug_approval_status", "=", "PM Review"]], [["docstatus", "=", 0]])
 	if can("roles_material_request_approve") and frappe.db.exists("DocType", "Material Request") \
 			and frappe.get_meta("Material Request").has_field("ug_approval_status"):  # 2026-12-16
 		add(_("Material Requests to approve"), "Material Request",
@@ -226,7 +231,7 @@ def inbox_items():
 			                   " · ".join(filter(None, [d.node_id, frappe.format(d.progress_date, {"fieldtype": "Date"})])),
 			                   f"{flt(d.td_km):g} km", [(_("Site"), d.ug_site), (_("Date"), frappe.format(d.progress_date, {"fieldtype": "Date"})),
 			                   (_("T&D"), f"{flt(d.td_km):g} km"), (_("Cable Blowing"), f"{flt(d.cable_blowing_km):g} km"),
-			                   (_("Chainage"), d.section_chainage), (_("Chambers"), d.chambers), (_("Vendor"), d.vendor)],
+			                   (_("Chambers"), d.chambers), (_("Vendor"), d.vendor)],  # 2026-12-30: Chainage removed (user)
 			                   ["approve", "reject", "send_back"]))
 	if can("roles_punch_point_verify"):  # 2026-12-16: PM / FF1 team (UG Settings)
 		for d in frappe.get_list("UG Punch Point", filters={"status": "Closed", "verification_status": "Pending Verification"},

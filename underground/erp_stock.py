@@ -1,4 +1,4 @@
-# Last edited: 2026-12-29  (auto Material Request from the site's Route Spec - duct x ducts, the spec's cable, chambers; 2026-12-28: Contractor / Team hidden; Outward Received By = the site's Project Manager, filled by the system; Outward Material Approved By always by the system: the linked request's approver, else the site's latest approved request, else the material person making it; Stock Entry Used For hidden on Inward / Outward - shown on an Issue and on a Return to Store; 2026-12-26: boot: slab colours; highlight colour, the Execution slabs; LA Final Amount colour; 2026-12-24: Cable Laid table removed from the site - no cable issues posted from it; 2026-12-21: no system draft Material Request once the PM has made one by hand; Material Approved By on a transfer filled from the approver of its Material Request; boot: E-Invoice Document Type for the invoice form; 2026-12-19: one open Material Request per site - the system's draft is replaced by a hand-made one, dropped when no longer needed, the site's button opens the open draft; ug_site_material_from - forms with the Go to Site Material Tab button (UG Settings); Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
+# Last edited: 2026-12-30  (Survey Team makes Material Requests (PM checks them first); auto Material Request from the VLC Warehouse Location; 2026-12-29: auto Material Request from the site's Route Spec - duct x ducts, the spec's cable, chambers; 2026-12-28: Contractor / Team hidden; Outward Received By = the site's Project Manager, filled by the system; Outward Material Approved By always by the system: the linked request's approver, else the site's latest approved request, else the material person making it; Stock Entry Used For hidden on Inward / Outward - shown on an Issue and on a Return to Store; 2026-12-26: boot: slab colours; highlight colour, the Execution slabs; LA Final Amount colour; 2026-12-24: Cable Laid table removed from the site - no cable issues posted from it; 2026-12-21: no system draft Material Request once the PM has made one by hand; Material Approved By on a transfer filled from the approver of its Material Request; boot: E-Invoice Document Type for the invoice form; 2026-12-19: one open Material Request per site - the system's draft is replaced by a hand-made one, dropped when no longer needed, the site's button opens the open draft; ug_site_material_from - forms with the Go to Site Material Tab button (UG Settings); Party Type lookup for the Accounts Receivable filters; default_store: Stock Settings or Company default warehouse (ERPNext 16.63); 2026-12-15: Stock Settings readable by the material roles - Outward permission fix; 2026-12-11: boot: Dashboard look / site form switch; print-after list sent to the forms; every Warehouse dropdown lists only the stores; extra warehouses removed; 2026-12-10: warehouse lists show only the stores; site warehouse set by the system; Return to Store; store stock for Material Request rows)
 # Copyright (c) 2026, huda and contributors
 """2026-11-23: ERPNext Stock for the UG material (phase 2).
 
@@ -803,7 +803,7 @@ def erp_auto_material_request(site):
 		return None
 	s = frappe.db.get_value("UG Site", site, ["current_stage", "final_ug_status", "is_mobilization", "site_feasibility",
 	                                          "po_civil_length", "po_optical_length", "project_manager", "pm_approval_status",
-	                                          "erp_project"], as_dict=True)
+	                                          "erp_project", "cwip_warehouse_location"], as_dict=True)  # 2026-12-30: + VLC warehouse
 	if (not s or s.is_mobilization or s.final_ug_status != "Active" or s.site_feasibility != "Feasible"
 			or s.current_stage in EARLY_STAGES):
 		drop_auto_draft(site)  # 2026-12-19: site no longer asks for material (completed, dropped ...) - no system draft left
@@ -862,9 +862,12 @@ def erp_auto_material_request(site):
 		doc = frappe.get_doc("Material Request", draft) if draft else frappe.get_doc({
 			"doctype": "Material Request", "material_request_type": "Material Transfer", "company": company(),
 			"transaction_date": nowdate(), "schedule_date": schedule, "ug_site": site, "ug_auto_created": 1, "set_warehouse": wh})
+		source = s.cwip_warehouse_location  # 2026-12-30: user - "the warehouse picked in VLC: material requested from there"
+		doc.set_from_warehouse = source or doc.get("set_from_warehouse")
 		doc.set("items", [])
 		for line in lines:
-			doc.append("items", {**line, "schedule_date": schedule, "warehouse": wh, "project": s.erp_project})
+			doc.append("items", {**line, "schedule_date": schedule, "warehouse": wh, "project": s.erp_project,
+			                     "from_warehouse": doc.set_from_warehouse})  # 2026-12-30: the VLC warehouse
 		doc.flags.ignore_permissions = True
 		doc.flags.ug_auto = True
 		doc.save()
@@ -970,7 +973,7 @@ def tidy_lists():
 # 2026-12-01: ERPNext's Material Request and Stock Entry carry the material work, so the client's role sheet is set on
 # them too (Custom DocPerm, as the Role Permission Manager would): E = make / submit, V = see, absent = no access.
 MATERIAL_PERMS = {
-	"Material Request": {"E": ["UG Project Manager", "UG Execution Team", "UG Admin"],
+	"Material Request": {"E": ["UG Project Manager", "UG Execution Team", "UG Admin", "UG Survey Team"],  # 2026-12-30: + Survey Team
 	                     "V": ["UG COO", "UG Management Representative", "UG Billing Invoicing", "UG MIS", "UG FF1 ATC",
 	                           "UG Material", "UG CFO", "UG Group Director", "UG Group Advisor"]},
 	"Stock Entry": {"E": ["UG MIS", "UG Material", "UG Admin"],

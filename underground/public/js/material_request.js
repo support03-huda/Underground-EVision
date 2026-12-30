@@ -1,4 +1,4 @@
-// Last edited: 2026-12-16  (what this site asked / took / used / must recover before, shown on the request; default store read through erp_stock.default_store - live ERPNext has no Stock Settings Default Warehouse; green / red as soon as the store or a row changes, before saving; Send for Approval -> the material team Approves / Rejects; 2026-12-10: warehouse lists show only the stores; target = the site's warehouse, read-only; rows green / red by the source store's stock)
+// Last edited: 2026-12-30  (PM Review: the site's PM changes the survey person's request, then Send to Material Team / Send Back; 2026-12-16: what this site asked / took / used / must recover before, shown on the request; default store read through erp_stock.default_store - live ERPNext has no Stock Settings Default Warehouse; green / red as soon as the store or a row changes, before saving; Send for Approval -> the material team Approves / Rejects; 2026-12-10: warehouse lists show only the stores; target = the site's warehouse, read-only; rows green / red by the source store's stock)
 // Copyright (c) 2026, huda and contributors
 // 2026-11-24: ERPNext Material Request of a UG site: shows what the site's Project Manager already holds
 // (issued / used / returned / in hand on all his sites) before more material is given.
@@ -115,10 +115,31 @@ function ug_mr_approval(frm) {
 	const d = frm.doc;
 	if (!d.ug_site || !frappe.boot.ug_erp_stock || d.docstatus !== 0 || frm.is_new() || !frappe.meta.has_field("Material Request", "ug_approval_status")) return;
 	const status = d.ug_approval_status || "Draft";
-	const colour = { Draft: "gray", "Pending Approval": "orange", Rejected: "red" }[status] || "gray";
+	const colour = { Draft: "gray", "PM Review": "blue", "Pending Approval": "orange", Rejected: "red" }[status] || "gray";  // 2026-12-30: + PM Review
 	frm.page.set_indicator(__(status), colour);
 	const step = (method, args) => frappe.call({ method: `${UG_MR_APPROVAL}.${method}`, args: Object.assign({ name: d.name }, args), freeze: true })
 		.then(() => frm.reload_doc());
+	if (status === "PM Review") {  // 2026-12-30: with the site's PM - the PM may change it, then send it on or back
+		frm.page.clear_primary_action();
+		frappe.db.get_value("UG Site", d.ug_site, "pm_user").then(({ message }) => {
+			const pm = (message || {}).pm_user;
+			if (pm === frappe.session.user || ug_can("roles_approve_everything")) {
+				frm.dashboard.set_headline(__("Sent by {0} - change it if needed, then send it to the material team.",
+					[frappe.utils.escape_html(frappe.user.full_name(d.ug_sent_by || d.owner))]), "blue");
+				frm.page.set_primary_action(__("Send to Material Team"), () => {
+					const go = () => step("forward");
+					frm.is_dirty() ? frm.save().then(go) : go();  // 2026-12-30: the PM's changes are saved first
+				});
+				frm.add_custom_button(__("Send Back"), () => frappe.prompt(
+					{ fieldname: "reason", fieldtype: "Small Text", label: __("Reason"), reqd: 1 },
+					(v) => step("send_back", { reason: v.reason }), __("Send Back")));
+			} else {
+				frm.set_read_only();
+				frm.dashboard.set_headline(__("With the site's PM to check."), "blue");
+			}
+		});
+		return;
+	}
 	if (status === "Pending Approval") {
 		frm.set_read_only();  // 2026-12-16: nothing changes while it waits
 		frm.page.clear_primary_action();
