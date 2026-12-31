@@ -10,7 +10,7 @@ def execute():
 	if "hrms" not in frappe.get_installed_apps():  # 2026-12-14: no Frappe HR on this site - nothing to set
 		return
 	s = frappe.get_single("UG Settings")
-	if not s.leave_approver:  # 2026-12-14: the login of the active COO (from the UG Employee master)
+	if not s.leave_approver and frappe.db.exists("DocType", "UG Employee"):  # 2026-12-31: only while it exists; 2026-12-14: the login of the active COO (from the UG Employee master)
 		s.leave_approver = frappe.db.get_value("UG Employee", {"designation": "COO", "is_active": 1, "user": ["is", "set"]}, "user")
 	if not s.roles_leave_hr:  # 2026-12-14: HR gets the approved leaves
 		s.append("roles_leave_hr", {"role": "HR Manager"})

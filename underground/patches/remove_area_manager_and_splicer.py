@@ -15,7 +15,8 @@ def execute():
 		frappe.db.delete("Custom DocPerm", {"role": role})
 		frappe.delete_doc("Role", role, ignore_missing=True, force=True)
 	# Area Managers become Supervisors: they did the field follow-up the Supervisor now does.
-	frappe.db.set_value("UG Employee", {"designation": "Area Manager"}, "designation", "Supervisor")
+	if frappe.db.exists("DocType", "UG Employee"):  # 2026-12-31: UG Employee removed later
+		frappe.db.set_value("UG Employee", {"designation": "Area Manager"}, "designation", "Supervisor")  # 2026-12-31
 	# Sites made before the Project Manager / Vendor approval already have them at work.
 	site = frappe.qb.DocType("UG Site")
 	for field, prefix in (("project_manager", "pm"), ("execution_vendor", "vendor")):

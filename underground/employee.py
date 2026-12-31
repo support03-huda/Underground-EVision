@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (designation change takes off the old designation's roles - no mixed roles; 2026-12-14: who opens the full site in the app - from the designation; HR / Admin logins are not limited to their own employee record; new: the Frappe HR / ERPNext Employee is the one employee master of UG - was UG Employee)
+# Last edited: 2026-12-31  (employee picker lists only the teams shown in Underground; 2026-12-19: designation change takes off the old designation's roles - no mixed roles; 2026-12-14: who opens the full site in the app - from the designation; HR / Admin logins are not limited to their own employee record; new: the Frappe HR / ERPNext Employee is the one employee master of UG - was UG Employee)
 """2026-12-14: user's ask - "when we make an employee in HR with designation, no need for UG employee". The Employee
 carries the UG Designation (custom field ug_designation) and Zone (ug_zone); saving it gives the login the roles of
 its designation (UG Designation master) and, when Frappe HR is installed, the leave approver / leave policy / shift
@@ -93,7 +93,9 @@ def pick_employee(doctype, txt, searchfield, start, page_len, filters):
 	UG Designation. Only ID + name are returned, for anyone who may pick an Employee (select right)."""
 	if not frappe.has_permission("Employee", "select"):
 		return []
-	cond = {"status": "Active"}
+	from underground.employee_team import ug_team_filter  # 2026-12-31: teams shown in Underground
+
+	cond = {"status": "Active", **ug_team_filter()}  # 2026-12-31: not the gas pipeline team
 	if (filters or {}).get(DESIGNATION):
 		cond[DESIGNATION] = filters[DESIGNATION]
 	return frappe.get_all("Employee", filters=cond, or_filters={"name": ["like", f"%{txt}%"], "employee_name": ["like", f"%{txt}%"]},

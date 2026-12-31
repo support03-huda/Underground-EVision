@@ -1,0 +1,1397 @@
+{
+ "company_values": {
+  "custom_employee_code_prefix": "INF",
+  "custom_login_ending": "infratech"
+ },
+ "custom_fields": [
+  {
+   "dt": "Company",
+   "fieldname": "custom_employee_code_prefix",
+   "label": "Employee Code Prefix",
+   "fieldtype": "Data",
+   "insert_after": "abbr"
+  },
+  {
+   "dt": "Company",
+   "fieldname": "custom_login_ending",
+   "label": "Employee Login Ending",
+   "fieldtype": "Data",
+   "insert_after": "custom_employee_code_prefix"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_employee_code",
+   "label": "Employee Code",
+   "fieldtype": "Data",
+   "insert_after": "naming_series"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_attendance",
+   "label": "Attendance",
+   "fieldtype": "Section Break",
+   "insert_after": "create_user_automatically"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_classification",
+   "label": "Classification",
+   "fieldtype": "Data",
+   "insert_after": "column_break_25"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_emergency_contacts",
+   "label": "Emergency Contacts",
+   "fieldtype": "Tab Break",
+   "insert_after": "current_address"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_emergency_contact_verified",
+   "label": "Emergency Contact Verified",
+   "fieldtype": "Select",
+   "options": "\nYes\nNo",
+   "insert_after": "column_break_19"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_identity__statutory_documents",
+   "label": "Identity & Statutory Documents",
+   "fieldtype": "Tab Break",
+   "insert_after": "custom_emergency_contact_verified"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_aadhar_card_no",
+   "label": "Aadhar Card No.",
+   "fieldtype": "Data",
+   "insert_after": "custom_identity__statutory_documents"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_probation_period",
+   "label": "Probation Period",
+   "fieldtype": "Data",
+   "insert_after": "leave_approver"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_other_hidden",
+   "label": "Other (hidden)",
+   "fieldtype": "Tab Break",
+   "insert_after": "shift_request_approver",
+   "hidden": 1
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_column_break_bc7lx",
+   "fieldtype": "Column Break",
+   "insert_after": "pan_number"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_license_no",
+   "label": "License No.",
+   "fieldtype": "Data",
+   "insert_after": "custom_column_break_bc7lx"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_license_valid_till",
+   "label": "License Valid Till",
+   "fieldtype": "Date",
+   "insert_after": "custom_license_no"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_organisational__job_details",
+   "label": "Organisational & Job Details",
+   "fieldtype": "Tab Break",
+   "insert_after": "custom_license_valid_till"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_pf_nominee",
+   "label": "PF Nominee",
+   "fieldtype": "Data",
+   "insert_after": "provident_fund_account"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_pf_joining_month",
+   "label": "PF Joining Month",
+   "fieldtype": "Data",
+   "insert_after": "custom_pf_nominee"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_account_type",
+   "label": "Account Type",
+   "fieldtype": "Select",
+   "options": "\nSavings\nCurrent\nSalary",
+   "insert_after": "bank_name"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_column_break_4sugr",
+   "fieldtype": "Column Break",
+   "insert_after": "custom_pf_joining_month"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_column_break_jred7",
+   "fieldtype": "Column Break",
+   "insert_after": "blood_group"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_esic_no",
+   "label": "ESIC No.",
+   "fieldtype": "Data",
+   "insert_after": "custom_column_break_4sugr"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_esic_nominee",
+   "label": "ESIC Nominee",
+   "fieldtype": "Data",
+   "insert_after": "custom_esic_no"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_highest_educational_qualification",
+   "label": "Highest Educational Qualification",
+   "fieldtype": "Data",
+   "insert_after": "custom_column_break_jred7"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_esic_joining_month",
+   "label": "ESIC Joining Month",
+   "fieldtype": "Data",
+   "insert_after": "custom_esic_nominee"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_insurance__dependents",
+   "label": "Insurance & Dependents",
+   "fieldtype": "Tab Break",
+   "insert_after": "custom_esic_joining_month"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_pf__esic",
+   "label": "PF & ESIC",
+   "fieldtype": "Section Break",
+   "insert_after": "ifsc_code"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_medical_insurance",
+   "label": "Medical Insurance",
+   "fieldtype": "Section Break",
+   "insert_after": "custom_insurance__dependents"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_name_included_in_medical_insurance",
+   "label": "Name Included in Medical Insurance?",
+   "fieldtype": "Select",
+   "options": "\nYes\nNo",
+   "insert_after": "custom_medical_insurance"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_medical_i_card_given",
+   "label": "Medical I Card Given?",
+   "fieldtype": "Select",
+   "options": "\nYes\nNo",
+   "insert_after": "health_insurance_no"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_medical_insurance_due_date",
+   "label": "Medical Insurance Due Date",
+   "fieldtype": "Date",
+   "insert_after": "custom_medical_i_card_given"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_column_break_av8mw",
+   "fieldtype": "Column Break",
+   "insert_after": "custom_medical_insurance_due_date"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_family_member_01",
+   "label": "Family Member 01",
+   "fieldtype": "Data",
+   "insert_after": "custom_column_break_av8mw"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_family_member_02",
+   "label": "Family Member 02",
+   "fieldtype": "Data",
+   "insert_after": "custom_family_member_01"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_family_member_03",
+   "label": "Family Member 03",
+   "fieldtype": "Data",
+   "insert_after": "custom_family_member_02"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_family_member_04",
+   "label": "Family Member 04",
+   "fieldtype": "Data",
+   "insert_after": "custom_family_member_03"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_family_member_05",
+   "label": "Family Member 05",
+   "fieldtype": "Data",
+   "insert_after": "custom_family_member_04"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_offer_letter_issued",
+   "label": "Offer Letter Issued?",
+   "fieldtype": "Select",
+   "options": "\nYes\nNo",
+   "insert_after": "column_break_32"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_family_member_06",
+   "label": "Family Member 06",
+   "fieldtype": "Data",
+   "insert_after": "custom_family_member_05"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_mode_of_attendance",
+   "label": "Mode of Attendance",
+   "fieldtype": "Select",
+   "options": "\nUnolo\nBiometric\nNo Record of Attendance\nMobile App",
+   "insert_after": "final_confirmation_date"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_appointment_letter_issued",
+   "label": "Appointment Letter Issued?",
+   "fieldtype": "Select",
+   "options": "\nYes\nNo",
+   "insert_after": "custom_offer_letter_issued"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_accident_policy",
+   "label": "Accident Policy",
+   "fieldtype": "Section Break",
+   "insert_after": "custom_family_member_06"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_information_form__new_employee",
+   "label": "Information Form - New Employee",
+   "fieldtype": "Select",
+   "options": "\nYes\nNo",
+   "insert_after": "custom_mode_of_attendance"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_name_included_in_accident_policy",
+   "label": "Name Included in Accident Policy?",
+   "fieldtype": "Select",
+   "options": "\nYes\nNo",
+   "insert_after": "custom_accident_policy"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_accident_policy_no",
+   "label": "Accident Policy No.",
+   "fieldtype": "Data",
+   "insert_after": "custom_name_included_in_accident_policy"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_column_break_8npvq",
+   "fieldtype": "Column Break",
+   "insert_after": "custom_accident_policy_no"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_accident_policy_nominee",
+   "label": "Accident Policy Nominee",
+   "fieldtype": "Data",
+   "insert_after": "custom_column_break_8npvq"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_accident_policy_due_date",
+   "label": "Accident Policy Due Date",
+   "fieldtype": "Date",
+   "insert_after": "custom_accident_policy_nominee"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_first_joining_date",
+   "label": "First Joining Date",
+   "fieldtype": "Date",
+   "insert_after": "col_break_22"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_assets__equipment",
+   "label": "Assets & Equipment",
+   "fieldtype": "Tab Break",
+   "insert_after": "custom_accident_policy_due_date"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_employment_cycle_no",
+   "label": "Employment Cycle No.",
+   "fieldtype": "Int",
+   "insert_after": "custom_first_joining_date"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_asset_type",
+   "label": "Asset Type",
+   "fieldtype": "Data",
+   "insert_after": "custom_assets__equipment"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_i_card_issued",
+   "label": "I Card Issued",
+   "fieldtype": "Select",
+   "options": "\nYes\nNo",
+   "insert_after": "custom_employment_cycle_no"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_laptop__pc_serial_no",
+   "label": "Laptop / PC Serial No.",
+   "fieldtype": "Data",
+   "insert_after": "custom_asset_type"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_column_break_tjcp5",
+   "fieldtype": "Column Break",
+   "insert_after": "custom_laptop__pc_serial_no"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_employee_using_company_vehicle",
+   "label": "Employee Using Company Vehicle?",
+   "fieldtype": "Select",
+   "options": "\nYes\nNo",
+   "insert_after": "custom_column_break_tjcp5"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_vehicle_no",
+   "label": "Vehicle No.",
+   "fieldtype": "Data",
+   "insert_after": "custom_employee_using_company_vehicle"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_notice_period_given",
+   "label": "Notice Period Given?",
+   "fieldtype": "Select",
+   "options": "\nYes\nNo",
+   "insert_after": "notice_number_of_days"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_resignation_or_termination",
+   "label": "Resignation or Termination",
+   "fieldtype": "Select",
+   "options": "\nResignation\nTermination",
+   "insert_after": "exit"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_resignation__termination_letter_issued",
+   "label": "Resignation / Termination Letter Issued?",
+   "fieldtype": "Select",
+   "options": "\nYes\nNo",
+   "insert_after": "resignation_letter_date"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_employee_exit__clearance_form",
+   "label": "Employee Exit & Clearance Form",
+   "fieldtype": "Select",
+   "options": "\nYes\nNo",
+   "insert_after": "column_break_99"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_full__final_settlement_date",
+   "label": "Full & Final Settlement Date",
+   "fieldtype": "Date",
+   "insert_after": "custom_employee_exit__clearance_form"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_remarks",
+   "label": "Remarks",
+   "fieldtype": "Tab Break",
+   "insert_after": "custom_full__final_settlement_date"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_remark",
+   "label": "Remark",
+   "fieldtype": "Small Text",
+   "insert_after": "custom_remarks"
+  },
+  {
+   "dt": "Employee",
+   "fieldname": "custom_username",
+   "label": "Username",
+   "fieldtype": "Data",
+   "insert_after": "employee_name",
+   "depends_on": "eval:doc.user_id"
+  }
+ ],
+ "property_setters": [
+  {
+   "doctype": "Leave Allocation",
+   "fieldname": "naming_series",
+   "property": "options",
+   "value": "HR-LAL-.YYYY.-",
+   "property_type": "Text",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Attendance",
+   "fieldname": "naming_series",
+   "property": "options",
+   "value": "HR-ATT-.YYYY.-",
+   "property_type": "Text",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Expense Claim",
+   "fieldname": "naming_series",
+   "property": "options",
+   "value": "HR-EXP-.YYYY.-",
+   "property_type": "Text",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Leave Application",
+   "fieldname": "naming_series",
+   "property": "options",
+   "value": "HR-LAP-.YYYY.-",
+   "property_type": "Text",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Salary Slip",
+   "fieldname": "employee_name",
+   "property": "in_list_view",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Salary Slip",
+   "fieldname": "company",
+   "property": "in_list_view",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Salary Slip",
+   "fieldname": "employee",
+   "property": "in_list_view",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Salary Slip",
+   "fieldname": "posting_date",
+   "property": "in_list_view",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Salary Slip",
+   "fieldname": "salary_structure",
+   "property": "in_list_view",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Salary Slip",
+   "fieldname": "ctc",
+   "property": "in_list_view",
+   "value": "0",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Salary Slip",
+   "fieldname": "gross_pay",
+   "property": "in_list_view",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Payroll Entry",
+   "fieldname": null,
+   "property": "track_changes",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocType"
+  },
+  {
+   "doctype": "Leave Encashment",
+   "fieldname": null,
+   "property": "track_changes",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocType"
+  },
+  {
+   "doctype": "Expense Claim",
+   "fieldname": null,
+   "property": "track_changes",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocType"
+  },
+  {
+   "doctype": "Gratuity",
+   "fieldname": null,
+   "property": "track_changes",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocType"
+  },
+  {
+   "doctype": "Salary Slip",
+   "fieldname": null,
+   "property": "track_changes",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocType"
+  },
+  {
+   "doctype": "Expense Claim",
+   "fieldname": "accounting_dimensions_section",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Expense Claim Detail",
+   "fieldname": "accounting_dimensions_section",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Expense Taxes and Charges",
+   "fieldname": "accounting_dimensions_section",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Payroll Entry",
+   "fieldname": "accounting_dimensions_section",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Leave Encashment",
+   "fieldname": "accounting_dimensions_section",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Payroll Entry",
+   "fieldname": "branch",
+   "property": "in_list_view",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Payroll Entry",
+   "fieldname": "company",
+   "property": "in_list_view",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Payroll Entry",
+   "fieldname": "currency",
+   "property": "in_list_view",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Payroll Entry",
+   "fieldname": "end_date",
+   "property": "in_list_view",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Payroll Entry",
+   "fieldname": "posting_date",
+   "property": "in_list_view",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Payroll Entry",
+   "fieldname": "start_date",
+   "property": "in_list_view",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "employment_type",
+   "property": "ignore_user_permissions",
+   "value": "0",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "naming_series",
+   "property": "label",
+   "value": "Employee Master ID",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "salutation",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": null,
+   "property": "field_order",
+   "value": "[\"basic_details_tab\", \"basic_information\", \"naming_series\", \"custom_employee_code\", \"company\", \"custom_photo_required\", \"column_break_9\", \"first_name\", \"middle_name\", \"last_name\", \"employee_name\", \"custom_username\", \"column_break1\", \"image\", \"personal_details\", \"date_of_birth\", \"gender\", \"column_break6\", \"marital_status\", \"blood_group\", \"custom_column_break_jred7\", \"custom_highest_educational_qualification\", \"contact_details\", \"cell_number\", \"column_break_40\", \"personal_email\", \"column_break4\", \"company_email\", \"address_section\", \"permanent_address\", \"column_break_46\", \"current_address\", \"custom_emergency_contacts\", \"emergency_contact_details\", \"person_to_be_contacted\", \"relation\", \"column_break_55\", \"emergency_phone_number\", \"column_break_19\", \"custom_emergency_contact_verified\", \"custom_identity__statutory_documents\", \"custom_aadhar_card_no\", \"pan_number\", \"custom_column_break_bc7lx\", \"custom_license_no\", \"custom_license_valid_till\", \"custom_organisational__job_details\", \"company_details_section\", \"department\", \"designation\", \"ug_designation\", \"ug_zone\", \"employment_type\", \"status\", \"column_break_25\", \"custom_classification\", \"branch\", \"column_break_18\", \"reports_to\", \"leave_approver\", \"custom_probation_period\", \"employment_details\", \"final_confirmation_date\", \"custom_mode_of_attendance\", \"custom_information_form__new_employee\", \"column_break_32\", \"custom_offer_letter_issued\", \"custom_appointment_letter_issued\", \"date_of_joining\", \"col_break_22\", \"custom_first_joining_date\", \"custom_employment_cycle_no\", \"custom_i_card_issued\", \"profile_tab\", \"previous_work_experience\", \"external_work_history\", \"salary_information\", \"bank_details_section\", \"bank_name\", \"custom_account_type\", \"column_break_heye\", \"bank_ac_no\", \"bank_cb\", \"ifsc_code\", \"custom_pf__esic\", \"provident_fund_account\", \"custom_pf_nominee\", \"custom_pf_joining_month\", \"custom_column_break_4sugr\", \"custom_esic_no\", \"custom_esic_nominee\", \"custom_esic_joining_month\", \"custom_insurance__dependents\", \"custom_medical_insurance\", \"custom_name_included_in_medical_insurance\", \"health_insurance_no\", \"custom_medical_i_card_given\", \"custom_medical_insurance_due_date\", \"custom_column_break_av8mw\", \"custom_family_member_01\", \"custom_family_member_02\", \"custom_family_member_03\", \"custom_family_member_04\", \"custom_family_member_05\", \"custom_family_member_06\", \"custom_accident_policy\", \"custom_name_included_in_accident_policy\", \"custom_accident_policy_no\", \"custom_column_break_8npvq\", \"custom_accident_policy_nominee\", \"custom_accident_policy_due_date\", \"custom_assets__equipment\", \"custom_asset_type\", \"custom_laptop__pc_serial_no\", \"custom_column_break_tjcp5\", \"custom_employee_using_company_vehicle\", \"custom_vehicle_no\", \"exit\", \"custom_resignation_or_termination\", \"resignation_letter_date\", \"custom_resignation__termination_letter_issued\", \"reason_for_leaving\", \"exit_interview_details\", \"notice_number_of_days\", \"custom_notice_period_given\", \"relieving_date\", \"column_break_99\", \"custom_employee_exit__clearance_form\", \"custom_full__final_settlement_date\", \"custom_remarks\", \"custom_remark\", \"attendance_and_leave_details\", \"erpnext_user\", \"user_id\", \"create_user_permission\", \"column_break_xwnm\", \"create_user_automatically\", \"custom_attendance\", \"attendance_device_id\", \"custom_employee_type\", \"custom_work_type\", \"column_break_44\", \"holiday_list\", \"default_shift\", \"custom_punch_in_location\", \"approvers_section\", \"expense_approver\", \"column_break_45\", \"shift_request_approver\", \"custom_other_hidden\", \"employee\", \"salutation\", \"employee_number\", \"grade\", \"prefered_contact_email\", \"prefered_email\", \"unsubscribed\", \"current_accommodation_type\", \"permanent_accommodation_type\", \"ctc\", \"salary_currency\", \"salary_mode\", \"employee_advance_account\", \"salary_cb\", \"payroll_cost_center\", \"micr_code\", \"iban\", \"family_background\", \"health_details\", \"health_insurance_section\", \"health_insurance_provider\", \"passport_details_section\", \"passport_number\", \"valid_upto\", \"column_break_73\", \"date_of_issue\", \"place_of_issue\", \"bio\", \"educational_qualification\", \"education\", \"history_in_company\", \"internal_work_history\", \"job_applicant\", \"job_offer\", \"scheduled_confirmation_date\", \"contract_end_date\", \"date_of_retirement\", \"held_on\", \"new_workplace\", \"leave_encashed\", \"encashment_date\", \"feedback_section\", \"column_break_104\", \"feedback\", \"lft\", \"rgt\", \"old_parent\", \"connections_tab\"]",
+   "property_type": "Data",
+   "doctype_or_field": "DocType"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "basic_details_tab",
+   "property": "label",
+   "value": "System Identification & Company Info",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "basic_information",
+   "property": "label",
+   "value": "",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "company",
+   "property": "label",
+   "value": "Company Name",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "employee_name",
+   "property": "label",
+   "value": "Employee Full Name",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "image",
+   "property": "label",
+   "value": "Employee Photo",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "image",
+   "property": "hidden",
+   "value": "0",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "personal_details",
+   "property": "label",
+   "value": "Personal Information",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "contact_details",
+   "property": "label",
+   "value": "Contact & Communication Details",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "cell_number",
+   "property": "label",
+   "value": "Contact No. of Employee",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "personal_email",
+   "property": "label",
+   "value": "Personal Email Id",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "company_email",
+   "property": "label",
+   "value": "Official Email Id",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "emergency_contact_details",
+   "property": "label",
+   "value": "",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "relation",
+   "property": "label",
+   "value": "Relation with Employee",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "emergency_phone_number",
+   "property": "label",
+   "value": "Emergency Contact No.",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "pan_number",
+   "property": "label",
+   "value": "PAN Card No.",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "company_details_section",
+   "property": "label",
+   "value": "",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "status",
+   "property": "label",
+   "value": "Employee Status",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "branch",
+   "property": "label",
+   "value": "Work Location",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "reports_to",
+   "property": "label",
+   "value": "Reporting Person",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "leave_approver",
+   "property": "label",
+   "value": "Leaves will be approved by",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "employment_details",
+   "property": "label",
+   "value": "Probation, Tenure & Lifecycle",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "final_confirmation_date",
+   "property": "label",
+   "value": "Probation End Date",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "profile_tab",
+   "property": "label",
+   "value": "Previous Employment & Experience",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "previous_work_experience",
+   "property": "label",
+   "value": "",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "external_work_history",
+   "property": "label",
+   "value": "Previous Employment",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "salary_information",
+   "property": "label",
+   "value": "Banking & Statutory Compliance",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "bank_name",
+   "property": "label",
+   "value": "Name of Bank",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "bank_name",
+   "property": "depends_on",
+   "value": "",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "bank_ac_no",
+   "property": "label",
+   "value": "Bank Account No.",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "bank_ac_no",
+   "property": "depends_on",
+   "value": "",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "ifsc_code",
+   "property": "depends_on",
+   "value": "",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "provident_fund_account",
+   "property": "label",
+   "value": "UAN / Provident Fund No.",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "health_insurance_no",
+   "property": "label",
+   "value": "Medical Insurance No.",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "health_insurance_no",
+   "property": "depends_on",
+   "value": "",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "exit",
+   "property": "label",
+   "value": "Offboarding & Separation",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "resignation_letter_date",
+   "property": "label",
+   "value": "Date of Resignation / Termination",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "notice_number_of_days",
+   "property": "label",
+   "value": "Notice Period (Days)",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "relieving_date",
+   "property": "label",
+   "value": "Last Working Day",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "attendance_and_leave_details",
+   "property": "label",
+   "value": "Login & Attendance",
+   "property_type": "Data",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "grade",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "prefered_contact_email",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "prefered_email",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "unsubscribed",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "current_accommodation_type",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "permanent_accommodation_type",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "ctc",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "salary_currency",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "salary_mode",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "employee_advance_account",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "salary_cb",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "payroll_cost_center",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "micr_code",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "iban",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "family_background",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "health_details",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "health_insurance_section",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "health_insurance_provider",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "passport_details_section",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "passport_number",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "valid_upto",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "column_break_73",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "date_of_issue",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "place_of_issue",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "bio",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "educational_qualification",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "education",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "history_in_company",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "internal_work_history",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "job_applicant",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "job_offer",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "scheduled_confirmation_date",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "contract_end_date",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "date_of_retirement",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "held_on",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "new_workplace",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "leave_encashed",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "encashment_date",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "feedback_section",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "column_break_104",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "feedback",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "naming_series",
+   "property": "options",
+   "value": "HR-EMP-\nRKBG-MID-",
+   "property_type": "Text",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "date_of_birth",
+   "property": "reqd",
+   "value": "0",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "gender",
+   "property": "reqd",
+   "value": "0",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "date_of_joining",
+   "property": "reqd",
+   "value": "0",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  },
+  {
+   "doctype": "Employee",
+   "fieldname": "custom_work_type",
+   "property": "hidden",
+   "value": "1",
+   "property_type": "Check",
+   "doctype_or_field": "DocField"
+  }
+ ]
+}

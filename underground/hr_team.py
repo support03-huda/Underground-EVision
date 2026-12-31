@@ -1,4 +1,4 @@
-# Last edited: 2026-12-14  (new: manager attendance dashboard - team today, month report, one employee)
+# Last edited: 2026-12-31  (only the teams shown in Underground; 2026-12-14: new: manager attendance dashboard - team today, month report, one employee)
 """2026-12-14: user's ask - a manager dashboard for Admin and COO in the app, as in the Location Tracker (punch-only
 manager screens: Team today, month Report, Employee detail). Built here from Employee Checkin, approved Leave
 Application, submitted Attendance, Shift Assignment / Shift Type and the company holiday list. Who may open it comes
@@ -25,12 +25,13 @@ def _check():
 
 def _team():
 	"""2026-12-14: active employees (vendors' logins left out) with what the rows show."""
+	from underground.employee_team import ug_team_filter  # 2026-12-31: teams shown in Underground
 	from underground.hr_leave import is_vendor
 
 	meta = frappe.get_meta("Employee")
 	fields = ["name", "employee_name", "designation", "department", "cell_number", "user_id", "date_of_joining", "company"]
 	fields += [f for f in ("ug_designation", "custom_employee_type", "default_shift") if meta.has_field(f)]
-	rows = frappe.get_all("Employee", filters={"status": "Active"}, fields=fields, order_by="employee_name asc")
+	rows = frappe.get_all("Employee", filters={"status": "Active", **ug_team_filter()}, fields=fields, order_by="employee_name asc")
 	return [e for e in rows if not (e.user_id and is_vendor(e.user_id))]
 
 

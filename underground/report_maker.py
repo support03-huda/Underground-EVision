@@ -1,4 +1,4 @@
-# Last edited: 2026-12-14  (Employees = Employee; ROW Application removed)
+# Last edited: 2026-12-31  (Employees: only the teams shown in Underground; 2026-12-14: Employees = Employee; ROW Application removed)
 # Copyright (c) 2026, huda and contributors
 """Report Maker: any UG list (sites, POs, ROW, progress, material, cable, punch points, masters)
 or any of the ready UG reports, with the columns, filters, sorting, grouping and totals the user
@@ -161,6 +161,10 @@ def fetch(source, columns=None, filters=None, order_by=None, sort_order="asc", l
 			for row in rows:
 				row["parent_title"] = titles.get(row.parent)
 	else:
+		if doctype == "Employee":  # 2026-12-31: only the teams shown in Underground
+			from underground.employee_team import ug_team_filter  # 2026-12-31: Fiber Team, not the gas pipeline team
+
+			filters = [*filters, *([doctype, k, *v] for k, v in ug_team_filter().items())]  # 2026-12-31
 		rows = frappe.get_list(doctype, fields=query_fields, filters=filters, order_by=order or "creation desc",
 		                       limit_page_length=limit)
 	return _(label), [allowed[c] for c in columns], rows

@@ -111,7 +111,7 @@ def create_users():
 	bench --site ug.local execute underground.demo.create_users"""
 	users()
 	for email, _name, _role, linked in DEMO_USERS:
-		for doctype in ("UG Employee", "UG Vendor"):
+		for doctype in ("UG Vendor",):  # 2026-12-31: UG Employee removed
 			if linked and frappe.db.exists(doctype, linked):
 				frappe.db.set_value(doctype, linked, "user", email)
 	frappe.db.commit()
@@ -538,7 +538,6 @@ def delete():
 		("UG District", "district_name"),
 		("UG Warehouse", "warehouse_name"),
 		("UG Vendor", "vendor_name"),
-		("UG Employee", "employee_name"),
 		("Airtel SPOC", "spoc_name"),
 		("UG Zone", "zone_name"),
 	):

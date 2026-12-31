@@ -163,3 +163,9 @@ underground.patches.hide_scan_barcode
 underground.patches.material_request_pm_review
 # 2026-12-30: BB PO - route site switched on (UG Settings)
 underground.patches.bb_route_site_on
+# 2026-12-31: Employee entry form as on the IPTECH site - 13 sections, Employee Code INF-, Username (user)
+underground.patches.employee_form_like_iptech
+# 2026-12-31: Team on the Employee - Fiber Team / Gas Pipeline Team (user)
+underground.patches.employee_teams
+# 2026-12-31: UG Employee master removed - the HR Employee is the only one (user)
+underground.patches.remove_ug_employee

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-19  (role home page on login; role access sync after migrate; 2026-12-16: after_migrate: dropdown masters; 2026-12-14: Employee events (one employee master); leave flow events on Leave Application; new UG app icon - blue tile, white tray; 2026-12-12: ROW Application removed; 2026-12-11: JS link carries a version so browsers take updates; app-wide theme and My Work removed (user); Warehouse dropdowns: stores only; Stop All Emails switch; 2026-12-10: stock forms: ug_warehouse.js; saved views on migrate; UG Approval Log never blocks deleting a record)
+# Last edited: 2026-12-31  (Employee entry form as on IPTECH: employee_form events + form scripts; 2026-12-19: role home page on login; role access sync after migrate; 2026-12-16: after_migrate: dropdown masters; 2026-12-14: Employee events (one employee master); leave flow events on Leave Application; new UG app icon - blue tile, white tray; 2026-12-12: ROW Application removed; 2026-12-11: JS link carries a version so browsers take updates; app-wide theme and My Work removed (user); Warehouse dropdowns: stores only; Stop All Emails switch; 2026-12-10: stock forms: ug_warehouse.js; saved views on migrate; UG Approval Log never blocks deleting a record)
 app_name = "underground"
 app_title = "Underground"
 app_publisher = "huda"
@@ -251,7 +251,12 @@ doctype_js = {"Stock Entry": ["public/js/pm_card.js", "public/js/ug_warehouse.js
 boot_session = "underground.erp_stock.boot_session"
 on_session_creation = ["underground.role_access.login_home"]  # 2026-12-19: each role lands on its own home page after login
 # 2026-12-14: the Employee is the one employee master - roles from its UG Designation, HR set-up (underground.employee)
-doc_events["Employee"] = {"validate": "underground.employee.validate", "on_update": "underground.employee.on_update"}
+# 2026-12-31: + Employee Code on insert, Work Type / Username on save (underground.employee_form, as on the IPTECH site)
+doc_events["Employee"] = {"before_insert": "underground.employee_form.before_insert",  # 2026-12-31: INF-0010 ...
+                          "validate": ["underground.employee.validate", "underground.employee_form.validate"],  # 2026-12-31
+                          "on_update": "underground.employee.on_update"}  # 2026-12-14: roles / HR set-up
+doctype_js["Employee"] = "public/js/employee.js"  # 2026-12-31: code preview, Create User without e-mail
+doctype_list_js = {"Employee": "public/js/employee_list.js"}  # 2026-12-31: Actions > Create Users
 # 2026-12-14: leave flow - the approver of UG Settings gets every leave, decided = submitted, employee / HR told
 doc_events["Leave Application"] = {"before_validate": "underground.hr_leave.before_validate",
                                    "after_insert": "underground.hr_leave.after_insert",
@@ -265,7 +270,8 @@ doc_events.setdefault("e-Invoice Log", {})["on_update"] = "underground.erp.e_inv
 # 2026-11-30: every bell alert is also pushed to the user's phones (mobile app, underground.push)
 doc_events.setdefault("Notification Log", {})["after_insert"] = "underground.push.on_notification_log"
 # 2026-12-11: every Warehouse dropdown lists only the stores (Pune Warje, Raigad)
-standard_queries = {"Warehouse": "underground.erp_stock.warehouse_query"}
+standard_queries = {"Warehouse": "underground.erp_stock.warehouse_query",
+                    "Employee": "underground.employee_team.employee_query"}  # 2026-12-31: UG forms list only the Fiber Team
 # 2026-12-11: UG Settings -> Stop All Emails: every outgoing mail is held back (never sent), see utils.hold_email
 doc_events.setdefault("Email Queue", {})["before_insert"] = "underground.utils.hold_email"
 

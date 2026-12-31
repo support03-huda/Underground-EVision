@@ -43,6 +43,8 @@ def execute():
 		frappe.get_doc({"doctype": "UG Designation", "designation_name": name, "is_active": 1,
 		                "roles": [{"role": r} for r in roles if frappe.db.exists("Role", r)]}).insert(ignore_permissions=True)
 	# 2026-12-14: a designation already on an employee but not in the list gets a master row too (no roles)
+	if not frappe.db.exists("DocType", "UG Employee"):  # 2026-12-31: UG Employee removed
+		return  # 2026-12-31: nothing to do
 	for name in frappe.get_all("UG Employee", filters={"designation": ["is", "set"]}, pluck="designation", distinct=True):
 		if not frappe.db.exists("UG Designation", name):
 			frappe.get_doc({"doctype": "UG Designation", "designation_name": name, "is_active": 1}).insert(ignore_permissions=True)
