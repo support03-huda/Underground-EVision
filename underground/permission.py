@@ -1,4 +1,4 @@
-# Last edited: 2026-12-16  (Vendor Work Order: PM its own sites, the vendor only approved orders; 2026-12-12: ROW Application removed; 2026-12-10: Not Sent PM assignment hidden from the PM too)
+# Last edited: 2026-12-31  (UG Settings -> See Sites of Their Reporting Manager: Execution Team sees its PM's sites - no supervisor in UG (user); 2026-12-16: Vendor Work Order: PM its own sites, the vendor only approved orders; 2026-12-12: ROW Application removed; 2026-12-10: Not Sent PM assignment hidden from the PM too)
 # Copyright (c) 2026, huda and contributors
 """Record-level access: a Project Manager, Supervisor or Vendor sees only the sites assigned to
 them (and those sites' Daily Progress, Punch Points and Material Requests, where
@@ -6,7 +6,7 @@ the record carries their user field). Every other UG role sees all sites."""
 
 import frappe
 
-from underground.utils import SITE_USER_FIELDS, sees_all_sites
+from underground.utils import MANAGER_SITE_FIELD, MANAGER_SITES_KEY, SITE_USER_FIELDS, roles_for, sees_all_sites  # 2026-12-31: + manager's sites
 
 
 def user_fields(doctype, user):
@@ -40,16 +40,33 @@ def approval_field(doctype, field):
 	return None
 
 
+def manager_login(user):
+	"""2026-12-31: the login of the person the user reports to (HR Employee -> Reports To), when one of the user's roles
+	is in UG Settings -> See Sites of Their Reporting Manager (user: no supervisor in UG - site staff follow their PM)."""
+	if not (roles_for(MANAGER_SITES_KEY) - {"System Manager"}) & set(frappe.get_roles(user)):  # 2026-12-31: not in the list
+		return None
+	boss = frappe.db.get_value("Employee", {"user_id": user, "status": "Active"}, "reports_to")  # 2026-12-31: HR Reports To
+	return frappe.db.get_value("Employee", {"name": boss, "status": "Active"}, "user_id") if boss else None  # 2026-12-31: their login
+
+
+def site_logins(doctype, meta, user):
+	"""2026-12-31: (field, login) pairs that give the user a record: own assignment fields + the manager's PM field."""
+	pairs = [(field, user) for field in user_fields(doctype, user) or ["pm_user"]]  # 2026-12-31: as before
+	boss = manager_login(user)  # 2026-12-31: the PM the user reports to
+	if boss and meta.has_field(MANAGER_SITE_FIELD):
+		pairs.append((MANAGER_SITE_FIELD, boss))  # 2026-12-31: the PM's sites, approved-only like the PM's own
+	return pairs
+
+
 def get_conditions(doctype, user=None):
 	user = user or frappe.session.user
 	if sees_all_sites(user):
 		return ""
-	fields = user_fields(doctype, user) or ["pm_user"]
-	user = frappe.db.escape(user)
+	pairs = site_logins(doctype, frappe.get_meta(doctype), user)  # 2026-12-31: own fields + manager's PM field
 	hidden = ", ".join(frappe.db.escape(s) for s in HIDDEN_ASSIGNMENT)
 	parts = []
-	for field in fields:
-		cond = f"`tab{doctype}`.`{field}` = {user}"
+	for field, login in pairs:
+		cond = f"`tab{doctype}`.`{field}` = {frappe.db.escape(login)}"  # 2026-12-31: own or manager's login
 		status = approval_field(doctype, field)
 		if status:  # 2026-12-02: only approved assignments
 			cond = f"({cond} and ifnull(`tab{doctype}`.`{status}`, '') not in ({hidden}))"
@@ -62,9 +79,9 @@ def has_site_permission(doc, ptype=None, user=None, debug=False):
 	if sees_all_sites(user) or doc.is_new():
 		return True
 	# 2026-12-02: an assignment not yet approved does not give access (see HIDDEN_ASSIGNMENT)
-	return any(doc.get(field) == user and not (approval_field(doc.doctype, field)
-	                                           and doc.get(approval_field(doc.doctype, field)) in HIDDEN_ASSIGNMENT)
-	           for field in user_fields(doc.doctype, user) or ["pm_user"])
+	return any(doc.get(field) == login and not (approval_field(doc.doctype, field)
+	                                            and doc.get(approval_field(doc.doctype, field)) in HIDDEN_ASSIGNMENT)
+	           for field, login in site_logins(doc.doctype, doc.meta, user))  # 2026-12-31: + the manager's PM sites
 
 
 def has_app_permission():
