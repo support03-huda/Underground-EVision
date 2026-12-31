@@ -1,4 +1,4 @@
-# Last edited: 2026-12-28  (Inward: + Transportation Mode, TPT ID, Date of Supply, Consignee (Shipped To), Box Qty; challan photo / scanned PDF read with the offline OCR (challan_ocr); Inward: CWIP ID / PO typed from the paper challan finds the node's UG Site (Site by CWIP ID), node / PO / VLC filled; site_inwards - the site's Airtel inwards for its Material tab; Contractor Name / Number hidden - the PM receives the material; Material Approved By filled by the system - read-only; 2026-12-14: PM warehouse links to Employee; Stock Entry: item list above the challan fields; 2026-12-10: D.C. No renamed Delivery Challan No.; Stock Entry challan fields grouped: Challan, Airtel Reference, Transport, Contractor, Checked / Signed By)
+# Last edited: 2026-12-31  (UG Settings: Reco Excel Template - Airtel's reco sheet the Excel is filled into; 2026-12-28: Inward: + Transportation Mode, TPT ID, Date of Supply, Consignee (Shipped To), Box Qty; challan photo / scanned PDF read with the offline OCR (challan_ocr); Inward: CWIP ID / PO typed from the paper challan finds the node's UG Site (Site by CWIP ID), node / PO / VLC filled; site_inwards - the site's Airtel inwards for its Material tab; Contractor Name / Number hidden - the PM receives the material; Material Approved By filled by the system - read-only; 2026-12-14: PM warehouse links to Employee; Stock Entry: item list above the challan fields; 2026-12-10: D.C. No renamed Delivery Challan No.; Stock Entry challan fields grouped: Challan, Airtel Reference, Transport, Contractor, Checked / Signed By)
 # Copyright (c) 2026, huda and contributors
 """2026-11-24: material paperwork on ERPNext Stock Entries, as the client gets / gives it.
 
@@ -54,6 +54,8 @@ CUSTOM_FIELDS = {
 		{"fieldname": "ug_reco_signatory_2", "fieldtype": "Data", "label": "Reco Signatory 2", "insert_after": "ug_reco_signatory_1_title"},
 		{"fieldname": "ug_reco_signatory_2_title", "fieldtype": "Data", "label": "Reco Signatory 2 Title",
 		 "insert_after": "ug_reco_signatory_2"},
+		{"fieldname": "ug_reco_excel_template", "fieldtype": "Attach", "label": "Reco Excel Template",  # 2026-12-31: blank = Airtel's sheet kept with the app
+		 "insert_after": "ug_reco_signatory_2_title"},
 	],
 	# 2026-11-24: a Project Manager's own warehouse (left-over from his sites, underground.pm_stock)
 	"Warehouse": [

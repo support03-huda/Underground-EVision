@@ -1,4 +1,4 @@
-# Last edited: 2026-12-24  (sync drops the master of a dropdown field that was removed from its form; 2026-12-16: new: every dropdown of the app comes from the UG Dropdown master)
+# Last edited: 2026-12-31  (sync keeps a status the live custom field has, e.g. PM Review; 2026-12-24: sync drops the master of a dropdown field that was removed from its form; 2026-12-16: new: every dropdown of the app comes from the UG Dropdown master)
 # Copyright (c) 2026, huda and contributors
 """2026-12-16: user's rule - no dropdown list hard-coded. Each Select field of the app (its own forms and the custom
 fields it adds to ERPNext forms) has a UG Dropdown record; its options are written to the live form (Property Setter,
@@ -78,7 +78,7 @@ def sync():
 			continue
 		doc = frappe.get_doc("UG Dropdown", name)
 		have = {r.option for r in doc.options}
-		for o in system_options(dt, fieldname, [r.option for r in doc.options]):
+		for o in system_options(dt, fieldname, [r.option for r in doc.options] + split(options)[1]):  # 2026-12-31: + the live field's options (a custom field has no DocField, so a new status like PM Review was lost)
 			if o not in have:  # 2026-12-16: a status added to the code later reaches the master
 				doc.append("options", {"option": o})
 		doc.save(ignore_permissions=True)

@@ -1,4 +1,4 @@
-# Last edited: 2026-12-30  (Excel numbers without decimal point / .000 for whole numbers (user); 2026-12-16: submit / cancel refresh the site's Material tab - consumed, wastage, recover per item; 2026-12-15: approval mail attached after Submit approves the reco; 2026-12-11: lines fill on the new form before save; Save -> Submit, then Send to Airtel)
+# Last edited: 2026-12-31  (sign-off names blank in the Excel template; Send to Airtel makes a fresh Excel every time (user); Excel = Airtel's own reco sheet filled in, with its formulas (user's GNE6009 / Jalgaon-Parola recos); total consumption without MAPA, MAPA taken off the recover line as Airtel's; 2026-12-30: Excel numbers without decimal point / .000 for whole numbers (user); 2026-12-16: submit / cancel refresh the site's Material tab - consumed, wastage, recover per item; 2026-12-15: approval mail attached after Submit approves the reco; 2026-12-11: lines fill on the new form before save; Save -> Submit, then Send to Airtel)
 # Copyright (c) 2026, huda and contributors
 """UG Material Reco — Airtel's "Material Reco with Contractor" for one job, made by the system.
 
@@ -59,8 +59,8 @@ class UGMaterialReco(Document):
 			row.uom = meta.get("uom")
 			row.balance = flt(flt(row.received) - flt(row.transferred), 3)
 			row.total_consumption = flt(flt(row.consumed_open) + flt(row.consumed_hdd) + flt(row.wastage_norm)
-			                            + flt(row.extra_wastage) + flt(row.mapa), 3)
-			row.recover = flt(row.balance - row.total_consumption - flt(row.old_inv_qty), 3)  # 2026-11-28: less Old Inv
+			                            + flt(row.extra_wastage), 3)  # 2026-12-31: as Airtel's E (1 + 2 + wastage), MAPA not in it
+			row.recover = flt(row.balance - row.total_consumption - flt(row.old_inv_qty) - flt(row.mapa), 3)  # 2026-12-31: less MAPA (Airtel's F = D - E - Old Inv - MAPA)
 		self.warn_shortage()
 
 	def before_submit(self):
@@ -236,8 +236,8 @@ class UGMaterialReco(Document):
 		for row in self.lines:
 			row.balance = flt(flt(row.received) - flt(row.transferred), 3)
 			row.total_consumption = flt(flt(row.consumed_open) + flt(row.consumed_hdd) + flt(row.wastage_norm)
-			                            + flt(row.extra_wastage) + flt(row.mapa), 3)
-			row.recover = flt(row.balance - row.total_consumption - flt(row.old_inv_qty), 3)  # 2026-11-28
+			                            + flt(row.extra_wastage), 3)  # 2026-12-31: as Airtel's E, MAPA not in it
+			row.recover = flt(row.balance - row.total_consumption - flt(row.old_inv_qty) - flt(row.mapa), 3)  # 2026-12-31: less MAPA
 
 	def fill_atc(self):
 		"""2026-11-28: civil / optical length and AT dates from the site's latest ATC certificate, and the PO no."""
@@ -399,85 +399,208 @@ def foot_html(doc, cols):
 	)
 
 
+TEMPLATE_FILE = "airtel_reco_template.xlsx"  # 2026-12-31: Airtel's own reco sheet, blank (made from the user's GNE6009 reco)
+
+
+def template_bytes():
+	"""2026-12-31: UG Settings -> Reco Excel Template when one is uploaded, else Airtel's blank sheet kept with the app."""
+	import os
+
+	if frappe.get_meta("UG Settings").has_field("ug_reco_excel_template"):  # 2026-12-31: custom field (challan.py)
+		url = frappe.db.get_single_value("UG Settings", "ug_reco_excel_template")  # 2026-12-31: uploaded template
+		name = url and frappe.db.get_value("File", {"file_url": url})  # 2026-12-31: its File record
+		if name:
+			return frappe.get_doc("File", name).get_content()  # 2026-12-31: the uploaded sheet
+	with open(os.path.join(os.path.dirname(__file__), TEMPLATE_FILE), "rb") as fh:  # 2026-12-31: the shipped sheet
+		return fh.read()
+
+
 def reco_xlsx(doc):
-	"""2026-11-21: the reco sheet as Excel, laid out like Airtel's."""
-	from openpyxl import Workbook
-	from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+	"""2026-12-31: user - "make the reco same like this, check the formulas" (GNE6009 / Jalgaon-Parola recos). Airtel's
+	own sheet is filled in: its layout, colours and formulas stay (totals = SUM, D = A - C, wastage = consumed x norm %,
+	E = 1 + wastage + 2 + wastage + extra, I = E - F + G + H, recover = D - E - Old Inv - MAPA). Rows are found by their
+	label and the material columns by their heading, so a changed template still works."""
+	from openpyxl import load_workbook
+	from openpyxl.styles import Font
+	from openpyxl.utils import get_column_letter
 
-	cols, rows = matrix(doc)
-	wb = Workbook()
-	ws = wb.active
-	ws.title = "Material Reco"
-	thin = Side(style="thin", color="000000")
-	box = Border(left=thin, right=thin, top=thin, bottom=thin)
-	last = len(cols) + 2
-	ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=last)
-	ws.cell(1, 1, customer_name()).font = Font(bold=True, size=12)  # 2026-11-28: from ERPNext
-	ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=last)
-	ws.cell(2, 1, "Material Reco.with Contractor").font = Font(bold=True)
-	for r in (1, 2):
-		ws.cell(r, 1).alignment = Alignment(horizontal="center")
-		ws.cell(r, 1).fill = PatternFill("solid", fgColor="D9D9D9")
-	# 2026-11-21: header block, three "label value" cells a row, each over a third of the sheet
-	cells = header_cells(doc)
-	spans = [(1, 2), (3, max(3, last // 2)), (max(3, last // 2) + 1, last)]
-	for i, (label, value) in enumerate(cells):
-		row = 3 + i // 3
-		start, end = spans[i % 3]
-		if end > start:
-			ws.merge_cells(start_row=row, start_column=start, end_row=row, end_column=end)
-		cell = ws.cell(row, start, f"{label} {value}")
-		cell.font = Font(bold=True, size=9)
-		cell.alignment = Alignment(wrap_text=True, vertical="center")
-		ws.row_dimensions[row].height = 24
-	r = 8
-	for c, text in enumerate(["Sr. No.", "Description"] + cols, 1):
-		cell = ws.cell(r, c, text)
-		cell.font = Font(bold=True)
-		cell.fill = PatternFill("solid", fgColor="D9D9D9")
-		cell.alignment = Alignment(horizontal="center", wrap_text=True)
-		cell.border = box
-	fills = {"green": "D9EAD3", "yellow": "FFFF00"}
-	for no, label, vals, style in rows:
-		r += 1
-		ws.cell(r, 1, no)
-		ws.cell(r, 2, label).alignment = Alignment(wrap_text=True)
-		for c, col in enumerate(cols, 3):
-			if style != "head":
-				ws.cell(r, c, flt(vals.get(col)) or None).number_format = xl_format(flt(vals.get(col)))  # 2026-12-30
-		for c in range(1, last + 1):
-			cell = ws.cell(r, c)
-			cell.border = box
-			if style in fills:
-				cell.fill = PatternFill("solid", fgColor=fills[style])
-			if style in ("total", "red", "yellow", "head"):
-				cell.font = Font(bold=True, color="C00000" if style in ("total", "red") else "000000")
-	# 2026-11-28: sign-off names, then the carry-forward line with the locator's balance
+	wb = load_workbook(io.BytesIO(template_bytes()))  # 2026-12-31: the template, formulas included
+	ws = wb.active  # 2026-12-31: the reco sheet
+	norm_text = lambda v: re.sub(r"\s+", " ", v).strip().lower() if isinstance(v, str) else ""  # noqa: E731  # 2026-12-31: label compare
+
+	def find(text, start=1):  # 2026-12-31: first row from `start` whose Description starts with `text`
+		for r in range(start, ws.max_row + 1):
+			if norm_text(ws.cell(r, 2).value).startswith(text):
+				return r
+		return None
+
+	def right_of(cell):  # 2026-12-31: the cell after a label (after its merged block)
+		for rng in ws.merged_cells.ranges:
+			if cell.coordinate in rng:
+				return ws.cell(cell.row, rng.max_col + 1)
+		return ws.cell(cell.row, cell.column + 1)
+
+	head_row = next(r for r in range(1, 20) if norm_text(ws.cell(r, 1).value).startswith("sr. no"))  # 2026-12-31: column headings
+	colmap, remarks_col = {}, None  # 2026-12-31: material column name -> sheet column; the Remarks column
+	for c in range(3, ws.max_column + 1):
+		title = (ws.cell(head_row, c).value or "").strip() if isinstance(ws.cell(head_row, c).value, str) else ""
+		if norm_text(title) == "remarks":
+			remarks_col = c
+		elif title:
+			colmap[norm_text(title)] = c
+	cols = list(colmap.values())  # 2026-12-31: every material column of the sheet
+	item_col = {l.item: norm_text(l.reco_column) for l in doc.lines}  # 2026-12-31: item -> its column
+	missing = set()  # 2026-12-31: items whose column is not on the sheet
+
+	def by_col(field):  # 2026-12-31: a line field summed per sheet column
+		out = {}
+		for l in doc.lines:
+			out[item_col[l.item]] = out.get(item_col[l.item], 0) + flt(l.get(field))
+		return out
+
+	def put(r, vals):  # 2026-12-31: quantities into a row (3 decimals like Airtel's)
+		for col, q in vals.items():
+			if col not in colmap:
+				missing.add(col) if flt(q) else None
+				continue
+			if flt(q):
+				ws.cell(r, colmap[col]).value = flt(q, 3)
+
+	def remark(r, text):  # 2026-12-31: a note in the Remarks column
+		if remarks_col and text:
+			ws.cell(r, remarks_col).value = text
+
+	# 2026-12-31: header block - each value next to (row 3) or under (row 4 labels) its label
+	if customer_name():
+		ws.cell(1, 1).value = customer_name()  # 2026-12-31: Airtel's name from ERPNext
+	values_below = {"route": doc.route, "node id": doc.node_id, "node name": doc.node_name, "locator": doc.locator,
+	                "state": doc.state, "bill no": doc.bill_no or "Yet to Raise Bill", "bill date": getdate(doc.bill_date) if doc.bill_date else None}
+	job = cint(doc.job_id) if str(doc.job_id or "").isdigit() else doc.job_id  # 2026-12-31: a number, as Airtel types it
+	values_right = {"reconcilliation submission date": getdate(doc.reco_date) if doc.reco_date else None,
+	                "reconciliation submission date": getdate(doc.reco_date) if doc.reco_date else None,
+	                "type of osp locator code": doc.osp_type, "cn & job id": job}
+	for row in ws.iter_rows(min_row=3, max_row=head_row - 1):
+		for cell in row:
+			text = norm_text(cell.value)
+			if not text:
+				continue
+			if text.startswith("name of the contractor"):
+				cell.value = f"Name Of The Contractor :-  {vendor_name()}"  # 2026-12-31: label and name in one cell, as Airtel's
+			elif text.startswith("part reco"):
+				cell.value = "Part Reco :- Yes" if doc.part_reco else "Part Reco :-"  # 2026-12-31
+			else:
+				key = next((k for k in values_right if text.startswith(k)), None)
+				if key:
+					right_of(cell).value = values_right[key] or None
+					continue
+				key = next((k for k in values_below if text.startswith(k)), None)
+				if key:
+					ws.cell(cell.row + 1, cell.column).value = values_below[key] or None
+
+	def slots(first, total, store, link, entries, all_vals):
+		"""2026-12-31: a section's numbered rows - the Airtel store row first, then one row per other link (locator in
+		the label); more links than rows go together on the last one."""
+		rows = list(range(first + 1, total))
+		store_rows = [r for r in rows if norm_text(ws.cell(r, 2).value).startswith(store)]
+		link_rows = [r for r in rows if norm_text(ws.cell(r, 2).value).startswith(link)]
+		if not entries:
+			if store_rows:
+				put(store_rows[0], all_vals)
+			return
+		used_links = []
+		for label, vals in entries:
+			vals = {item_col.get(i, norm_text(i)): q for i, q in vals.items()}
+			is_store = norm_text(label).startswith(store)
+			if is_store and store_rows:
+				r = store_rows[0]
+			elif link_rows:
+				r = link_rows[min(len(used_links), len(link_rows) - 1)]
+				used_links.append(r)
+			else:
+				continue
+			old = ws.cell(r, 2).value or ""
+			ws.cell(r, 2).value = label if old.strip().endswith(":-") else f"{old}, {label.split(':-')[-1].strip()}"
+			for col, q in vals.items():
+				if col in colmap and flt(q):
+					cell = ws.cell(r, colmap[col])
+					cell.value = flt(flt(cell.value) + flt(q), 3)
+				elif flt(q):
+					missing.add(col)
+
+	src = json.loads(doc.sources_json or "{}")  # 2026-12-31: receipts / transfers by source (refresh from system)
+	a0 = find("receipt details as confirmed")
+	a_total = find("total receipt", a0)
+	slots(a0, a_total, "received directly", "material received from own other links",
+	      list((src.get("receipts") or {}).items()), by_col("received"))
+	b0 = find("record as per book value")
+	b_total = find("total", b0 + 1)
+	put(b0 + 1, by_col("book_value"))  # 2026-12-31: book value on the store row
+	c0 = find("material transferred receipt details")
+	c_total = find("total", c0 + 1)
+	slots(c0, c_total, "material transferred to duraline", "material transferred to own other links",
+	      list((src.get("transfers") or {}).items()), by_col("transferred"))
+	bal_r = find("balance (a")
+	open_r = find("material consumed at this link")
+	hdd_r = find("material consumed at this link", open_r + 1)
+	put(open_r, by_col("consumed_open"))
+	put(hdd_r, by_col("consumed_hdd"))
+	# 2026-12-31: wastage as a formula on each consumption row - its % is the line's norm (wastage / consumed)
+	used = {c: by_col("consumed_open").get(c, 0) + by_col("consumed_hdd").get(c, 0) for c in by_col("received")}
+	wastage = by_col("wastage_norm")
+	for cons_r in (open_r, hdd_r):
+		w_r = find("wastage as per norms", cons_r + 1)
+		for col, c in colmap.items():
+			if flt(used.get(col)) and flt(wastage.get(col)):
+				pct = round(flt(wastage[col]) / flt(used[col]) * 100, 4)
+				ws.cell(w_r, c).value = f"={get_column_letter(c)}{cons_r}*{pct:g}%"
+	put(find("indulation"), by_col("extra_wastage"))
+	mapa_r = find("already consumed in mapa")
+	put(mapa_r, by_col("mapa"))
+	put(find("material capit") or find("material capitalized at other"), by_col("cap_other_location"))
+	put(find("material capitalized on provision"), by_col("cap_provision"))
+	put(find("material to be value transfer"), by_col("value_transfer"))
+	if doc.get("from_dump"):  # 2026-12-31: Airtel's dump booked the consumption - its figure, not the formula
+		oracle_r = find("consumption on this link as per oracle")
+		for col, c in colmap.items():
+			ws.cell(oracle_r, c).value = None
+		put(oracle_r, by_col("oracle_consumption"))
+	incl_r = find("total quantity consumed including")
+	old_r = find("old inv no")
+	ws.cell(old_r, 2).value = f"Old Inv No. : {doc.get('old_inv_no') or ''}".strip()
+	put(old_r, by_col("old_inv_qty"))
+	mapa2_r = find("consumption as per mapa")
+	rec_r = find("balance (d")
+	for c in cols:  # 2026-12-31: same formula on every column (Airtel's sheet left MAPA out after 96 Fiber)
+		L = get_column_letter(c)
+		ws.cell(mapa2_r, c).value = f"=+{L}{mapa_r}"
+		ws.cell(rec_r, c).value = f"=+{L}{bal_r}-{L}{incl_r}-{L}{old_r}-{L}{mapa2_r}"
+	atc = atc_check(doc)  # 2026-12-31: ATC lengths as a note (Airtel's sheet has no row for them)
+	if atc:
+		remark(open_r, _("ATC: civil {0} m, optical {1} m").format(fmt(doc.atc_civil_length), fmt(doc.atc_optical_length)))
+	if missing:
+		remark(a_total, _("Not on the sheet: {0}").format(", ".join(sorted(missing))))
+
+	# 2026-12-31: sign-off - names from UG Settings when filled, else the template's
+	sig_r = rec_r + 2
 	(n1, t1), (n2, t2) = signatories()
-	r += 2
-	ws.cell(r, 1, n1).font = Font(bold=True)
-	ws.cell(r + 1, 1, t1)
-	ws.cell(r, max(3, last - 3), n2).font = Font(bold=True)
-	ws.cell(r + 1, max(3, last - 3), t2)
-	r += 3
-	ws.cell(r, 2, "carry forward fm: >>>")
-	ws.cell(r, 3, doc.get("carry_forward_from") or "NIL - mtl recd for this site itself")
-	r += 1
-	ws.cell(r, 1, doc.node_id or "")
-	ws.cell(r, 2, doc.locator or "")
-	for c, col in enumerate(cols, 3):
-		value = flt({l.reco_column: l.recover for l in doc.lines}.get(col))  # 2026-12-30: carry-forward balance
-		ws.cell(r, c, value or None).number_format = xl_format(value)  # 2026-12-30: no .000 / trailing point
-	ws.column_dimensions["A"].width = 7
-	ws.column_dimensions["B"].width = 48
-	for c in range(3, last + 1):
-		ws.column_dimensions[ws.cell(8, c).column_letter].width = 11
-	ws.page_setup.orientation = "landscape"
-	from openpyxl.worksheet.properties import PageSetupProperties
-
-	ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
-	ws.page_setup.fitToWidth = 1
-	ws.page_setup.fitToHeight = 0
+	right_col = next((c for c in range(3, ws.max_column + 1) if ws.cell(sig_r + 1, c).value), None)  # 2026-12-31: found by the job title - the names are blank in the template (user)
+	if n1:
+		ws.cell(sig_r, 1).value, ws.cell(sig_r + 1, 1).value = n1, t1
+	if n2 and right_col:
+		ws.cell(sig_r, right_col).value, ws.cell(sig_r + 1, right_col).value = n2, t2
+	# 2026-12-31: carry forward line (as the Jalgaon-Parola reco) and the balance carried, linked to the recover row
+	r = sig_r + 4
+	ws.cell(r, 2).value = f"C/F FROM : {doc.get('carry_forward_from') or 'NIL - mtl recd for this site itself'}"
+	ws.cell(r, 2).font = Font(bold=True)
+	ws.cell(r + 1, 1).value = doc.node_id or ""
+	ws.cell(r + 1, 2).value = f"BAL C/F :: {doc.locator or ''}".strip()
+	ws.cell(r + 1, 2).font = Font(bold=True)
+	for c in cols:
+		ws.cell(r + 1, c).value = f"={get_column_letter(c)}{rec_r}"
+		ws.cell(r + 1, c).number_format = ws.cell(rec_r, c).number_format
+	if doc.job_id:
+		ws.title = f"Reco-{doc.job_id}"[:31]  # 2026-12-31: sheet named like Airtel's (Reco-232367)
+	ws.print_area = f"A1:{get_column_letter(remarks_col or ws.max_column)}{r + 1}"  # 2026-12-31: whole reco on the page
 	out = io.BytesIO()
 	wb.save(out)
 	return out.getvalue()
@@ -692,9 +815,8 @@ def send_to_airtel(name, to, cc=None):
 	doc.check_permission("write")
 	if doc.docstatus != 1:  # 2026-12-11: Save -> Submit -> Send to Airtel
 		frappe.throw(_("Submit the reco before sending it to Airtel."))
-	if not doc.reco_excel:
-		make_files(name)
-		doc.reload()
+	make_files(name)  # 2026-12-31: user - a fresh Excel on every send, never an old-format file left on the reco
+	doc.reload()  # 2026-12-31: picks up the new file's link
 	attachments = [frappe.db.get_value("File", {"file_url": doc.reco_excel, "attached_to_name": doc.name}, "name")]
 	cert = frappe.db.get_value("UG Billing Certificate", {"ug_site": doc.ug_site, "certificate_type": "ATC"}, "attachment",
 	                           order_by="certificate_date desc")
